@@ -1,7 +1,7 @@
 # Upstream sync (storytold/gridcraft)
 
 The Local suite's port/rebrand: `main` is ours, the upstream is a source of candidate changes and
-nothing enters without review. General rules in `docs/planos/licoes-de-porta.md` (dev-notes).
+nothing enters without review.
 
 ## Base
 
@@ -28,6 +28,10 @@ nothing enters without review. General rules in `docs/planos/licoes-de-porta.md`
 | `libs/egui` | `storytold/egui` | `6d518fc` |
 | `libs/winit` | `storytold/winit` | `a517b38` |
 | `libs/winprint.rs` | `storytold/winprint.rs` | `417ac3c` |
+
+`6758393` of `winprint.rs` (the PDFium download's build-dependencies optional behind the `pdfium` feature, with the
+`build.rs` code in a module under the same feature) entered apart from the rev above. The app uses `winprint` with
+`default-features = false`; `reqwest`, `sigstore-*` and `aws-lc-sys` stopped being compiled.
 
 `craft-update` is a **conscious permanent fork** and stays outside the sync: bugfixes go straight
 into the source (`local-libs`) and are replicated with `sync.ps1 -Mode push` (hash guard; the copy
