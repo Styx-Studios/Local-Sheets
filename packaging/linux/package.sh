@@ -136,7 +136,7 @@ if has appimage; then
   fetch_pinned() {
     local path="$1" url="$2" sha256="$3"
     if [[ ! -x "$path" ]]; then
-      curl --proto '=https' -fsSL -o "$path.download" "$url"
+      curl --retry 3 --retry-all-errors --proto '=https' -fsSL -o "$path.download" "$url"
       printf '%s  %s\n' "$sha256" "$path.download" | sha256sum -c -
       chmod 755 "$path.download"
       mv "$path.download" "$path"
