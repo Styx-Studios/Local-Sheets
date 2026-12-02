@@ -350,6 +350,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "Allgemein",
         "Options|Save" => "Speichern",
         "Show formula bar" => "Bearbeitungsleiste anzeigen",
+        "Check for updates at startup" => "Beim Start nach Updates suchen",
         "Highlight the active cell's row" => "Zeile der aktiven Zelle hervorheben",
         "Display options for this workbook" => "Optionen für die Anzeige dieser Arbeitsmappe",
         "Show horizontal scroll bar" => "Horizontale Bildlaufleiste anzeigen",

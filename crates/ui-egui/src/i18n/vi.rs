@@ -417,6 +417,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "Chung",
         "Options|Save" => "Lưu",
         "Show formula bar" => "Hiện thanh công thức",
+        "Check for updates at startup" => "Kiểm tra cập nhật khi khởi động",
         "Enable AutoComplete for cell values" => "Bật tự động hoàn thành giá trị ô",
         "Save .xlsx workbooks automatically after every change" => "Tự động lưu sổ làm việc .xlsx sau mỗi thay đổi",
         "Workbook calculation" => "Tính toán sổ làm việc",

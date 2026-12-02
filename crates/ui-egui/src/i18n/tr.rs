@@ -326,6 +326,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "Genel",
         "Options|Save" => "Kaydet",
         "Show formula bar" => "Formül çubuğunu göster",
+        "Check for updates at startup" => "Başlangıçta güncellemeleri denetle",
         "Enable AutoComplete for cell values" => "Hücre değerleri için Otomatik Tamamla'yı etkinleştir",
         "Save .xlsx workbooks automatically after every change" => ".xlsx çalışma kitaplarını her değişiklikten sonra otomatik olarak kaydet",
         "Workbook calculation" => "Çalışma kitabı hesaplaması",

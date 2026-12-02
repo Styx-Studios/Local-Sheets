@@ -411,6 +411,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "General",
         "Options|Save" => "Salvare",
         "Show formula bar" => "Afișare bară de formule",
+        "Check for updates at startup" => "Caută actualizări la pornire",
         "Enable AutoComplete for cell values" => "Activare completare automată pentru valorile din celule",
         "Save .xlsx workbooks automatically after every change" => "Salvează automat registrele .xlsx după fiecare modificare",
         "Workbook calculation" => "Calculul registrului",

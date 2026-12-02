@@ -427,6 +427,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "Общие",
         "Options|Save" => "Сохранение",
         "Show formula bar" => "Показывать строку формул",
+        "Check for updates at startup" => "Проверять обновления при запуске",
         "Highlight the active cell's row" => "Выделять строку активной ячейки",
         "Display options for this workbook" => "Параметры отображения для этой книги",
         "Show horizontal scroll bar" => "Показывать горизонтальную полосу прокрутки",

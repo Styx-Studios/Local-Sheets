@@ -39,8 +39,9 @@ impl SheetApp {
         }
     }
 
-    /// Look for a newer release once, in the background, as the desktop app starts (a no-op on the
-    /// web). A found release opens the update prompt; nothing is shown when Local Sheets is current.
+    /// Look for a newer release once, in the background, as the desktop app starts, unless the
+    /// General option turns the check at start off. A found release opens the update prompt;
+    /// nothing is shown when Local Sheets is current.
     pub fn start_update_check(&mut self) {
         updates_ui::start(self, false);
     }

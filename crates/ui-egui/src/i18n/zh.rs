@@ -419,6 +419,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "常规",
         "Options|Save" => "保存",
         "Show formula bar" => "显示编辑栏",
+        "Check for updates at startup" => "启动时检查更新",
         "Highlight the active cell's row" => "突出显示活动单元格所在行",
         "Display options for this workbook" => "此工作簿的显示选项",
         "Show horizontal scroll bar" => "显示水平滚动条",

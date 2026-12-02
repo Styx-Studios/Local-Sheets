@@ -418,6 +418,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "Opšte",
         "Options|Save" => "Sačuvaj",
         "Show formula bar" => "Prikaži traku formule",
+        "Check for updates at startup" => "Proveri ispravke pri pokretanju",
         "Enable AutoComplete for cell values" => "Omogući automatsko dovršavanje vrednosti ćelija",
         "Save .xlsx workbooks automatically after every change" => "Automatski sačuvaj .xlsx radne sveske posle svake izmene",
         "Workbook calculation" => "Izračunavanje radne sveske",

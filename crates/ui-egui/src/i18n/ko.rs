@@ -427,6 +427,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "일반",
         "Options|Save" => "저장",
         "Show formula bar" => "수식 입력줄 표시",
+        "Check for updates at startup" => "시작 시 업데이트 확인",
         "Highlight the active cell's row" => "활성 셀의 행 강조 표시",
         "Display options for this workbook" => "이 통합 문서의 표시 옵션",
         "Show horizontal scroll bar" => "가로 스크롤 막대 표시",

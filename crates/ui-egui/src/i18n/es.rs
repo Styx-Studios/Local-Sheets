@@ -337,6 +337,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "General",
         "Options|Save" => "Guardar",
         "Show formula bar" => "Mostrar barra de fórmulas",
+        "Check for updates at startup" => "Buscar actualizaciones al abrir",
         "Highlight the active cell's row" => "Resaltar la fila de la celda activa",
         "Display options for this workbook" => "Opciones de presentación para este libro",
         "Show horizontal scroll bar" => "Mostrar barra de desplazamiento horizontal",

@@ -409,6 +409,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "Загальні",
         "Options|Save" => "Збереження",
         "Show formula bar" => "Показувати рядок формул",
+        "Check for updates at startup" => "Перевіряти оновлення під час запуску",
         "Enable AutoComplete for cell values" => "Увімкнути автозавершення значень комірок",
         "Save .xlsx workbooks automatically after every change" => "Автоматично зберігати книги .xlsx після кожної зміни",
         "Workbook calculation" => "Обчислення в книзі",
