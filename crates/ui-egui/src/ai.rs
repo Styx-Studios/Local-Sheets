@@ -285,17 +285,25 @@ impl Ai {
         self.chat_running = None;
     }
 
-    /// Writes the last answer into the active cell as **text**: an answer that starts with `=` stays
-    /// text (anti-sorcery - a formula is only ever the Formula action, validated by the engine).
-    fn insert_answer(&mut self, session: &mut Session) -> bool {
-        let Some(answer) = self.chat.last_answer().map(str::trim).map(str::to_string) else { return false };
-        if answer.is_empty() {
-            return false;
-        }
-        let Some(doc) = session.active() else { return false };
-        let at = doc.selection.active;
-        let input = if answer.starts_with('=') { format!("'{answer}") } else { answer };
-        session.execute("cell.set", json!({ "cell": at.a1(), "input": input })).is_ok()
+    /// Writes the last answer into the sheet as cells: a table (Markdown pipes, tabs or commas)
+    /// lands at the active cell, or over the selection, which is cleared first; plain numbers are
+    /// numbers, `=...` are formulas the engine validates first, and the header row and `**bold**`
+    /// cells are bold. One undo step; a formula the engine refuses rolls the whole insert back.
+    /// The written range is selected afterwards. Why it failed, if it did.
+    fn insert_answer(&mut self, session: &mut Session) -> Result<(), String> {
+        let answer = self
+            .chat
+            .last_answer()
+            .map(str::trim)
+            .filter(|answer| !answer.is_empty())
+            .map(str::to_string)
+            .ok_or_else(|| "there is no answer to insert".to_string())?;
+        let selection = session.active().map(|doc| doc.selection.current()).ok_or_else(|| "no workbook is open".to_string())?;
+        let grid = crate::ai_paste::parse(&answer);
+        let written = session.grouped("AI: insert answer", |s| write_grid(s, selection, &grid)).map_err(|e| e.to_string())?;
+        // Selecting is not an edit (no undo step): it shows what landed.
+        session.execute("selection.set", json!({ "range": written.a1(), "active": selection.start.a1() })).map_err(|e| e.to_string())?;
+        Ok(())
     }
 
     /// Polls the workers and the model fetch; applies a finished outcome. Returns true when a
@@ -708,6 +716,47 @@ fn write_formulas(s: &mut Session, formulas: &[(CellRef, String)]) -> Result<(),
     Ok(())
 }
 
+/// Writes a parsed answer at the selection's top-left cell (clearing a selection of more than one
+/// cell first) and returns the range it covers. Values go in verbatim (`parse: false`), formulas
+/// through [`write_formulas`], then the bold cells are formatted.
+fn write_grid(s: &mut Session, selection: RangeRef, grid: &crate::ai_paste::Grid) -> Result<RangeRef, EngineError> {
+    use crate::ai_paste::Item;
+    let start = selection.start;
+    let width = grid.iter().map(Vec::len).max().unwrap_or(0).max(1);
+    let height = grid.len().max(1);
+    let end = start
+        .offset(height as i64 - 1, width as i64 - 1)
+        .ok_or_else(|| EngineError::Other(format!("the answer ({height} rows by {width} columns) does not fit from {}", start.a1())))?;
+    if selection.start != selection.end {
+        s.execute("edit.clearContents", json!({ "range": selection.a1() }))?;
+    }
+    let mut matrix = Vec::with_capacity(height);
+    let mut formulas = Vec::new();
+    let mut bold = Vec::new();
+    for (row, cells) in grid.iter().enumerate() {
+        let mut line = vec![Value::Null; width];
+        for (col, cell) in cells.iter().enumerate() {
+            let Some(at) = start.offset(row as i64, col as i64) else { continue };
+            match (&cell.item, line.get_mut(col)) {
+                (Item::Number(number), Some(slot)) => *slot = json!(number),
+                (Item::Text(text), Some(slot)) => *slot = Value::String(text.clone()),
+                (Item::Formula(formula), _) => formulas.push((at, formula.clone())),
+                _ => {}
+            }
+            if cell.bold && cell.item != Item::Empty {
+                bold.push(at);
+            }
+        }
+        matrix.push(line);
+    }
+    s.execute("range.setValues", json!({ "range": start.a1(), "values": matrix, "parse": false }))?;
+    write_formulas(s, &formulas)?;
+    for at in bold {
+        s.execute("home.formatCells", json!({ "range": at.a1(), "style": { "font": { "bold": true } } }))?;
+    }
+    Ok(RangeRef { start, end })
+}
+
 /// The cells a preset formats: where the table starts, how wide and tall it is, and what the
 /// classifier (or the generator) said about each column.
 struct TableShape {
@@ -1001,6 +1050,11 @@ pub(crate) fn chat_panel(app: &mut SheetApp, ui: &mut Ui) {
     app.ai.chat.set_context(chat_context(&app.session));
     let model = app.ai.model().to_string();
     let ready = app.ai.ready();
+    // The insert button says what it will do: over the selection, or from the active cell.
+    let replaces = app.session.active().is_some_and(|doc| {
+        let range = doc.selection.current();
+        range.start != range.end
+    });
     let chip_fn = move |info: &ai_ui::ContextInfo| chip(language, info);
     let labels = ai_ui::ChatLabels {
         title: language.tr("AI assistant"),
@@ -1011,7 +1065,7 @@ pub(crate) fn chat_panel(app: &mut SheetApp, ui: &mut Ui) {
         close: language.tr("Close"),
         send: language.tr("Send"),
         stop: language.tr("Stop"),
-        insert: language.tr("Insert into the cell"),
+        insert: if replaces { language.tr("Replace selection") } else { language.tr("Insert at cell") },
         retry: language.tr("Retry"),
         dismiss: language.tr("Dismiss"),
         empty: language.tr("Ask about the selected table, or about anything."),
@@ -1038,7 +1092,7 @@ pub(crate) fn chat_panel(app: &mut SheetApp, ui: &mut Ui) {
             ai_ui::ChatAction::Stop => app.ai.chat_stop(),
             ai_ui::ChatAction::Clear => app.ai.chat.clear(),
             ai_ui::ChatAction::Insert => {
-                app.ai.insert_answer(&mut app.session);
+                app.ai.error = app.ai.insert_answer(&mut app.session).err();
             }
             ai_ui::ChatAction::Settings => app.ai.settings_open = true,
             ai_ui::ChatAction::Close => {
@@ -1049,27 +1103,41 @@ pub(crate) fn chat_panel(app: &mut SheetApp, ui: &mut Ui) {
     });
 }
 
-/// The system prompt: the app's vocabulary and what an answer may not claim (model-facing text).
-const SYSTEM_PROMPT: &str = "You are an assistant inside a spreadsheet app. The table around the \
-     user's selection travels as context. Answer in the language of the question, plainly and \
-     briefly. You cannot change the workbook: when the user wants a formula or a filled column, say \
-     what it should be and let them use the app's own AI actions. Never claim you changed a cell.";
+/// The system prompt: the app's vocabulary, where an answer goes and what it may not claim
+/// (model-facing text).
+const SYSTEM_PROMPT: &str = "You are an assistant inside a spreadsheet app: your output goes into \
+     the spreadsheet, not into a chat window. The context names the cell or range where an answer \
+     lands and the table around it. Answer in the language of the question, plainly and briefly. \
+     The user can put your last answer into the sheet with one click: a Markdown pipe table \
+     (| a | b |, with a |---| line under the header row) becomes real cells from that cell, or \
+     over the selection; plain numbers become numbers, so write them without thousands \
+     separators or currency symbols; a cell that starts with = becomes a live formula; the header \
+     row and **bold** cells become bold. So when the user wants data, a table, a value or a formula \
+     in the sheet, answer with just that table (or just the value or formula), without a code \
+     block around it and without remarks before or after it, and write each formula with the \
+     addresses the cells will have once the table is in place. You cannot change the workbook \
+     yourself: never claim you changed a cell.";
 
-/// The selection's table as the panel's context: the region around the active cell, within budget.
+/// The panel's context: where an answer lands (the active cell, or the selection it replaces) and
+/// the table around it, within budget. The model needs the place to write its formulas for it.
 fn chat_context(session: &Session) -> Option<ai_ui::ContextSource> {
-    let context = selection_context(session)?;
     let doc = session.active()?;
     let sheet = doc.wb.sheet(doc.wb.active_sheet())?;
-    let mut text = String::new();
-    if !context.header.is_empty() {
-        text.push_str(&context.header);
-        text.push('\n');
+    let target = doc.selection.current();
+    let mut text = if target.start == target.end {
+        format!("The answer lands from cell {}.\n", target.start.a1())
+    } else {
+        format!("The answer replaces the selection {}.\n", target.a1())
+    };
+    if let Some(context) = selection_context(session).filter(|context| !context.text.trim().is_empty()) {
+        text.push_str("The table around it:\n");
+        if !context.header.is_empty() {
+            text.push_str(&context.header);
+            text.push('\n');
+        }
+        text.push_str(&context.text);
     }
-    text.push_str(&context.text);
-    if text.trim().is_empty() {
-        return None;
-    }
-    let label = format!("{}!{}", sheet.name, context.range.a1());
+    let label = format!("{}!{}", sheet.name, target.a1());
     Some(ai_ui::ContextSource::new(ai_ui::ContextKind::Selection, label, text, CONTEXT_LIMIT, ai_ui::Side::Head))
 }
 
@@ -1820,27 +1888,39 @@ mod tests {
         assert!(context.budget_chars <= BUDGET_CHARS);
     }
 
-    /// An empty area sends nothing: there is no document side for the panel to announce.
+    /// An empty area still says where an answer lands (the model writes its formulas for that
+    /// place), and sends no table.
     #[test]
-    fn an_empty_selection_sends_no_context() {
-        let session = session();
-        assert!(chat_context(&session).is_none());
+    fn an_empty_area_sends_only_where_the_answer_lands() {
+        let mut session = session();
+        session.execute("selection.set", json!({ "range": "C5" })).unwrap();
+        let context = chat_context(&session).expect("the target");
+        assert_eq!(context.text, "The answer lands from cell C5.\n");
+        session.execute("selection.set", json!({ "range": "B2:C4" })).unwrap();
+        let context = chat_context(&session).expect("the target");
+        assert!(context.text.starts_with("The answer replaces the selection B2:C4."), "{}", context.text);
+        assert!(!context.text.contains("table around"), "{}", context.text);
     }
 
-    /// Insert writes the answer as **text** into the active cell, in one undo step, and an answer
-    /// that looks like a formula stays text (anti-sorcery: the Formula action is the only way in).
+    /// A single-value answer goes into the active cell typed: a sentence stays text, a number is a
+    /// number, and a formula is entered only after the engine has evaluated it. One undo step each.
     #[test]
-    fn the_answer_goes_into_the_cell_as_text() {
+    fn a_single_answer_goes_into_the_active_cell_typed() {
         let mut session = session();
+        session.execute("range.setValues", json!({ "range": "A1", "values": [[2], [3]] })).unwrap();
+        session.execute("selection.set", json!({ "range": "A3" })).unwrap();
         let mut ai = ai();
-        ai.chat.push_answer("=SUM(A1:A9)");
-        assert!(ai.insert_answer(&mut session), "the answer lands in the cell");
-        assert_eq!(value(&mut session, "A1"), json!("=SUM(A1:A9)"), "an equals stays text");
-        assert!(undo_steps(&session) >= 1);
-        // A plain answer goes in exactly as it came.
+        let before = undo_steps(&session);
+        ai.chat.push_answer("=SUM(A1:A2)");
+        assert_eq!(ai.insert_answer(&mut session), Ok(()));
+        assert_eq!(value(&mut session, "A3"), json!(5.0), "a live formula");
+        assert_eq!(undo_steps(&session), before + 1, "one undo step");
         ai.chat.push_answer("  forty-two  ");
-        assert!(ai.insert_answer(&mut session));
-        assert_eq!(value(&mut session, "A1"), json!("forty-two"), "the answer is trimmed");
+        assert_eq!(ai.insert_answer(&mut session), Ok(()));
+        assert_eq!(value(&mut session, "A3"), json!("forty-two"), "the answer is trimmed");
+        ai.chat.push_answer("=NOSUCHFUNCTION(1)");
+        assert!(ai.insert_answer(&mut session).is_err(), "a formula the sheet does not have is refused");
+        assert_eq!(value(&mut session, "A3"), json!("forty-two"), "and nothing was written");
     }
 
     /// Nothing to insert (no answer yet) writes nothing at all.
@@ -1848,8 +1928,100 @@ mod tests {
     fn an_empty_chat_inserts_nothing() {
         let mut session = session();
         let mut ai = ai();
-        assert!(!ai.insert_answer(&mut session));
+        assert!(ai.insert_answer(&mut session).is_err());
         assert_eq!(value(&mut session, "A1"), json!(null));
+    }
+
+    /// The system prompt tells the model its output goes into the spreadsheet and how a table
+    /// becomes cells, and still forbids claiming a change.
+    #[test]
+    fn the_system_prompt_says_the_output_goes_into_the_spreadsheet() {
+        assert!(SYSTEM_PROMPT.contains("goes into the spreadsheet"));
+        assert!(SYSTEM_PROMPT.contains("pipe table"));
+        assert!(SYSTEM_PROMPT.contains("never claim you changed a cell"));
+    }
+
+    fn chat_app(answer: &str, selection: &str) -> egui_kittest::Harness<'static, SheetApp> {
+        let mut session = Session::new();
+        session.new_workbook();
+        session.execute("range.setValues", json!({ "range": "B2", "values": [["old", "old"], ["old", "old"]], "parse": false })).unwrap();
+        session.execute("selection.set", json!({ "range": selection })).unwrap();
+        let mut app = SheetApp::new(session, Default::default());
+        app.ui.language = Language::En;
+        app.ai.chat_open = true;
+        app.ai.connection = Some(la::Connection {
+            id: "qa".into(),
+            provider: "custom".into(),
+            label: "QA".into(),
+            base_url: String::new(),
+            model: "qa-model".into(),
+        });
+        app.ai.chat.push_answer(answer);
+        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_ui_state(
+            |ui, app: &mut SheetApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                app.ui(ui);
+            },
+            app,
+        );
+        h.run_steps(4);
+        h
+    }
+
+    fn cell(h: &mut egui_kittest::Harness<'_, SheetApp>, at: &str) -> Value {
+        h.state_mut().session.execute("cell.get", json!({ "cell": at })).unwrap()
+    }
+
+    fn bold(h: &egui_kittest::Harness<'_, SheetApp>, at: &str) -> bool {
+        let Some(doc) = h.state().session.active() else { return false };
+        let Some(sheet) = doc.wb.sheet(doc.wb.active_sheet()) else { return false };
+        CellRef::parse(at).is_some_and(|at| doc.wb.styles.get(sheet.style_id(at)).font.bold)
+    }
+
+    const TABLE_ANSWER: &str = "Here you go:\n\n| Item | Cost |\n|---|---:|\n| Rent | 1,200 |\n| Food | 300.5 |\n| **Total** | =SUM(C3:C4) |\n";
+
+    /// The panel's button, clicked: a reply holding a pipe table with bold, numbers and a formula
+    /// replaces the selection as typed cells, and Ctrl+Z puts the sheet back in one step.
+    #[test]
+    fn the_replace_button_writes_a_pipe_table_as_typed_cells_and_undo_restores_the_sheet() {
+        use egui_kittest::kittest::Queryable as _;
+        let mut h = chat_app(TABLE_ANSWER, "B2:C3");
+        assert!(h.query_by_label("Insert at cell").is_none(), "a range is selected: the button replaces it");
+        h.get_by_label("Replace selection").click();
+        h.run_steps(4);
+        assert!(h.state().ai.error.is_none(), "{:?}", h.state().ai.error);
+        assert_eq!(cell(&mut h, "B2")["value"], json!("Item"));
+        assert_eq!(cell(&mut h, "C3")["value"], json!(1200.0), "a number, not text");
+        assert_eq!(cell(&mut h, "C4")["value"], json!(300.5));
+        assert_eq!(cell(&mut h, "C5")["formula"], json!("=SUM(C3:C4)"), "a live formula");
+        assert_eq!(cell(&mut h, "C5")["value"], json!(1500.5));
+        assert_eq!(cell(&mut h, "B5")["value"], json!("Total"), "the bold marks are gone");
+        assert!(bold(&h, "B2") && bold(&h, "C2") && bold(&h, "B5"), "the header row and **Total** are bold");
+        assert!(!bold(&h, "B3") && !bold(&h, "C5"));
+        let selected = h.state().session.active().map(|doc| doc.selection.current().a1());
+        assert_eq!(selected.as_deref(), Some("B2:C5"), "what landed is selected");
+        // Ctrl+Z, the user's own gesture, takes the whole insert back.
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        h.run_steps(4);
+        assert_eq!(cell(&mut h, "B2")["value"], json!("old"));
+        assert_eq!(cell(&mut h, "C3")["value"], json!("old"));
+        assert_eq!(cell(&mut h, "B5")["type"], json!("empty"));
+        assert!(!bold(&h, "B2"), "the bold went with it");
+    }
+
+    /// One cell selected: the button says it inserts there, and the table grows from that cell
+    /// without clearing anything around it.
+    #[test]
+    fn the_insert_button_writes_from_the_active_cell() {
+        use egui_kittest::kittest::Queryable as _;
+        let mut h = chat_app(TABLE_ANSWER, "E2");
+        assert!(h.query_by_label("Replace selection").is_none());
+        h.get_by_label("Insert at cell").click();
+        h.run_steps(4);
+        assert_eq!(cell(&mut h, "E2")["value"], json!("Item"));
+        assert_eq!(cell(&mut h, "F3")["value"], json!(1200.0));
+        assert_eq!(cell(&mut h, "B2")["value"], json!("old"), "the cells around stay");
     }
 
     /// A question typed in the panel goes through the app's own client and the answer lands in the
@@ -1926,6 +2098,15 @@ mod tests {
             a.ai.chat.push_answer("The **Rent** row costs 1200.\n\n- Food: 300\n- Rent: 1200");
             let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_ui_state(draw, a);
             save(&mut h, &format!("ai-chat-{name}"));
+
+            // The answer put into the sheet: a table as typed, bold cells beside the chat.
+            let mut c = app(dark);
+            c.ai.chat_open = true;
+            c.session.execute("selection.set", json!({ "range": "D2" })).unwrap();
+            c.ai.chat.push_answer("| Month | Sales |\n|---|---:|\n| Jan | 1200 |\n| Feb | 950.5 |\n| **Total** | =SUM(E3:E4) |");
+            assert_eq!(c.ai.insert_answer(&mut c.session), Ok(()));
+            let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_ui_state(draw, c);
+            save(&mut h, &format!("ai-chat-inserted-{name}"));
 
             let mut b = app(dark);
             b.ai.settings_open = true;
