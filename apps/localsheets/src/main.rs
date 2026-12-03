@@ -446,7 +446,13 @@ mod packaging_tests {
         let plist = include_str!("../../../packaging/macos/Info.plist.in");
         let wxs = include_str!("../../../packaging/windows/localsheets.wxs");
         let mac = extensions(plist, "<key>CFBundleTypeExtensions</key>", "<string>", '<');
-        let win = extensions(wxs, "Key=\"Software\\Classes\\.", "", '\\');
+        // Only the "Open with" keys: the installer also writes .xlsx's own class and New-menu entry.
+        let mut win: Vec<String> = wxs
+            .split("Key=\"Software\\Classes\\.")
+            .skip(1)
+            .filter_map(|s| s.split_once('\\').filter(|(_, rest)| rest.starts_with("OpenWithProgids\"")).map(|(ext, _)| ext.to_string()))
+            .collect();
+        win.sort();
         assert!(mac.iter().any(|e| e == "xlsx"), "Info.plist.in extensions not found: {mac:?}");
         assert_eq!(mac, win);
         for ext in &mac {
