@@ -2913,7 +2913,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "arboard",
  "chrono",
@@ -2941,7 +2941,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-ai"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "local-ai",
  "localsheets-functions",
@@ -2951,7 +2951,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-calc"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "localsheets-core",
  "localsheets-formula",
@@ -2963,7 +2963,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-chart"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "localsheets-calc",
  "localsheets-core",
@@ -2974,7 +2974,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-cli"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "craft-mcp",
  "localsheets-engine",
@@ -2987,7 +2987,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "chrono",
  "serde",
@@ -2997,7 +2997,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-engine"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "image",
  "localsheets-calc",
@@ -3019,7 +3019,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-formula"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "localsheets-core",
  "serde",
@@ -3028,7 +3028,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-functions"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "localsheets-core",
  "regex",
@@ -3036,7 +3036,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-math"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "ratex-font",
  "ratex-layout",
@@ -3046,7 +3046,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-mcp"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "localsheets-engine",
  "log",
@@ -3055,7 +3055,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-model"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "localsheets-core",
  "localsheets-formula",
@@ -3068,18 +3068,18 @@ dependencies = [
 
 [[package]]
 name = "localsheets-numfmt"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "localsheets-core",
 ]
 
 [[package]]
 name = "localsheets-pdf"
-version = "0.3.0"
+version = "0.3.1"
 
 [[package]]
 name = "localsheets-ui-egui"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "craft-ai-ui",
  "craft-icons",
@@ -3106,7 +3106,7 @@ dependencies = [
 
 [[package]]
 name = "localsheets-xlsx"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "aes 0.9.3",
  "localsheets-core",
@@ -6721,7 +6721,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "localsheets-engine",
  "serde_json",
