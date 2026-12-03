@@ -104,7 +104,8 @@ the provider you chose; a local server such as llama.cpp or Ollama works the sam
 Security notes, all checkable in this repository:
 
 - The app's own crates and both binaries forbid `unsafe` (a workspace lint). Lower layers do not,
-  as in every desktop app: the window system (winit) and the GPU (wgpu).
+  as in every desktop app: the window system (winit), the GPU (wgpu) and the Windows print layer
+  (`libs/winprint.rs`, which isolates its Win32 calls in one module).
 - Updates and AI requests use rustls with a pure-Rust provider (RustCrypto); no C TLS library is in
   the installed program.
 - A downloaded update is checked against the release's SHA-256, and a file that no published
