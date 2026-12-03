@@ -412,6 +412,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "Algemeen",
         "Options|Save" => "Opslaan",
         "Show formula bar" => "Formulebalk weergeven",
+        "Check for updates at startup" => "Bij het opstarten naar updates zoeken",
         "Enable AutoComplete for cell values" => "Automatisch aanvullen van celwaarden inschakelen",
         "Save .xlsx workbooks automatically after every change" => ".xlsx-werkmappen na elke wijziging automatisch opslaan",
         "Workbook calculation" => "Werkmapberekening",

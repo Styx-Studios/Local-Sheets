@@ -405,6 +405,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|Save" => "Zapisywanie",
         "Options|Editing" => "Editing",
         "Show formula bar" => "Pokaż pasek formuły",
+        "Check for updates at startup" => "Sprawdzaj aktualizacje przy uruchomieniu",
         "Enable AutoComplete for cell values" => "Włącz Autouzupełnianie dla wartości komórek",
         "Save .xlsx workbooks automatically after every change" => "Automatycznie zapisuj skoroszyty .xlsx po każdej zmianie",
         "Workbook calculation" => "Obliczenia w skoroszycie",

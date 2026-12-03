@@ -6,8 +6,15 @@ use craft_update::CheckResultResponse;
 use craft_update::updater::{Action, Status, Updater};
 
 use crate::SheetApp;
+use crate::UiState;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Whether the check at start runs: the option, on by default. The decision is a function of its
+/// own because really calling the check goes to the network, which tests don't.
+pub(crate) fn startup_check_enabled(ui: &UiState) -> bool {
+    ui.check_updates_at_startup
+}
 
 pub(crate) struct Runtime {
     updater: Updater,
@@ -47,7 +54,7 @@ pub(crate) fn tick(app: &mut SheetApp, ctx: &egui::Context) {
     if std::mem::take(&mut rt.manual) {
         rt.updater.check_now(ctx);
         rt.result_open = true;
-    } else if rt.startup {
+    } else if std::mem::take(&mut rt.startup) && startup_check_enabled(&app.ui) {
         rt.updater.check_at_start(ctx);
     }
     rt.updater.tick(ctx);
@@ -81,5 +88,16 @@ pub(crate) fn show(app: &mut SheetApp, ctx: &egui::Context) {
             CheckResultResponse::CheckAgain => rt.updater.check_now(ctx),
             CheckResultResponse::None => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_check_at_start_follows_the_option_and_is_on_by_default() {
+        assert!(startup_check_enabled(&UiState::default()), "the check at start is on by default");
+        assert!(!startup_check_enabled(&UiState { check_updates_at_startup: false, ..UiState::default() }));
     }
 }

@@ -1,11 +1,11 @@
 use super::{Key, Language, Modifiers, SheetApp, Ui, dim, i18n, json, section, vec2};
 
-/// File › Settings (Excel's Options): General (display theme, interface language and Show formula bar),
-/// Editing (AutoComplete) and Save (the autosave checkbox toggling `app.ui.autosave`), plus Formulas
-/// (calculation mode and iterative calculation) and the display options for this workbook (sheet
-/// tabs and scroll bars) when a document is active. Theme, language, formula
-/// bar, AutoComplete and calculation changes run their commands through `run_or_alert`; calculation
-/// settings are saved with the workbook.
+/// File › Settings (Excel's Options): General (display theme, interface language, Show formula bar,
+/// the active row's highlight and the check for updates at startup), Editing (AutoComplete) and
+/// Save (the autosave checkbox toggling `app.ui.autosave`), plus Formulas (calculation mode and
+/// iterative calculation) and the display options for this workbook (sheet tabs and scroll bars)
+/// when a document is active. Theme, language, formula bar, AutoComplete and calculation changes
+/// run their commands through `run_or_alert`; calculation settings are saved with the workbook.
 pub(super) fn options(app: &mut SheetApp, ui: &mut Ui) {
     let lang = app.ui.language;
     section(ui, lang, "Options|General");
@@ -18,6 +18,10 @@ pub(super) fn options(app: &mut SheetApp, ui: &mut Ui) {
     let mut highlight_row = app.ui.highlight_active_row;
     if ui.checkbox(&mut highlight_row, lang.tr("Highlight the active cell's row")).changed() {
         app.run_or_alert("options.highlightActiveRow", json!({"on": highlight_row}));
+    }
+    let mut check_updates = app.ui.check_updates_at_startup;
+    if ui.checkbox(&mut check_updates, lang.tr("Check for updates at startup")).changed() {
+        app.run_or_alert("options.checkUpdatesAtStartup", json!({"on": check_updates}));
     }
     ui.add_space(18.0);
     section(ui, lang, "Options|Editing");

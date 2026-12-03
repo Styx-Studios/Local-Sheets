@@ -427,6 +427,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "Général",
         "Options|Save" => "Enregistrer",
         "Show formula bar" => "Afficher la barre de formule",
+        "Check for updates at startup" => "Rechercher les mises à jour au démarrage",
         "Enable AutoComplete for cell values" => "Activer la saisie semi-automatique des valeurs de cellule",
         "Save .xlsx workbooks automatically after every change" => "Enregistrer automatiquement les classeurs .xlsx après chaque modification",
         "Workbook calculation" => "Calcul du classeur",

@@ -335,6 +335,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Options|General" => "Obecné",
         "Options|Save" => "Uložit",
         "Show formula bar" => "Zobrazit řádek vzorců",
+        "Check for updates at startup" => "Kontrolovat aktualizace při spuštění",
         "Highlight the active cell's row" => "Zvýraznit řádek aktivní buňky",
         "Display options for this workbook" => "Možnosti zobrazení pro tento sešit",
         "Show horizontal scroll bar" => "Zobrazit vodorovný posuvník",
