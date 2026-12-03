@@ -109,8 +109,7 @@ Security notes, all checkable in this repository:
 - Updates and AI requests use rustls with a pure-Rust provider (RustCrypto); no C TLS library is in
   the installed program.
 - A downloaded update is checked against the release's SHA-256, and a file that no published
-  checksum vouches for is refused before it is installed. The minisign signature check on the
-  downloaded asset is advisory today: a mismatch is logged, not blocked.
+  checksum vouches for is refused before it is installed.
 - Releases are built only by GitHub Actions from a tagged commit with locked dependencies.
   `cargo-deny` checks licenses, bans and sources, and no dependency may come from a git URL; the
   accepted advisory exceptions are written down with their reasons in
@@ -124,14 +123,9 @@ or an Arch `.pkg.tar.zst`. All in
 [Releases](https://github.com/Styx-Studios/Local-Sheets/releases/latest). macOS and BSD build from
 source; no artifacts are published for them.
 
-Each file is signed with [minisign](https://jedisct1.github.io/minisign/), the same key as every
-Local app, when the release pipeline has the signing key. If it does not, the release is published
-without `.minisig` files, so check that the `.minisig` is in the release before relying on the
-signature. Each release carries `SHA256SUMS.txt`. To check a file:
-
-```sh
-minisign -Vm <file> -P RWTqN+hTTCFbDCGCA1cEJRLp2FSluxIUiJfqdoAYwkwNNVH5MTYH8qSN
-```
+Each release has a `SHA256SUMS.txt` with the SHA-256 of every file. To check a download, compare
+its hash with the file's line there (`sha256sum <file>` on Linux, `Get-FileHash <file>` in
+PowerShell). The in-app updater makes the same check and refuses a file that doesn't match.
 
 The `.deb` and `.rpm` depend on xkbcommon and Vulkan or EGL, and recommend the X11 and Wayland
 client libraries and a desktop portal, because the app opens those when it starts; a tarball install
@@ -206,7 +200,7 @@ xkbcommon development packages; the exact list is in the
 
 Local Sheets follows the same rules as every Local app: local files and no account, Rust only
 (including the UI and the cryptography), one self-contained repository per app, forks with selective
-sync, governed dependencies, signed releases built from a tag, optional AI with your own provider,
+sync, governed dependencies, releases built from a tag, optional AI with your own provider,
 and MCP so agents can use the app. Most of the code is written by AI coding agents (Claude Code and
 OpenCode) from written plans, reviewed by the maintainer and held to the same checks and CI. The
 reasons for each decision:
