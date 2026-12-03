@@ -67,6 +67,42 @@
           Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
     </UI>
 
+    <!-- .xlsx belongs to Local Sheets while it is installed (João, 2026-12-03), so Explorer's New
+         menu offers New › Local Sheets Spreadsheet (ShellNew, under LocalSheets.Workbook below),
+         even where Excel or another app had it. The class it had before (the default value of
+         Software\Classes\.xlsx in this install's hive: HKLM per machine, HKCU per user) is kept
+         under Software\Anon5T4R\LocalSheets as XlsxPreviousClass and given back on uninstall. An
+         upgrade keeps the value the first install saved, never LocalSheets.Workbook itself. -->
+    <Property Id="XLSXCLASSLM"><RegistrySearch Root="HKLM" Key="Software\Classes\.xlsx" Type="raw" /></Property>
+    <Property Id="XLSXCLASSCU"><RegistrySearch Root="HKCU" Key="Software\Classes\.xlsx" Type="raw" /></Property>
+    <Property Id="XLSXSAVEDLM"><RegistrySearch Root="HKLM" Key="Software\Anon5T4R\LocalSheets" Name="XlsxPreviousClass" Type="raw" /></Property>
+    <Property Id="XLSXSAVEDCU"><RegistrySearch Root="HKCU" Key="Software\Anon5T4R\LocalSheets" Name="XlsxPreviousClass" Type="raw" /></Property>
+    <SetProperty Id="XLSXPREVIOUS" Action="XlsxPreviousSavedMachine" Value="[XLSXSAVEDLM]" After="AppSearch" Sequence="both"
+        Condition="ALLUSERS = 1 AND XLSXSAVEDLM" />
+    <SetProperty Id="XLSXPREVIOUS" Action="XlsxPreviousClassMachine" Value="[XLSXCLASSLM]" After="XlsxPreviousSavedMachine" Sequence="both"
+        Condition="ALLUSERS = 1 AND NOT XLSXSAVEDLM AND XLSXCLASSLM AND XLSXCLASSLM &lt;&gt; &quot;LocalSheets.Workbook&quot;" />
+    <SetProperty Id="XLSXPREVIOUS" Action="XlsxPreviousSavedUser" Value="[XLSXSAVEDCU]" After="XlsxPreviousClassMachine" Sequence="both"
+        Condition="NOT ALLUSERS = 1 AND XLSXSAVEDCU" />
+    <SetProperty Id="XLSXPREVIOUS" Action="XlsxPreviousClassUser" Value="[XLSXCLASSCU]" After="XlsxPreviousSavedUser" Sequence="both"
+        Condition="NOT ALLUSERS = 1 AND NOT XLSXSAVEDCU AND XLSXCLASSCU AND XLSXCLASSCU &lt;&gt; &quot;LocalSheets.Workbook&quot;" />
+    <!-- Uninstall (not the removal half of an upgrade): RemoveRegistryValues has deleted
+         LocalSheets.Workbook as the .xlsx class; reg.exe writes the saved class back. Nothing saved
+         means .xlsx had no class, and none is left. -->
+    <SetProperty Id="RestoreXlsxClassMachine" Value="&quot;[SystemFolder]reg.exe&quot; add &quot;HKLM\Software\Classes\.xlsx&quot; /ve /t REG_SZ /d &quot;[XLSXPREVIOUS]&quot; /f"
+        Before="RestoreXlsxClassMachine" Sequence="execute" />
+    <CustomAction Id="RestoreXlsxClassMachine" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+        Execute="deferred" Impersonate="no" Return="ignore" />
+    <SetProperty Id="RestoreXlsxClassUser" Value="&quot;[SystemFolder]reg.exe&quot; add &quot;HKCU\Software\Classes\.xlsx&quot; /ve /t REG_SZ /d &quot;[XLSXPREVIOUS]&quot; /f"
+        Before="RestoreXlsxClassUser" Sequence="execute" />
+    <CustomAction Id="RestoreXlsxClassUser" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+        Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RestoreXlsxClassMachine" After="RemoveRegistryValues"
+          Condition="REMOVE ~= &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND XLSXPREVIOUS AND ALLUSERS = 1" />
+      <Custom Action="RestoreXlsxClassUser" After="RestoreXlsxClassMachine"
+          Condition="REMOVE ~= &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND XLSXPREVIOUS AND NOT ALLUSERS = 1" />
+    </InstallExecuteSequence>
+
     <StandardDirectory Id="ProgramFiles6432Folder">
       <Directory Id="INSTALLFOLDER" Name="Local Sheets" />
     </StandardDirectory>
@@ -97,12 +133,19 @@
 
         <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\localsheets.exe" Value="[#LocalSheetsExe]" Type="string" />
 
-        <!-- ProgIds: how Explorer opens a file with Local Sheets. Nothing here sets HKCR\.<ext>'s
-             default value, so the user's current default app is left alone. Local Sheets has no
-             format of its own: every supported file is a foreign format opened as "Open with". -->
-        <RegistryValue Root="HKMU" Key="Software\Classes\LocalSheets.Workbook" Value="Local Sheets Workbook" Type="string" />
+        <!-- ProgIds: how Explorer opens a file with Local Sheets. The one HKCR\.<ext> default set
+             here is .xlsx's, for the New menu (see XLSXPREVIOUS above); the other extensions keep
+             the user's current default app and get Local Sheets as "Open with". -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\LocalSheets.Workbook" Value="Local Sheets Spreadsheet" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\LocalSheets.Workbook\DefaultIcon" Value="&quot;[#LocalSheetsExe]&quot;,0" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\LocalSheets.Workbook\shell\open\command" Value="&quot;[#LocalSheetsExe]&quot; &quot;%1&quot;" Type="string" />
+        <!-- Explorer's New menu (right-click › New › Local Sheets Spreadsheet): a copy of the empty
+             workbook installed below. Explorer reads ShellNew only under the ProgId that is the
+             extension's class (the default value of HKCR\.xlsx, set right after), the way Excel does
+             it under Excel.Sheet.12, and names the entry after that ProgId's description. -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\.xlsx\LocalSheets.Workbook\ShellNew" Name="FileName" Value="[#LocalSheetsNewSpreadsheet]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.xlsx" Value="LocalSheets.Workbook" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Anon5T4R\LocalSheets" Name="XlsxPreviousClass" Value="[XLSXPREVIOUS]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\LocalSheets.TextData" Value="Local Sheets Text Data" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\LocalSheets.TextData\DefaultIcon" Value="&quot;[#LocalSheetsExe]&quot;,0" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\LocalSheets.TextData\shell\open\command" Value="&quot;[#LocalSheetsExe]&quot; &quot;%1&quot;" Type="string" />
@@ -158,6 +201,12 @@
         <Shortcut Id="DesktopShortcut" Name="Local Sheets" Description="Local Sheets spreadsheet"
             Target="[#LocalSheetsExe]" WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKMU" Key="Software\Anon5T4R\LocalSheets\Shortcuts" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+
+      <!-- The empty workbook Explorer copies for New › Local Sheets Spreadsheet (see ShellNew above):
+           made by Local Sheets itself, so it opens in Excel as well. -->
+      <Component Id="LocalSheetsNewSpreadsheetTemplate" Guid="397580DC-FBA3-4F4D-B322-03C2ADBA9A88">
+        <File Id="LocalSheetsNewSpreadsheet" Source="$(sys.SOURCEFILEDIR)new-spreadsheet.xlsx" Name="new-spreadsheet.xlsx" KeyPath="yes" />
       </Component>
 
       <Component Id="LocalSheetsCli" Guid="D9B28AEE-FF8D-4113-BB5C-57E5BFD50FEF">

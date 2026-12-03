@@ -23,8 +23,14 @@ The package registers, in the context it installs into (`HKMU` follows the packa
 - App Paths for `localsheets.exe`, so Win+R `localsheets` works;
 - Local Sheets as an "Open with" choice for `.xlsx`, `.xlsm`, `.xlsb`, `.ods`, `.csv` and `.tsv`
   (ProgIds `LocalSheets.Workbook` and `LocalSheets.TextData`, also listed in `Capabilities` +
-  `RegisteredApplications` for Settings > Default apps). Local Sheets has no format of its own, so
-  the installer never takes an extension over from Excel or LibreOffice;
+  `RegisteredApplications` for Settings > Default apps). The other extensions keep their current
+  default app;
+- `.xlsx` itself: the installer makes `LocalSheets.Workbook` its class, even over Excel, because
+  Explorer's **New > Local Sheets Spreadsheet** (right-click on the desktop or in a folder) only
+  shows the `ShellNew` entry of the extension's own class. The entry copies
+  `new-spreadsheet.xlsx`, an empty workbook installed next to the app. The class `.xlsx` had before
+  is saved as `Software\Anon5T4R\LocalSheets\XlsxPreviousClass` and given back on uninstall (not on
+  an upgrade); with none saved, `.xlsx` is left without a class, as it was;
 - a Start Menu shortcut, a `Sheets` alias for Start Menu search, and a desktop shortcut. All three
   are plain links to `localsheets.exe` (not advertised MSI shortcuts), each in its own component
   with a registry key path so Windows Installer removes it on uninstall.

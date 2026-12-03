@@ -24,6 +24,9 @@ path to "ready for real work".
 - **PivotTables.** Slicers, PivotCharts and calculated fields exist; calculated items do not. PivotTables
   were never checked in Excel.
 - **Keyboard.** Ribbon keytips are still partial, with fewer shortcuts than Excel.
+- **New spreadsheet from the file manager on Linux.** The packages install the `.desktop` file and
+  the MIME types, but a "New document" template lives in each user's `~/Templates` (XDG), which a
+  system package does not write; not done.
 - **Localization.** The interface offers 19 languages, but strings are missing in all of them —
   from 78 in Japanese to more than 800 in Turkish; `cargo xtask i18n-report` lists what is missing
   per language.
@@ -41,6 +44,14 @@ path to "ready for real work".
 
 Known import limits: `docs/ods-import.md`, `docs/xlsb-import.md`; pictures in cells:
 `docs/cell-pictures.md`.
+
+## Desktop integration
+
+- Windows: Explorer's **New › Local Sheets Spreadsheet** (desktop and any folder) creates an empty
+  `.xlsx` from `packaging/windows/new-spreadsheet.xlsx`. Explorer only offers the New entry of an
+  extension's own class, so **installing Local Sheets makes it the owner of `.xlsx`** (also over
+  Excel); uninstalling gives `.xlsx` back to the class it had before. The entry's name is English
+  only (the MSI is English). Details: `packaging/windows/INSTALLATION.md`.
 
 ## References
 
