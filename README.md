@@ -46,6 +46,8 @@
   same commands a person does, headless or in the window you are looking at
   ([docs/cli.md](docs/cli.md), [docs/mcp.md](docs/mcp.md)).
 
+What is planned or missing is in the [roadmap](ROADMAP.md).
+
 ## Formats
 
 | Format | Read | Write |
@@ -88,23 +90,21 @@ applied through the app's own commands in one undo step, so a failed apply rolls
 that does not fit the sheet is a message, not a half-written sheet. The text you send goes only to
 the provider you chose; a local server such as llama.cpp or Ollama works the same way.
 
-What is planned or missing is in the [roadmap](ROADMAP.md).
-
 ## Network and privacy
 
 - Your workbooks never leave the computer through the app.
 - When it starts, the app asks GitHub whether a newer release exists and offers it. There is no
   setting to turn the check off yet; a check that fails stays in the log and says nothing.
-- AI does nothing until you add a provider and your own key (see [AI](#ai)); then the text of the
-  request goes to that provider and nowhere else.
+- AI does nothing until you add a provider and your own key (see [AI](#ai)); then the text you send
+  goes to that provider and nowhere else.
+- The JSON control channel listens on localhost only, and only when you start the app with
+  `--control <port>`.
 - No account, analytics or crash reporting.
 
 Security notes, all checkable in this repository:
 
-- The app's own crates and both binaries forbid `unsafe` (a workspace lint). The vendored
-  libraries under `libs/` do not all: the Windows printing layer keeps its Win32 calls in one
-  module that allows it. Lower layers use it too, as every desktop app's do: the window system
-  (winit) and the GPU (wgpu).
+- The app's own crates and both binaries forbid `unsafe` (a workspace lint). Lower layers do not,
+  as in every desktop app: the window system (winit) and the GPU (wgpu).
 - Updates and AI requests use rustls with a pure-Rust provider (RustCrypto); no C TLS library is in
   the installed program.
 - A downloaded update is checked against the release's SHA-256, and a file that no published
@@ -124,9 +124,9 @@ or an Arch `.pkg.tar.zst`. All in
 source; no artifacts are published for them.
 
 Each file is signed with [minisign](https://jedisct1.github.io/minisign/), the same key as every
-Local app, when the release pipeline has the signing key; if it does not, the release is published
-without `.minisig` files, so check that they are there before relying on the signature. Each
-release carries `SHA256SUMS.txt`. To check a file:
+Local app, when the release pipeline has the signing key. If it does not, the release is published
+without `.minisig` files, so check that the `.minisig` is in the release before relying on the
+signature. Each release carries `SHA256SUMS.txt`. To check a file:
 
 ```sh
 minisign -Vm <file> -P RWTqN+hTTCFbDCGCA1cEJRLp2FSluxIUiJfqdoAYwkwNNVH5MTYH8qSN
@@ -173,17 +173,17 @@ automatically. Each sync is recorded in [docs/UPSTREAM-SYNC.md](docs/UPSTREAM-SY
 
 | Part | What it holds |
 |---|---|
-| `apps/localsheets` | the desktop app: window, native menus, startup |
-| `apps/localsheets-cli` | the command-line tool ([docs/cli.md](docs/cli.md)) |
-| `crates/core`, `numfmt`, `formula`, `functions`, `math` | cell values and errors, number formats, the formula language, the function library, equations |
-| `crates/model`, `calc`, `xlsx`, `pdf`, `chart` | the workbook model, the calculation engine, file formats, the PDF writer, chart layout |
-| `crates/engine` | sessions, history and the command registry that the UI, CLI and MCP all run |
-| `crates/ui-egui` | the egui interface; nothing below it depends on it |
-| `crates/mcp`, `crates/ai` | the MCP server; the AI actions ([docs/mcp.md](docs/mcp.md)) |
-| `libs/` | vendored forks and shared libraries (egui, winit, craft-libs, local-ai, rustls-rustcrypto, winprint) |
-| `xtask/` | the local checks (`cargo xtask ci`) |
+| `crates/core`, `crates/model`, `crates/numfmt` | cell addresses and values, the document model, number formats. No UI |
+| `crates/formula`, `crates/functions`, `crates/calc` | the formula language, the function library, and the calculation engine with dependency-driven recalculation |
+| `crates/xlsx` | file formats: XLSX, CSV, XLSB, ODS and `.xls` import, encrypted workbooks |
+| `crates/chart`, `crates/pdf`, `crates/math` | chart layout, the PDF writer, equation layout |
+| `crates/engine` | the command layer every front end goes through: commands with ids, undo, journal |
+| `crates/ui-egui` | the egui window: ribbon, formula bar, grid, dialogs |
+| `crates/mcp`, `crates/ai` | the MCP server and the optional AI actions |
+| `apps/localsheets`, `apps/localsheets-cli` | the desktop app and the command-line tool |
+| `libs/` | vendored forks and shared libraries (egui, winit, craft-libs, local-ai, rustls-rustcrypto) |
 
-The layers and the reasons for them are in [docs/architecture.md](docs/architecture.md).
+More in [docs/architecture.md](docs/architecture.md).
 
 ## Build from source
 
@@ -211,7 +211,7 @@ OpenCode) from written plans, reviewed by the maintainer and held to the same ch
 reasons for each decision:
 [How we make the Local apps](https://github.com/Styx-Studios/.github/blob/main/profile/README.md#how-we-make-the-local-apps).
 
-## License and credits
+## License
 
 MIT or Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE),
 [NOTICE](NOTICE)). The upstream GridCraft and ArtCraft credits are kept in `NOTICE`; every bundled
@@ -220,5 +220,4 @@ Builds embed the `craft-fonts` fonts (SIL Open Font License 1.1), listed there t
 
 Local Sheets is an independent app and is not affiliated with Microsoft; the Excel names in the
 interface describe compatible behaviour.
-
 Other Local apps: [the full list](https://github.com/Styx-Studios).
