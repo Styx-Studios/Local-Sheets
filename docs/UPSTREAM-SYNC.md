@@ -25,6 +25,7 @@ nothing enters without review.
 |---|---|---|
 | `libs/craft-libs` | `storytold/craft-libs` | `c5a1cbf` (with `vendor/`) |
 | `libs/craft-libs/crates/update` | **`Styx-Studios/local-libs`** (the suite's single source) | checked by `scripts/check-mirror.sh` |
+| `libs/craft-libs/crates/platform`, `libs/craft-libs/crates/i18n` | **`Styx-Studios/local-libs`** (ours since 2026-12-04) | `HASHES.platform`, `HASHES.i18n` of the source | **out of `sync-upstream`**, like `update`: change them in the source and replicate with `scripts/sync.ps1 -Crate <crate> -Mode push`; `scripts/check-mirror.sh` fails on an edited copy |
 | `libs/egui` | `storytold/egui` | `6d518fc` |
 | `libs/winit` | `storytold/winit` | `a517b38` |
 | `libs/winprint.rs` | `storytold/winprint.rs` | `417ac3c` |
