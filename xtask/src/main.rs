@@ -14,6 +14,7 @@ mod layers;
 mod parity;
 mod stats;
 mod version;
+mod wix_check;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -22,6 +23,8 @@ const USAGE: &str = "\
 usage: cargo xtask <command>
 
 commands:
+  wix             the Windows installer sources still build with WiX (local-libs wix-check;
+                  Windows only; also first in `ci`)
   fmt             fmt --check for the workspace's own packages (never the vendored trees in libs/)
   ci              i18n-report, fmt --check, clippy -D warnings, test, doctest, assets, layers, cargo-deny, local-libs mirrors,
                   parity --check, keytips --check (stops at the first failure; the parity check runs
@@ -50,7 +53,8 @@ fn main() -> ExitCode {
         Some("layers") => cmd_layers(),
         Some("fmt") => cmd_fmt(),
         Some("test") => cmd_test().and_then(|()| cmd_doctest()),
-        Some("ci") => cmd_ci(),
+        Some("ci") => wix_check::run().and_then(|()| cmd_ci()),
+        Some("wix") => wix_check::run(),
         Some("stats") => stats::run(&root(), rest.contains(&"--exact")),
         Some("parity") => parity::run(&root(), &rest),
         Some("keytips") => keytips::run(&root(), &rest),
