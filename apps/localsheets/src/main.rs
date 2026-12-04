@@ -316,6 +316,8 @@ fn main() -> eframe::Result<()> {
         log::warn!("sample {s}: {e}");
     }
     let mut app = SheetApp::new(session, services());
+    // The user's AI connection: read here, at the app's start, so an app built in a test never does.
+    app.ai.load();
     app.start_update_check();
     let control_port = control_port;
     load_prefs(&mut app);
