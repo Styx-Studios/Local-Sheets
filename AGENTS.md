@@ -51,8 +51,8 @@ changing anything:** the rules below are the summary, not the whole.
 ## Structure
 - `crates/` — engine and modules (`localsheets-*`), in layers L0–L7 (`cargo xtask layers`)
 - `apps/localsheets` — desktop app + control channel; `apps/localsheets-cli` — CLI/MCP
-- `libs/` — vendored forks: `craft-libs` (c5a1cbf, with `vendor/`), `egui` (6d518fc),
-  `winit` (a517b38) and `winprint.rs`
+- `libs/` — vendored forks: `craft-libs` (c5a1cbf, with `vendor/`), `egui` (079906a),
+  `winit` (3fd7ae6) and `winprint.rs`
 - `packaging/` — Windows (per-machine and per-user WiX/MSI), Linux (AppImage/deb/rpm/FHS tar with `install.sh`), Arch (PKGBUILD),
   macOS, FreeBSD
 - `scripts/check-mirror.sh` — checks the crates and assets (`craft-fonts`) mirrored from `local-libs` against the source (CI and `xtask ci`)
