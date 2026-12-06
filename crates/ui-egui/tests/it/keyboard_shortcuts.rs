@@ -303,3 +303,22 @@ fn ctrl_alt_letter_that_typed_text_is_not_select_all() {
     assert_eq!(h.state().session.active().unwrap().selection.current().a1(), "B2");
     assert_eq!(h.state().editor.as_ref().unwrap().text, "\u{e4}");
 }
+
+/// The numpad reports its own physical keys; the grid's shortcuts take them as the main block's.
+#[test]
+fn numpad_keys_match_the_main_block_shortcuts() {
+    let ctrl_shift = Modifiers { shift: true, ..CTRL };
+    for m in [Modifiers::NONE, CTRL, ctrl_shift, Modifiers::SHIFT, Modifiers::ALT] {
+        for (key, numpad, main) in [
+            (Key::Num1, Key::Numpad1, Key::Num1),
+            (Key::Num5, Key::Numpad5, Key::Num5),
+            (Key::Enter, Key::NumpadEnter, Key::Enter),
+            (Key::Plus, Key::NumpadAdd, Key::Plus),
+            (Key::Minus, Key::NumpadSubtract, Key::Minus),
+            (Key::Slash, Key::NumpadDivide, Key::Slash),
+        ] {
+            assert_eq!(lookup(key, Some(numpad), m, false), lookup(key, Some(main), m, false), "{numpad:?} with {m:?}");
+        }
+    }
+    assert!(lookup(Key::Num1, Some(Key::Numpad1), ctrl_shift, false).is_some(), "Ctrl+Shift+1 is a shortcut, on the numpad too");
+}

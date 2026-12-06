@@ -55,6 +55,31 @@ fn borders(preset: &str) -> Shortcut {
     Shortcut::Run("home.borders", json!({"preset": preset}))
 }
 
+/// A physical key as the position the shortcuts are written for: the numpad's digits, Enter, `+`,
+/// `-` and `/` are the main block's keys; its other keys have no position here (`None`: the
+/// logical key decides).
+fn main_row(physical: Key) -> Option<Key> {
+    use Key::*;
+    Some(match physical {
+        Numpad0 => Num0,
+        Numpad1 => Num1,
+        Numpad2 => Num2,
+        Numpad3 => Num3,
+        Numpad4 => Num4,
+        Numpad5 => Num5,
+        Numpad6 => Num6,
+        Numpad7 => Num7,
+        Numpad8 => Num8,
+        Numpad9 => Num9,
+        NumpadEnter => Enter,
+        NumpadAdd => Plus,
+        NumpadSubtract => Minus,
+        NumpadDivide => Slash,
+        NumpadMultiply | NumpadDecimal | NumpadComma | NumpadEqual => return None,
+        other => other,
+    })
+}
+
 /// The shortcut for a key press in the grid, if any. `physical` is the key's position on a US
 /// layout (as Excel matches Ctrl+Shift+4 rather than the `$` character); `mac` selects the Excel
 /// for Mac variants where they differ. Navigation keys go by the logical key: with Num Lock off
@@ -62,7 +87,7 @@ fn borders(preset: &str) -> Shortcut {
 pub fn lookup(key: Key, physical: Option<Key>, m: Modifiers, mac: bool) -> Option<Shortcut> {
     use Key::*;
     let navigation = matches!(key, ArrowLeft | ArrowRight | ArrowUp | ArrowDown | PageUp | PageDown | Home | End | Insert | Delete);
-    let key = if navigation { key } else { physical.unwrap_or(key) };
+    let key = if navigation { key } else { physical.and_then(main_row).unwrap_or(key) };
     let ctx = LookupContext {
         key,
         modifiers: m,
