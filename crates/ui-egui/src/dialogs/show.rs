@@ -596,6 +596,12 @@ pub(super) fn take_first_focus(d: &mut Dialog, r: &egui::Response) {
         return;
     }
     if !r.has_focus() {
+        // The person took the keyboard with Tab: a field that keeps asking would pull it back each time
+        // (this field can be one Tab never lands on, a disabled one), so nothing could be reached.
+        if r.ctx.input(|i| i.key_pressed(egui::Key::Tab)) {
+            d.focus_first_field = false;
+            return;
+        }
         r.request_focus();
         return;
     }

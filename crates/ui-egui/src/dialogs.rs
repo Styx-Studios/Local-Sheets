@@ -949,6 +949,8 @@ impl Dialog {
             }
             "goTo" => {
                 let mut dialog = Dialog::custom("goTo", "Go To", json!({"reference": ""}));
+                // The Reference box has the keyboard once, when the dialog opens (`go_to_dialog`).
+                dialog.focus_first_field = true;
                 // Listed once, when the dialog opens.
                 dialog.result = Some(json!(go_to_entries(app)));
                 dialog
