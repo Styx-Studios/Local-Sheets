@@ -114,6 +114,7 @@ mod status_bar_menu;
 mod support;
 mod symbol_glyphs;
 mod system_theme;
+mod tab_reach;
 mod tab_split;
 mod table_headings;
 mod text_box_editing;

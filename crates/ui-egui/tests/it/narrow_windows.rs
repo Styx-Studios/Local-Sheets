@@ -18,7 +18,7 @@ const MIN_HEIGHT: f32 = 420.0;
 
 /// A workbook with data, a chart, a comment, a name and a second sheet: the dialogs draw their
 /// lists and previews instead of their empty states.
-fn filled_session() -> Session {
+pub(crate) fn filled_session() -> Session {
     let mut s = Session::new();
     s.new_workbook();
     s.execute(
@@ -128,7 +128,7 @@ fn assert_windows_inside(harness: &Harness, what: &str, width: f32) -> usize {
 
 /// The dialogs that draw their own window (pickers and the macro step editor, which is its own
 /// resizable window with its own test, are not dialogs of the app's chrome).
-fn dialogs() -> Vec<(&'static str, serde_json::Value)> {
+pub(crate) fn dialogs() -> Vec<(&'static str, serde_json::Value)> {
     vec![
         ("insertCells", json!({})),
         ("deleteCells", json!({})),
