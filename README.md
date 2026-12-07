@@ -48,6 +48,20 @@
 
 What is planned or missing is in the [roadmap](ROADMAP.md).
 
+### Keyboard only and screen readers
+
+`Tab` and `Shift+Tab` walk every control of each screen and dialog, and `Space` or `Enter` activates the focused
+one; a test walks them on every change, so a control that Tab cannot reach fails the build. Controls announce a
+name and a role to screen readers through AccessKit (UI Automation on Windows, AT-SPI on Linux). We have not yet
+run the app end to end with NVDA, Narrator or Orca: if something reads wrong or cannot be reached, please open an
+issue.
+
+One place differs, on purpose. On the sheet, `Tab` and `Shift+Tab` move the active cell, and the grid takes
+the keyboard whenever nothing else has it, so from the sheet the ribbon is reached with the key tips and the
+command shortcuts, and the command palette; the test lifts the grid's hold on `Tab` to walk the ribbon, the
+panes and the status bar. The cells themselves are painted on the grid and are not exposed to screen readers
+as a table yet. The AI panel with a connection set is not covered by the test.
+
 ## Formats
 
 | Format | Read | Write |
