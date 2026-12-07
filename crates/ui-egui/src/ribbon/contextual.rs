@@ -14,7 +14,12 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
     ui.vertical(|ui| {
         ui.label(egui::RichText::new("Table Name:").small());
         let field = egui::Id::unique(("localsheets.table_name", &tname));
-        if let Some(name) = crate::widgets::committed_text(ui, field, &tname, Some(120.0))
+        let committed = crate::widgets::committed_text(ui, field, &tname, Some(120.0));
+        if let Some(response) = ui.ctx().read_response(field) {
+            // Not `labelled_by` the visible label: the field would answer to "Table Name:" too, and so would the label.
+            response.accessible_name("Table name");
+        }
+        if let Some(name) = committed
             && name != tname
         {
             act(app, "table.rename", json!({"table": tname, "name": name}));
