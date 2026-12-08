@@ -931,8 +931,10 @@ pub fn write_file(path: &str, bytes: &[u8]) -> Result<()> {
     // user) gets truncated or followed. The file inherits the destination's access
     // restrictions, so saving a private workbook doesn't widen who can read it.
     static SAVES: AtomicU64 = AtomicU64::new(0);
-    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
-    let tmp = format!("{path}.{:x}-{:x}-{nanos:x}.sctmp", std::process::id(), SAVES.fetch_add(1, Ordering::Relaxed));
+    // Random per process (the hasher's seed): a later run that gets the same process id doesn't
+    // land on the name of a file this one left behind.
+    let run = std::hash::BuildHasher::hash_one(&std::collections::hash_map::RandomState::new(), 0u8);
+    let tmp = format!("{path}.{:x}-{:x}-{run:x}.sctmp", std::process::id(), SAVES.fetch_add(1, Ordering::Relaxed));
     let failed = |e: std::io::Error| EngineError::Other(format!("{path}: {e}"));
     let prior = std::fs::metadata(path).ok().map(|m| m.permissions());
     let mut opts = std::fs::OpenOptions::new();
