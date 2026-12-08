@@ -18,21 +18,48 @@ fn copied(wb: &Workbook, range: &str) -> String {
     range_html(wb, 0, r, &crate::display::range_text(wb, 0, r)).unwrap()
 }
 
+/// The names of the save's temporary files in `dir`.
+fn temporaries(dir: &std::path::Path) -> Vec<String> {
+    let names = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned());
+    names.filter(|n| n.ends_with(".sctmp")).collect()
+}
+
 #[cfg(unix)]
 #[test]
-fn save_fails_upfront_when_the_temp_name_is_taken() {
-    // Another local user who can write the directory must not be able to point the
-    // save's predictable temporary name at their own file: creation is exclusive.
+fn a_link_planted_at_a_temporary_name_is_neither_followed_nor_removed() {
+    // Another local user who can write the directory must not be able to point the save's
+    // temporary file at their own: its name isn't predictable and its creation is exclusive.
     let dir = std::env::temp_dir().join(format!("localsheets-fs-safety-temp-name-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let victim = dir.join("victim.txt");
     std::fs::write(&victim, b"original").unwrap();
     let dest = dir.join("book.xlsx");
-    std::os::unix::fs::symlink(&victim, dir.join("book.xlsx.sctmp")).unwrap();
-    let err = write_file(dest.to_str().unwrap(), b"new").unwrap_err();
+    let link = dir.join("book.xlsx.sctmp");
+    std::os::unix::fs::symlink(&victim, &link).unwrap();
+    write_file(dest.to_str().unwrap(), b"new").unwrap();
     assert_eq!(std::fs::read(&victim).unwrap(), b"original");
-    assert!(!dir.join("book.xlsx").exists(), "{err}");
+    assert_eq!(std::fs::read(&dest).unwrap(), b"new");
+    assert!(link.symlink_metadata().is_ok(), "a file that isn't the save's is left alone");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A save that was killed leaves its temporary file behind; the next save neither fails on it
+/// nor deletes it (it may hold the only copy of the user's last edits).
+#[test]
+fn a_temporary_file_left_by_a_killed_save_does_not_block_the_next() {
+    let dir = std::env::temp_dir().join(format!("localsheets-leftover-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let dest = dir.join("book.xlsx");
+    let leftover = dir.join("book.xlsx.sctmp");
+    std::fs::write(&leftover, b"half").unwrap();
+    for bytes in [&b"first"[..], b"second"] {
+        write_file(dest.to_str().unwrap(), bytes).unwrap();
+        assert_eq!(std::fs::read(&dest).unwrap(), bytes);
+    }
+    assert_eq!(temporaries(&dir), ["book.xlsx.sctmp"], "only the leftover, untouched");
+    assert_eq!(std::fs::read(&leftover).unwrap(), b"half");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -303,7 +330,7 @@ fn csv_and_text_open_read_day_first_dates_and_report_a_guessed_order() {
 }
 
 /// A save that can't be put in place (here a folder already has the workbook's name, as
-/// with a file another app holds locked) fails without leaving `<name>.sctmp` behind.
+/// with a file another app holds locked) fails without leaving its temporary file behind.
 #[test]
 fn failed_save_leaves_no_temporary_file() {
     let dir = std::env::temp_dir().join(format!("localsheets-write-{}", std::process::id()));
@@ -312,12 +339,12 @@ fn failed_save_leaves_no_temporary_file() {
     let blocked = dir.join("Book1.xlsx");
     std::fs::create_dir(&blocked).unwrap();
     assert!(write_file(blocked.to_str().unwrap(), b"workbook").is_err());
-    assert!(!dir.join("Book1.xlsx.sctmp").exists(), "the temporary file is removed");
+    assert!(temporaries(&dir).is_empty(), "the temporary file is removed: {:?}", temporaries(&dir));
     // An ordinary save still works and leaves only the workbook.
     let ok = dir.join("Book2.xlsx");
     write_file(ok.to_str().unwrap(), b"workbook").unwrap();
     assert_eq!(std::fs::read(&ok).unwrap(), b"workbook");
-    assert!(!dir.join("Book2.xlsx.sctmp").exists());
+    assert!(temporaries(&dir).is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
 

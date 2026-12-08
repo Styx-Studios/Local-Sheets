@@ -922,13 +922,18 @@ pub fn read_file(path: &str) -> Result<Vec<u8>> {
 
 pub fn write_file(path: &str, bytes: &[u8]) -> Result<()> {
     use std::io::Write;
+    use std::sync::atomic::{AtomicU64, Ordering};
     script_sandbox_check(path)?;
-    // Write to a temporary file, then rename: a crash never leaves a half-written workbook.
-    // The temporary file is created exclusively, so an existing file or symlink at that
-    // path (planted by another local user) makes the save fail instead of truncating the
-    // link's target; and it inherits the destination's access restrictions, so saving a
-    // private workbook doesn't widen who can read it.
-    let tmp = format!("{path}.sctmp");
+    // Write to a temporary file, force it to disk, then rename: neither a crash nor a power cut
+    // leaves a half-written workbook under the workbook's name. The temporary name is new for
+    // every save, so one left behind by a save that was killed never stands in the way of the
+    // next, and it is created exclusively, so nothing planted at that path (by another local
+    // user) gets truncated or followed. The file inherits the destination's access
+    // restrictions, so saving a private workbook doesn't widen who can read it.
+    static SAVES: AtomicU64 = AtomicU64::new(0);
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
+    let tmp = format!("{path}.{:x}-{:x}-{nanos:x}.sctmp", std::process::id(), SAVES.fetch_add(1, Ordering::Relaxed));
+    let failed = |e: std::io::Error| EngineError::Other(format!("{path}: {e}"));
     let prior = std::fs::metadata(path).ok().map(|m| m.permissions());
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create_new(true);
@@ -937,24 +942,28 @@ pub fn write_file(path: &str, bytes: &[u8]) -> Result<()> {
         use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
         opts.mode(p.mode());
     }
-    let mut f = opts.open(&tmp).map_err(|e| {
-        let _ = std::fs::remove_file(&tmp);
-        EngineError::Other(format!("{path}: {e}"))
-    })?;
+    // Nothing to clean up when this fails: the file at that name, if any, isn't this save's.
+    let mut f = opts.open(&tmp).map_err(failed)?;
     #[cfg(not(unix))]
     if let Some(p) = &prior {
         let _ = f.set_permissions(p.clone());
     }
-    f.write_all(bytes).and_then(|()| f.flush()).map_err(|e| {
+    // A write, sync or rename that fails (full disk, the workbook locked by another app) leaves
+    // no temporary file beside the user's workbook.
+    let written = f.write_all(bytes).and_then(|()| f.sync_all());
+    drop(f);
+    if let Err(e) = written.and_then(|()| std::fs::rename(&tmp, path)) {
         let _ = std::fs::remove_file(&tmp);
-        EngineError::Other(format!("{path}: {e}"))
-    })?;
-    std::fs::rename(&tmp, path).map_err(|e| {
-        // A write or rename that fails (full disk, the workbook locked by another app) leaves
-        // no temporary file beside the user's workbook.
-        let _ = std::fs::remove_file(&tmp);
-        EngineError::Other(format!("{path}: {e}"))
-    })
+        return Err(failed(e));
+    }
+    // The rename itself reaches the disk with the folder (where the system allows opening it).
+    #[cfg(unix)]
+    if let Some(dir) = std::path::Path::new(path).parent().filter(|d| !d.as_os_str().is_empty())
+        && let Ok(dir) = std::fs::File::open(dir)
+    {
+        let _ = dir.sync_all();
+    }
+    Ok(())
 }
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
