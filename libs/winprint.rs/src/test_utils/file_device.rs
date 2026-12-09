@@ -52,7 +52,10 @@ fn run_powershell(context: &str, script: &str) -> io::Result<()> {
         .args(["-NoProfile", "-Command", script])
         .status()?;
     if !status.success() {
-        return Err(io::Error::new(io::ErrorKind::Other, format!("powershell failed during {context}: exit status {status:?}")));
+        return Err(io::Error::new(
+            io::ErrorKind::Other,
+            format!("powershell failed during {context}: exit status {status:?}"),
+        ));
     }
     Ok(())
 }
@@ -60,13 +63,20 @@ fn run_powershell(context: &str, script: &str) -> io::Result<()> {
 fn printer_name_for(port_path: &str) -> String {
     // printer name = file-device-{pid}-{bs58(sha256(port_path))}
     let hash = Sha256::digest(port_path.as_bytes());
-    format!("file-device-{}-{}", std::process::id(), bs58::encode(hash).into_string())
+    format!(
+        "file-device-{}-{}",
+        std::process::id(),
+        bs58::encode(hash).into_string()
+    )
 }
 
 fn make_temp_port_path() -> io::Result<PathBuf> {
     let uuid = Uuid::new_v4();
     let mut p = std::env::temp_dir().canonicalize()?;
-    p.push(format!("winprint-file-device-{}.prn", uuid.as_simple().to_string()));
+    p.push(format!(
+        "winprint-file-device-{}.prn",
+        uuid.as_simple().to_string()
+    ));
     Ok(p)
 }
 
@@ -164,7 +174,9 @@ foreach ($p in $printers) {{
     catch {{ Write-Warning ("Remove-Printer {{0}} failed: {{1}}" -f $p.Name, $_.Exception.Message) }}
 
     if ($port = Get-PrinterPort -Name $portName -ErrorAction SilentlyContinue) {{
-        try {{ Remove-PrinterPort -InputObject $port }}
+        # File-port names contain path separators; explicitly select the local server
+        # so the provider does not interpret the port name as a server/printer name.
+        try {{ Remove-PrinterPort -Name $portName -ComputerName $env:COMPUTERNAME }}
         catch {{ Write-Warning ("Remove-PrinterPort {{0}} failed: {{1}}" -f $portName, $_.Exception.Message) }}
     }}
     if (Test-Path -LiteralPath $portName) {{
@@ -212,7 +224,9 @@ impl<T: FilePrinterProvider> FilePrinterDevice<T> {
         ensure_driver_and_cleanup(driver)?;
 
         let port_path = make_temp_port_path()?;
-        let port_str = port_path.to_str().ok_or(io::Error::other("contains non-Unicode chars in path"))?;
+        let port_str = port_path
+            .to_str()
+            .ok_or(io::Error::other("contains non-Unicode chars in path"))?;
         let printer_name = printer_name_for(&port_str);
 
         let script = format!(
@@ -237,11 +251,17 @@ Add-Printer -Name {name_q} -PortName {port_q} -DriverName {driver_q}
             .ok_or_else(|| {
                 io::Error::new(
                     io::ErrorKind::NotFound,
-                    format!("virtual printer '{printer_name}' not found after creation (port='{port_str}', driver='{driver}')"),
+                    format!(
+                        "virtual printer '{printer_name}' not found after creation (port='{port_str}', driver='{driver}')"
+                    ),
                 )
             })?;
 
-        Ok(FilePrinterDevice { device, port_path, _phantom: PhantomData })
+        Ok(FilePrinterDevice {
+            device,
+            port_path,
+            _phantom: PhantomData,
+        })
     }
 
     /// Returns the underlying [`PrinterDevice`].
@@ -255,11 +275,9 @@ Add-Printer -Name {name_q} -PortName {port_q} -DriverName {driver_q}
     }
 }
 
-impl<T: FilePrinterProvider> Drop for FilePrinterDevice<T> {
-    fn drop(&mut self) {
-        let port_str = self.port_path.to_string_lossy().into_owned();
-        let script = format!(
-            r#"
+fn printer_cleanup_script(printer_name: &str, port_name: &str) -> String {
+    format!(
+        r#"
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 if ($p = Get-Printer -Name {name_q} -ErrorAction SilentlyContinue) {{
@@ -267,13 +285,20 @@ if ($p = Get-Printer -Name {name_q} -ErrorAction SilentlyContinue) {{
     catch {{ Write-Warning ("Remove-Printer {{0}} failed: {{1}}" -f {name_q}, $_.Exception.Message) }}
 }}
 if ($port = Get-PrinterPort -Name {port_q} -ErrorAction SilentlyContinue) {{
-    try {{ Remove-PrinterPort -InputObject $port }}
+    # Explicit local server avoids provider name validation on file-port paths.
+    try {{ Remove-PrinterPort -Name {port_q} -ComputerName $env:COMPUTERNAME }}
     catch {{ Write-Warning ("Remove-PrinterPort failed: {{0}}" -f $_.Exception.Message) }}
 }}
 "#,
-            name_q = ps_quote(self.device.name()),
-            port_q = ps_quote(&port_str),
-        );
+        name_q = ps_quote(printer_name),
+        port_q = ps_quote(port_name),
+    )
+}
+
+impl<T: FilePrinterProvider> Drop for FilePrinterDevice<T> {
+    fn drop(&mut self) {
+        let port_str = self.port_path.to_string_lossy().into_owned();
+        let script = printer_cleanup_script(self.device.name(), &port_str);
         // Drop cannot propagate errors.
         let _ = run_powershell("remove printer", &script);
         let _ = std::fs::remove_file(&self.port_path);
@@ -286,7 +311,66 @@ mod tests {
     use crate::printer::PrinterDevice;
 
     fn printer_exists(name: &str) -> bool {
-        PrinterDevice::all().unwrap().into_iter().any(|p| p.name() == name)
+        PrinterDevice::all()
+            .unwrap()
+            .into_iter()
+            .any(|p| p.name() == name)
+    }
+
+    fn assert_port_removed(path: &Path) {
+        let script = format!(
+            r#"
+$ErrorActionPreference = 'Stop'
+$ports = @(Get-PrinterPort -ErrorAction Stop | Where-Object {{ $_.Name -ceq {port_q} }})
+if ($ports.Count -ne 0) {{ throw 'printer port still present after drop' }}
+"#,
+            port_q = ps_quote(&path.to_string_lossy()),
+        );
+        run_powershell("verify port removal", &script).unwrap();
+    }
+
+    #[test]
+    fn cleanup_removes_file_ports_on_the_explicit_local_server() {
+        // Shadow the print cmdlets: this exercises the real generated script and its
+        // parameter binding without installing/deleting a system printer or port.
+        for port in [
+            r"C:\Temp\test.prn",
+            r"C:\Temp\it's a [test], file.prn",
+            r"\\?\C:\Temp\test.prn",
+        ] {
+            let setup = format!(
+                "$script:expectedPort = {}; $script:portRemoved = $false;",
+                ps_quote(port)
+            );
+            let stubs = r#"
+function Get-Printer {
+    [CmdletBinding()] param([string]$Name)
+    return $null
+}
+function Get-PrinterPort {
+    [CmdletBinding()] param([string]$Name)
+    if ($Name -cne $script:expectedPort) { throw 'incorrect port lookup' }
+    return [pscustomobject]@{ Name = $Name }
+}
+function Remove-PrinterPort {
+    [CmdletBinding(DefaultParameterSetName='Name')]
+    param(
+        [Parameter(ParameterSetName='Name', Mandatory=$true)][string]$Name,
+        [Parameter(ParameterSetName='Object', Mandatory=$true)][object]$InputObject,
+        [string]$ComputerName
+    )
+    if ($PSCmdlet.ParameterSetName -ne 'Name') { throw 'object binding rejected for file port' }
+    if ($Name -cne $script:expectedPort) { throw 'incorrect port removal' }
+    if ($ComputerName -cne $env:COMPUTERNAME) { throw 'file-port removal requires explicit local server' }
+    $script:portRemoved = $true
+}
+"#;
+            let script = format!(
+                "{setup}\n{stubs}\n{}\nif (-not $script:portRemoved) {{ throw 'port was not removed' }}",
+                printer_cleanup_script("test fixture", port)
+            );
+            run_powershell("quoted-name cleanup regression", &script).unwrap();
+        }
     }
 
     #[test]
@@ -300,19 +384,33 @@ mod tests {
             assert!(name.starts_with("file-device-"), "unexpected name: {name}");
             assert!(printer_exists(&name), "printer {name} was not created");
         }
-        assert!(!printer_exists(&name), "printer {name} still present after drop");
-        assert!(!path.exists(), "backing file {} still present after drop", path.display());
+        assert!(
+            !printer_exists(&name),
+            "printer {name} still present after drop"
+        );
+        assert!(
+            !path.exists(),
+            "backing file {} still present after drop",
+            path.display()
+        );
+        assert_port_removed(&path);
     }
 
     #[test]
     fn pdf_device_lifetime() {
         let name;
+        let path;
         {
             let dev = FilePrinterDevice::<Pdf>::new().unwrap();
             name = dev.device().name().to_string();
+            path = dev.file_path().to_path_buf();
             assert!(printer_exists(&name), "printer {name} was not created");
         }
-        assert!(!printer_exists(&name), "printer {name} still present after drop");
+        assert!(
+            !printer_exists(&name),
+            "printer {name} still present after drop"
+        );
+        assert_port_removed(&path);
     }
 
     #[test]
