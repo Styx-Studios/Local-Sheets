@@ -28,11 +28,16 @@ nothing enters without review.
 | `libs/craft-libs/crates/platform`, `libs/craft-libs/crates/i18n`, `libs/craft-libs/crates/window` | **`Styx-Studios/local-libs`** (ours since 2026-12-04) | `HASHES.platform`, `HASHES.i18n`, `HASHES.window` of the source | **out of `sync-upstream`**, like `update`: change them in the source and replicate with `scripts/sync.ps1 -Crate <crate> -Mode push`; `scripts/check-mirror.sh` fails on an edited copy |
 | `libs/egui` | `storytold/egui` | `079906a` |
 | `libs/winit` | `storytold/winit` | `3fd7ae6` |
-| `libs/winprint.rs` | `storytold/winprint.rs` | `417ac3c` |
+| `libs/winprint.rs` | `storytold/winprint.rs` | `f084d35` |
 
-`6758393` of `winprint.rs` (the PDFium download's build-dependencies optional behind the `pdfium` feature, with the
-`build.rs` code in a module under the same feature) entered apart from the rev above. The app uses `winprint` with
-`default-features = false`; `reqwest`, `sigstore-*` and `aws-lc-sys` stopped being compiled.
+`libs/winprint.rs` is the upstream tree at `f084d35`, byte for byte, the same tree as in Local Raster and Local
+Vector (Local PDF has the same content). What came in with it: PDF job by stream (`17f5f1e`, `b334ebb`, `03a4fb6`, `800a6f9`), page rendered at the
+job's resolution (`6f3012d`), multi-thread Direct2D factory (`f256775`), XML ticket (`2390a37`, `cbffb07`),
+`PrintTicket::from_dev_mode` and `PrinterDevice::is_xps_driver` unused for now (`8ae097e`, `bc06a7c`), the teardown of
+the tests' file ports (`f084d35`) and the PDFium download's build-dependencies optional behind the `pdfium` feature
+(`6758393`). Left out: the upstream's CI, StepSecurity and Harden-Runner commits (`.github/workflows/` stays at
+`c32b8e7` and `675a33c`) and `crates/gdi/Cargo.lock`. The app uses `winprint` with `default-features = false`;
+`reqwest`, `sigstore-*` and `aws-lc-sys` are not compiled.
 
 `craft-update` is a **conscious permanent fork** and stays outside the sync: bugfixes go straight
 into the source (`local-libs`) and are replicated with `sync.ps1 -Mode push` (hash guard; the copy
