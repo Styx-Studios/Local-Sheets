@@ -184,22 +184,32 @@ impl Request {
 pub fn messages(request: &Request, ui_lang: &str) -> Result<Vec<Msg>, String> {
     let detected = request_lang(request);
     let prompts = for_lang(detected.unwrap_or(ui_lang));
-    let system = Msg::System(fill(prompts.system, &[("answer_in", prompts.answer_in)]));
+    // A language the app recognized is named outright; otherwise the model follows the request's
+    // text, with the interface language (`name`) only as the tie-break - never a fixed language over
+    // a topic the app could not place. The table classifier has no text of the user's.
+    let phrase = |name: &str| {
+        let template = if detected.is_some() || matches!(request, Request::ClassifyTable { .. }) { prompts.named } else { prompts.follow };
+        fill(template, &[("name", name)])
+    };
+    let name = match request {
+        Request::GenerateSheet { language, .. } if detected.is_none() => language.as_str(),
+        _ => prompts.answer_in,
+    };
+    let answer_in = phrase(name);
+    let system = Msg::System(fill(prompts.system, &[("answer_in", answer_in.as_str())]));
     let user = match request {
-        Request::GenerateSheet { topic, rows, language } => {
+        Request::GenerateSheet { topic, rows, .. } => {
             let topic = topic.trim();
             if topic.is_empty() {
                 return Err("the topic is empty".into());
             }
-            // The interface language's own name when the topic does not say; the prompt's when it does.
-            let language = if detected.is_some() { prompts.answer_in } else { language.as_str() };
             fill(
                 prompts.generate,
                 &[
                     ("topic", topic),
                     ("rows", &rows.to_string()),
-                    ("language", language),
-                    ("answer_in", prompts.answer_in),
+                    ("language", answer_in.as_str()),
+                    ("answer_in", answer_in.as_str()),
                     ("functions", ENGINE_FUNCTIONS),
                 ],
             )
@@ -210,7 +220,7 @@ pub fn messages(request: &Request, ui_lang: &str) -> Result<Vec<Msg>, String> {
                 ("header", header.trim()),
                 ("context", context),
                 ("count", &count.to_string()),
-                ("answer_in", prompts.answer_in),
+                ("answer_in", answer_in.as_str()),
                 ("functions", ENGINE_FUNCTIONS),
             ],
         ),
@@ -219,10 +229,10 @@ pub fn messages(request: &Request, ui_lang: &str) -> Result<Vec<Msg>, String> {
             if question.is_empty() {
                 return Err("the question is empty".into());
             }
-            fill(prompts.formula, &[("cell", cell), ("question", question), ("context", context), ("answer_in", prompts.answer_in)])
+            fill(prompts.formula, &[("cell", cell), ("question", question), ("context", context), ("answer_in", answer_in.as_str())])
         }
         Request::ClassifyTable { range, header, sample } => {
-            fill(prompts.classify, &[("range", range), ("header", header), ("sample", sample), ("answer_in", prompts.answer_in)])
+            fill(prompts.classify, &[("range", range), ("header", header), ("sample", sample), ("answer_in", answer_in.as_str())])
         }
     };
     Ok(vec![system, Msg::User(user)])
@@ -647,10 +657,31 @@ mod tests {
         let (system, user) = generate("Monthly budget for a small team with the date and the cost of each item", "pt-br", "Português (Brasil)");
         assert!(system.contains("Answer in English"), "{system}");
         assert!(user.contains("Build a spreadsheet") && user.contains("in English"), "{user}");
-        // A topic that does not say keeps the interface language.
+        // A topic that does not say is followed, with the interface language as the tie-break.
         let (system, user) = generate("Marketing digital", "es", "Español");
-        assert!(system.contains("español"), "{system}");
-        assert!(user.contains("Español"), "{user}");
+        assert!(system.contains("el idioma en que está escrita la petición (si no está claro, Español)"), "{system}");
+        assert!(user.contains("en el idioma en que está escrita la petición"), "{user}");
+    }
+
+    /// A French topic (no prompts of its own) in the English interface is not forced into English,
+    /// nor is a one-word topic; a topic the app recognizes keeps the explicit instruction.
+    #[test]
+    fn an_unplaced_topic_is_not_forced_into_the_interface_language() {
+        for topic in ["Budget mensuel de la famille avec les dépenses et les revenus", "Inventário"] {
+            let request = Request::GenerateSheet { topic: topic.into(), rows: 5, language: "English".into() };
+            let (system, user) = system_and_user(&messages(&request, "en").expect("messages"));
+            assert!(!system.contains("Answer in English.") && !user.contains("notes) in English."), "{topic}: {system}\n{user}");
+            assert!(system.contains("Answer in the language the request is written in (if that is unclear, English)."), "{topic}: {system}");
+            assert!(user.contains("notes) in the language the request is written in"), "{topic}: {user}");
+        }
+        let request = Request::GenerateSheet { topic: "Orçamento da viagem".into(), rows: 5, language: "English".into() };
+        let (system, user) = system_and_user(&messages(&request, "en").expect("messages"));
+        assert!(system.contains("Responda em português (Brasil)."), "{system}");
+        assert!(user.contains("notas) em português (Brasil)."), "{user}");
+        // A fill over data the app cannot place follows the data too.
+        let fill = Request::FillColumn { header: "Nom".into(), context: "Nom | Prix\nPain | 2\n".into(), count: 2 };
+        let (system, _) = system_and_user(&messages(&fill, "en").expect("messages"));
+        assert!(system.contains("the language the request is written in"), "{system}");
     }
 
     /// The other actions follow what the user wrote too: the column's data, the formula question.

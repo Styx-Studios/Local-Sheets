@@ -102,7 +102,8 @@ Its actions: write a table from a description, continue a column, write one form
 label the columns of a table so the app can apply one of its own formatting presets. An answer is
 applied through the app's own commands in one undo step, so a failed apply rolls back, and an answer
 that does not fit the sheet is a message, not a half-written sheet. A generated table comes back in
-the language you wrote the description in (the interface's when that is not clear); its dates are
+the language you wrote the description in (when the app cannot tell, the model is asked to follow
+your text, with the interface language as the tie-break); its dates are
 date cells, its money columns take the currency you named (else the one of that language), and the
 colours you ask for fill the header and the columns, whatever the preset. The text you send goes
 only to the provider you chose; a local server such as llama.cpp or Ollama works the same way.

@@ -11,6 +11,12 @@
 pub struct Prompts {
     pub system: &'static str,
     pub answer_in: &'static str,
+    /// The language phrase the prompts insert (`{answer_in}`, `{language}`) when the language is
+    /// known: `{name}` is the language's name, with the preposition the prose needs.
+    pub named: &'static str,
+    /// The phrase when the request's text does not say which language it is in (one word, a tie, a
+    /// language with no prompts): the model follows the text, `{name}` only breaks the tie.
+    pub follow: &'static str,
     pub generate: &'static str,
     pub fill: &'static str,
     pub formula: &'static str,
@@ -81,6 +87,8 @@ static EN: Prompts = Prompts {
     system: "You are a spreadsheet assistant. Answer in {answer_in}. Return only the JSON object \
              described: no prose, no markdown, no code fences.",
     answer_in: "English",
+    named: "{name}",
+    follow: "the language the request is written in (if that is unclear, {name})",
     generate: "Build a spreadsheet about: {topic}\n\
                Write every text in it (headers, items, notes) in {language}.\n\n\
                Return one JSON object with exactly this shape:\n\
@@ -133,11 +141,13 @@ static EN: Prompts = Prompts {
 };
 
 static PT: Prompts = Prompts {
-    system: "Você é um assistente de planilhas. Responda em {answer_in}. Devolva apenas o objeto \
+    system: "Você é um assistente de planilhas. Responda {answer_in}. Devolva apenas o objeto \
              JSON descrito: sem prosa, sem markdown, sem cercas de código.",
     answer_in: "português (Brasil)",
+    named: "em {name}",
+    follow: "no idioma em que o pedido está escrito (se não estiver claro, em {name})",
     generate: "Monte uma planilha sobre: {topic}\n\
-               Escreva todo o texto dela (cabeçalhos, itens, notas) em {language}.\n\n\
+               Escreva todo o texto dela (cabeçalhos, itens, notas) {language}.\n\n\
                Devolva um objeto JSON exatamente com esta forma:\n\
                {{\"title\": \"um título curto\", \"columns\": [{{\"title\": \"Item\", \"kind\": \"text\"}}, {{\"title\": \"Custo\", \"kind\": \"currency\"}}], \"rows\": [[\"texto\", 1], [\"texto\", {{\"f\": \"=B2*2\"}}]], \"last_row\": \"total\"}}\n\n\
                Regras:\n\
@@ -157,7 +167,7 @@ static PT: Prompts = Prompts {
                - uma data vai numa coluna \"date\" como texto no formato ISO, \"YYYY-MM-DD\" (numa coluna \"month\": \"YYYY-MM\"); a planilha a transforma numa data de verdade;\n\
                - uma coluna \"currency\" pode dizer a moeda com \"currency\": um código ISO como \"BRL\", \"USD\" ou \"EUR\" (o que o pedido cita ou sugere);\n\
                - só quando o pedido pede cores: \"header_color\" no objeto e \"color\" numa coluna, cada um \"#RRGGBB\" (um tom claro: é o fundo sob o texto);\n\
-               - o conteúdo é em {language}.",
+               - o conteúdo está {language}.",
     fill: "Preencha a coluna \"{header}\" com {count} células, continuando a tabela.\n\n\
            Dados existentes (cabeçalho e algumas linhas):\n{context}\n\n\
            Devolva um objeto JSON exatamente com esta forma:\n\
@@ -191,6 +201,8 @@ static ES: Prompts = Prompts {
     system: "Eres un asistente de hojas de cálculo. Responde en {answer_in}. Devuelve solo el objeto \
              JSON descrito: sin prosa, sin markdown, sin bloques de código.",
     answer_in: "español",
+    named: "{name}",
+    follow: "el idioma en que está escrita la petición (si no está claro, {name})",
     generate: "Crea una hoja de cálculo sobre: {topic}\n\
                Escribe todo el texto (encabezados, elementos, notas) en {language}.\n\n\
                Devuelve un objeto JSON exactamente con esta forma:\n\
@@ -246,6 +258,8 @@ static JA: Prompts = Prompts {
     system: "あなたは表計算アシスタントです。{answer_in}で答えてください。説明した JSON オブジェクトだけを返してください: \
              文章も markdown もコードフェンスも不要です。",
     answer_in: "日本語",
+    named: "{name}",
+    follow: "依頼が書かれている言語 (はっきりしない場合は{name})",
     generate: "{topic} についての表計算を作成してください。\n\
                {language} で書いてください (見出し・項目・メモのすべてのテキスト)。\n\n\
                次の形の JSON オブジェクトを 1 つだけ返してください:\n\
