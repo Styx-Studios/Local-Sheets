@@ -22,7 +22,8 @@ use localsheets_ai::local_ai::{self, Connection, Msg};
 use localsheets_ai::{AI_APP_ID, AI_APP_URL, Backend, Cell, Kind, LiveBackend, Outcome, Preset, Request};
 use localsheets_engine::EngineError;
 use localsheets_engine::Session;
-use localsheets_engine::core::{CellRef, MAX_COLS, MAX_ROWS, RangeRef};
+use localsheets_engine::core::date::serial_from_ymd;
+use localsheets_engine::core::{CellRef, DateSystem, MAX_COLS, MAX_ROWS, RangeRef};
 use serde_json::{Value, json};
 
 use crate::SheetApp;
@@ -477,9 +478,14 @@ impl Ai {
     /// group rolled back and the message belongs in the strip.
     fn apply(&mut self, session: &mut Session, request: &Request, target: Apply, outcome: Outcome) -> Result<bool, String> {
         match (request, target, outcome) {
-            (Request::GenerateSheet { .. }, Apply::Sheet { preset, currency }, Outcome::Sheet { title, columns, rows, total_row }) => {
+            (Request::GenerateSheet { .. }, Apply::Sheet { preset, currency }, Outcome::Sheet { title, columns, rows, total_row, header_color }) => {
                 let width = columns.len();
                 let kinds: Vec<Kind> = columns.iter().map(|column| column.kind).collect();
+                let look = Look {
+                    currencies: columns.iter().map(|column| column.currency).collect(),
+                    colors: columns.iter().map(|column| column.color.clone()).collect(),
+                    header_color,
+                };
                 let data_rows = rows.len();
                 session
                     .grouped("AI: generate sheet", |s| {
@@ -494,7 +500,8 @@ impl Ai {
                         s.execute("sheet.activate", json!({ "sheet": index }))?;
                         let mut matrix: Vec<Vec<Value>> = Vec::with_capacity(rows.len() + 1);
                         matrix.push(columns.into_iter().map(|column| Value::String(column.title)).collect());
-                        let (data, formulas) = cells_matrix(rows, CellRef::new(1, 0));
+                        let dates = s.active().map_or(DateSystem::D1900, |doc| doc.wb.date_system);
+                        let (data, formulas) = cells_matrix(rows, CellRef::new(1, 0), dates);
                         matrix.extend(data);
                         let (matrix, post) = split_equals(matrix, CellRef::new(0, 0));
                         s.execute("range.setValues", json!({ "sheet": index, "range": "A1", "values": matrix, "parse": false }))?;
@@ -502,7 +509,7 @@ impl Ai {
                             s.execute("cell.set", json!({ "sheet": index, "cell": cell.a1(), "input": format!("'{text}") }))?;
                         }
                         write_formulas(s, &formulas)?;
-                        let shape = TableShape { start: CellRef::new(0, 0), width, rows: 1 + data_rows, kinds, total_row, header: true };
+                        let shape = TableShape { start: CellRef::new(0, 0), width, rows: 1 + data_rows, kinds, total_row, header: true, look };
                         // The arithmetic is the app's: a model may answer numbers where formulas
                         // belong, and a totals row that does not move is worse than none.
                         derive_computed(s, &shape)?;
@@ -517,7 +524,8 @@ impl Ai {
                 let rows = end.row.saturating_sub(start.row) as usize + 1;
                 session
                     .grouped("AI: format table", |s| {
-                        apply_preset(s, preset, &TableShape { start, width, rows, kinds: columns, total_row, header: true }, currency)
+                        let shape = TableShape { start, width, rows, kinds: columns, total_row, header: true, look: Look::default() };
+                        apply_preset(s, preset, &shape, currency)
                     })
                     .map_err(|e| e.to_string())?;
                 Ok(true)
@@ -526,7 +534,8 @@ impl Ai {
                 session
                     .grouped("AI: fill column", |s| {
                         let rows: Vec<Vec<Cell>> = values.into_iter().map(|cell| vec![cell]).collect();
-                        let (matrix, formulas) = cells_matrix(rows, start);
+                        let dates = s.active().map_or(DateSystem::D1900, |doc| doc.wb.date_system);
+                        let (matrix, formulas) = cells_matrix(rows, start, dates);
                         let (matrix, post) = split_equals(matrix, start);
                         s.execute("range.setValues", json!({ "range": range, "values": matrix, "parse": false }))?;
                         for (cell, text) in post {
@@ -692,8 +701,9 @@ fn sheet_name(title: &str) -> String {
 
 /// The `range.setValues` matrix and the formula cells of an answer. A formula cell is left empty in
 /// the matrix (the value pass never writes a formula as text) and is entered by [`write_formulas`]
-/// once the cells it references exist.
-fn cells_matrix(rows: Vec<Vec<Cell>>, start: CellRef) -> (Vec<Vec<Value>>, Vec<(CellRef, String)>) {
+/// once the cells it references exist. A date is its serial in the workbook's date system (the
+/// column's date format is the preset's), or its ISO text if the date system cannot hold it.
+fn cells_matrix(rows: Vec<Vec<Cell>>, start: CellRef, dates: DateSystem) -> (Vec<Vec<Value>>, Vec<(CellRef, String)>) {
     let mut matrix = Vec::with_capacity(rows.len());
     let mut formulas = Vec::new();
     for (row, cells) in rows.into_iter().enumerate() {
@@ -701,6 +711,10 @@ fn cells_matrix(rows: Vec<Vec<Cell>>, start: CellRef) -> (Vec<Vec<Value>>, Vec<(
         for (col, cell) in cells.into_iter().enumerate() {
             match cell {
                 Cell::Value(value) => line.push(value),
+                Cell::Date { year, month, day } => line.push(
+                    serial_from_ymd(dates, i64::from(year), i64::from(month), i64::from(day))
+                        .map_or_else(|| Value::String(format!("{year:04}-{month:02}-{day:02}")), |serial| json!(serial)),
+                ),
                 Cell::Formula(formula) => {
                     line.push(Value::Null);
                     if let Some(at) = start.offset(row as i64, col as i64) {
@@ -778,6 +792,16 @@ struct TableShape {
     kinds: Vec<Kind>,
     total_row: bool,
     header: bool,
+    look: Look,
+}
+
+/// What the user asked of a generated sheet beyond its data: a currency per column and the
+/// colours. Empty for the table classifier (it reads an existing table and asks nothing).
+#[derive(Default)]
+struct Look {
+    currencies: Vec<Option<&'static str>>,
+    colors: Vec<Option<String>>,
+    header_color: Option<String>,
 }
 
 impl TableShape {
@@ -840,27 +864,27 @@ impl TableShape {
 const HEADER_FILL: &str = "#DDEBF7";
 
 /// Applies the look the user picked. Style is the app's: the answer only says what each column
-/// holds (a closed vocabulary) and whether the last row totals.
+/// holds (a closed vocabulary), whether the last row totals, and the currency and colours the user
+/// asked for. Every preset, "None" included, formats each column as what it holds (a date cell is
+/// a serial, a currency is a number): that is the data's type, not a look. The colours the user
+/// asked for come last, so they win over the preset's bands.
 fn apply_preset(s: &mut Session, preset: Preset, shape: &TableShape, currency: &str) -> Result<(), EngineError> {
-    if preset == Preset::None {
-        return Ok(());
-    }
-    if preset != Preset::Raw && shape.header {
+    let styled = !matches!(preset, Preset::None | Preset::Raw);
+    if styled && shape.header {
         s.execute("home.formatCells", json!({ "range": shape.header_range(), "style": { "font": { "bold": true } } }))?;
         s.execute("home.fillColor", json!({ "range": shape.header_range(), "color": HEADER_FILL }))?;
     }
     if preset == Preset::Financial {
         s.execute("view.freezeTopRow", json!({}))?;
     }
-    if preset != Preset::Raw {
-        for (index, kind) in shape.kinds.iter().enumerate().take(shape.width) {
-            let Some(range) = shape.column_range(index) else { continue };
-            apply_number_format(s, *kind, &range, currency)?;
-        }
+    for (index, kind) in shape.kinds.iter().enumerate().take(shape.width) {
+        let Some(range) = shape.column_range(index) else { continue };
+        let symbol = shape.look.currencies.get(index).copied().flatten().unwrap_or(currency);
+        apply_number_format(s, *kind, &range, symbol)?;
     }
     // The totals row is set apart: bold, a band, and a rule above it. `last_row` says so; a title
     // that starts with "total" does too, so a model that forgot the annotation still gets it.
-    if preset != Preset::Raw && shape.total_is_row(s) {
+    if styled && shape.total_is_row(s) {
         let range = shape.last_row_range();
         s.execute("home.formatCells", json!({ "range": range, "style": { "font": { "bold": true } } }))?;
         s.execute("home.fillColor", json!({ "range": range, "color": HEADER_FILL }))?;
@@ -869,25 +893,41 @@ fn apply_preset(s: &mut Session, preset: Preset, shape: &TableShape, currency: &
     if preset == Preset::Table {
         s.execute("home.formatAsTable", json!({ "range": shape.range(), "style": "TableStyleMedium2", "header": shape.header }))?;
     }
+    if let Some(color) = &shape.look.header_color
+        && shape.header
+    {
+        s.execute("home.fillColor", json!({ "range": shape.header_range(), "color": color }))?;
+    }
+    for (index, color) in shape.look.colors.iter().enumerate().take(shape.width) {
+        if let (Some(color), Some(range)) = (color, shape.column_range(index)) {
+            s.execute("home.fillColor", json!({ "range": range, "color": color }))?;
+        }
+    }
     // Autofit **last**, over the table's own columns: it measures the displayed text, so it has to
     // see the number formats (a currency wider than its number) and the evaluated formulas.
     s.execute("home.autofitColumnWidth", json!({ "cols": shape.columns_range() }))?;
     Ok(())
 }
 
-/// The currency symbol the interface language uses in the financial preset (a preset is the app's
-/// look: the model never names a symbol).
-fn currency_symbol(language: crate::i18n::Language) -> &'static str {
-    match language {
-        crate::i18n::Language::PtBr => "R$",
-        crate::i18n::Language::Es => "€",
-        crate::i18n::Language::Ja => "¥",
+/// The currency symbol of a language (`pt`/`pt-br`, `es`, `ja`; the dollar otherwise): the symbol a
+/// currency column gets when the answer did not name its currency.
+fn currency_symbol(code: &str) -> &'static str {
+    match code.split(['-', '_']).next().unwrap_or_default() {
+        "pt" => "R$",
+        "es" => "€",
+        "ja" => "¥",
         _ => "$",
     }
 }
 
+/// The default currency of a generated sheet: the topic's language's, the interface's when the
+/// topic does not say (a Portuguese topic typed in the English interface is in reais).
+fn topic_currency(topic: &str, language: Language) -> &'static str {
+    currency_symbol(localsheets_ai::lang::detect(topic).unwrap_or(language.code()))
+}
+
 /// Applies the number format a kind asks for. The kind is the model's label; the format is ours,
-/// and the currency symbol follows the interface language.
+/// and the currency symbol is the one the answer named, else the default of the request.
 fn apply_number_format(s: &mut Session, kind: Kind, range: &str, currency: &str) -> Result<(), EngineError> {
     match kind {
         Kind::Text => Ok(()),
@@ -1274,7 +1314,7 @@ fn dialog_window(app: &mut SheetApp, ctx: &Context) {
                     if ui.button(language.tr("Generate")).clicked() {
                         run = Some((
                             Request::GenerateSheet { topic: topic.clone(), rows: *rows, language: language.name().to_string() },
-                            Apply::Sheet { preset: *preset, currency: currency_symbol(language) },
+                            Apply::Sheet { preset: *preset, currency: topic_currency(topic, language) },
                         ));
                     }
                     if ui.button(language.tr("Cancel")).clicked() {
@@ -1298,7 +1338,7 @@ fn dialog_window(app: &mut SheetApp, ctx: &Context) {
                     if ui.button(language.tr("Apply")).clicked() {
                         run = Some((
                             Request::ClassifyTable { range: range.clone(), header: header.clone(), sample: sample.clone() },
-                            Apply::Table { start: *start, end: *end, preset: *preset, currency: currency_symbol(language) },
+                            Apply::Table { start: *start, end: *end, preset: *preset, currency: currency_symbol(language.code()) },
                         ));
                     }
                     if ui.button(language.tr("Cancel")).clicked() {
@@ -1449,6 +1489,11 @@ mod tests {
         session.execute("cell.get", json!({ "cell": at })).unwrap()["value"].clone()
     }
 
+    /// The solid fill of a cell as `0xRRGGBB`, `None` when it has none.
+    fn fill_rgb(session: &mut Session, at: &str) -> Option<u64> {
+        session.execute("cell.get", json!({ "cell": at })).unwrap()["style"]["fill"]["fg"]["Rgb"].as_u64()
+    }
+
     fn undo_steps(session: &Session) -> usize {
         session.active().map_or(0, |doc| doc.undo.len())
     }
@@ -1461,9 +1506,13 @@ mod tests {
         let request = Request::GenerateSheet { topic: "Controle".into(), rows: 1, language: "Português (Brasil)".into() };
         let outcome = Outcome::Sheet {
             title: "Controle".into(),
-            columns: vec![Column { title: "Item".into(), kind: Kind::Text }, Column { title: "Custo".into(), kind: Kind::Currency }],
+            columns: vec![
+                Column { title: "Item".into(), kind: Kind::Text, ..Column::default() },
+                Column { title: "Custo".into(), kind: Kind::Currency, ..Column::default() },
+            ],
             rows: vec![vec![Cell::Value(json!("Aluguel")), Cell::Value(json!(1234.5))]],
             total_row: false,
+            header_color: None,
         };
         assert_eq!(ai.apply(&mut session, &request, Apply::Sheet { preset: Preset::Financial, currency: "R$" }, outcome), Ok(true));
         let b2 = session.execute("cell.get", json!({ "cell": "B2" })).unwrap();
@@ -1480,9 +1529,13 @@ mod tests {
         let request = Request::GenerateSheet { topic: "Controle".into(), rows: 1, language: "English".into() };
         let outcome = Outcome::Sheet {
             title: "Controle".into(),
-            columns: vec![Column { title: "Item".into(), kind: Kind::Text }, Column { title: "Custo".into(), kind: Kind::Currency }],
+            columns: vec![
+                Column { title: "Item".into(), kind: Kind::Text, ..Column::default() },
+                Column { title: "Custo".into(), kind: Kind::Currency, ..Column::default() },
+            ],
             rows: vec![vec![Cell::Value(json!("Rent")), Cell::Value(json!(1234567.89))]],
             total_row: false,
+            header_color: None,
         };
         assert_eq!(ai.apply(&mut session, &request, Apply::Sheet { preset: Preset::Financial, currency: "$" }, outcome), Ok(true));
         let doc = session.active().unwrap();
@@ -1503,13 +1556,17 @@ mod tests {
         let request = Request::GenerateSheet { topic: "Controle".into(), rows: 3, language: "English".into() };
         let outcome = Outcome::Sheet {
             title: "Controle".into(),
-            columns: vec![Column { title: "Item".into(), kind: Kind::Text }, Column { title: "Cost".into(), kind: Kind::Currency }],
+            columns: vec![
+                Column { title: "Item".into(), kind: Kind::Text, ..Column::default() },
+                Column { title: "Cost".into(), kind: Kind::Currency, ..Column::default() },
+            ],
             rows: vec![
                 vec![Cell::Value(json!("Rent")), Cell::Value(json!(100.0))],
                 vec![Cell::Value(json!("Food")), Cell::Value(json!(50.0))],
                 vec![Cell::Value(json!("Total")), Cell::Formula("=SUM(B2:B3)".into())],
             ],
             total_row: true,
+            header_color: None,
         };
         assert_eq!(ai.apply(&mut session, &request, Apply::Sheet { preset: Preset::Financial, currency: "$" }, outcome), Ok(true));
         assert_eq!(value(&mut session, "B4"), json!(150.0), "the total is computed");
@@ -1532,12 +1589,16 @@ mod tests {
         let request = Request::GenerateSheet { topic: "Controle".into(), rows: 2, language: "English".into() };
         let outcome = Outcome::Sheet {
             title: "Controle".into(),
-            columns: vec![Column { title: "Item".into(), kind: Kind::Text }, Column { title: "Cost".into(), kind: Kind::Currency }],
+            columns: vec![
+                Column { title: "Item".into(), kind: Kind::Text, ..Column::default() },
+                Column { title: "Cost".into(), kind: Kind::Currency, ..Column::default() },
+            ],
             rows: vec![
                 vec![Cell::Value(json!("Rent")), Cell::Value(json!(100.0))],
                 vec![Cell::Value(json!("Total")), Cell::Formula("=SUM(B2:B2)".into())],
             ],
             total_row: false,
+            header_color: None,
         };
         assert_eq!(ai.apply(&mut session, &request, Apply::Sheet { preset: Preset::Financial, currency: "$" }, outcome), Ok(true));
         let a3 = session.execute("cell.get", json!({ "cell": "A3" })).unwrap();
@@ -1636,9 +1697,9 @@ mod tests {
         let outcome = Outcome::Sheet {
             title: "Controle".into(),
             columns: vec![
-                Column { title: "Item".into(), kind: Kind::Text },
-                Column { title: "Cost".into(), kind: Kind::Currency },
-                Column { title: "Share".into(), kind: Kind::Percent },
+                Column { title: "Item".into(), kind: Kind::Text, ..Column::default() },
+                Column { title: "Cost".into(), kind: Kind::Currency, ..Column::default() },
+                Column { title: "Share".into(), kind: Kind::Percent, ..Column::default() },
             ],
             rows: vec![
                 vec![Cell::Value(json!("Rent")), Cell::Value(json!(100.0)), Cell::Value(json!(0.25))],
@@ -1646,6 +1707,7 @@ mod tests {
                 vec![Cell::Value(json!("Total")), Cell::Value(json!(150.0)), Cell::Value(json!(0.375))],
             ],
             total_row: true,
+            header_color: None,
         };
         assert_eq!(ai.apply(&mut session, &request, Apply::Sheet { preset: Preset::Financial, currency: "$" }, outcome), Ok(true));
         // The totals row is a SUM over the data rows; the shares divide by the value total.
@@ -1660,6 +1722,68 @@ mod tests {
         assert_eq!(value(&mut session, "C2"), json!(300.0 / 350.0), "the share follows the total");
     }
 
+    /// The 2026-12-09 window test: with the default preset ("None") the generated sheet had its dates
+    /// as text and no currency or colour, even when asked. Now the dates are date cells, the
+    /// currency the answer named formats its column, and the colours asked for are the fills.
+    #[test]
+    fn dates_currency_and_colours_reach_the_cells_without_a_preset() {
+        let mut session = session();
+        let mut ai = ai();
+        let request = Request::GenerateSheet { topic: "Gastos".into(), rows: 2, language: "English".into() };
+        let outcome = Outcome::Sheet {
+            title: "Gastos".into(),
+            columns: vec![
+                Column { title: "Data".into(), kind: Kind::Date, ..Column::default() },
+                Column { title: "Item".into(), kind: Kind::Text, color: Some("#E2EFDA".into()), ..Column::default() },
+                Column { title: "Valor".into(), kind: Kind::Currency, currency: Some("R$"), ..Column::default() },
+            ],
+            rows: vec![
+                vec![Cell::Date { year: 2026, month: 1, day: 15 }, Cell::Value(json!("Mercado")), Cell::Value(json!(320.5))],
+                vec![Cell::Value(json!("a definir")), Cell::Value(json!("Luz")), Cell::Value(json!(180))],
+            ],
+            total_row: false,
+            header_color: Some("#1F4E78".into()),
+        };
+        assert_eq!(ai.apply(&mut session, &request, Apply::Sheet { preset: Preset::None, currency: "$" }, outcome), Ok(true));
+        let a2 = session.execute("cell.get", json!({ "cell": "A2" })).unwrap();
+        let serial = serial_from_ymd(DateSystem::D1900, 2026, 1, 15).unwrap();
+        assert_eq!(a2["value"], json!(serial), "the date is a date serial, not text: {a2}");
+        assert!(!a2["style"]["num_fmt"].is_null() && a2["style"]["num_fmt"] != json!("General"), "the date column has a date format: {a2}");
+        assert_eq!(value(&mut session, "A3"), json!("a definir"), "a free text in a date column stays text");
+        let c2 = session.execute("cell.get", json!({ "cell": "C2" })).unwrap();
+        assert!(c2["style"]["num_fmt"].as_str().unwrap_or_default().contains("R$"), "the currency the answer named: {c2}");
+        assert_eq!(fill_rgb(&mut session, "B1"), Some(0x1F4E78), "the header colour");
+        assert_eq!(fill_rgb(&mut session, "B3"), Some(0xE2EFDA), "the column colour");
+        assert_eq!(fill_rgb(&mut session, "C2"), None, "only that column");
+    }
+
+    /// The financial preset keeps its own band, but a header colour the user asked for wins.
+    #[test]
+    fn a_header_colour_asked_for_wins_over_the_preset_band() {
+        let mut session = session();
+        let mut ai = ai();
+        let request = Request::GenerateSheet { topic: "Budget".into(), rows: 1, language: "English".into() };
+        let outcome = Outcome::Sheet {
+            title: "Budget".into(),
+            columns: vec![Column { title: "Item".into(), kind: Kind::Text, ..Column::default() }],
+            rows: vec![vec![Cell::Value(json!("Rent"))]],
+            total_row: false,
+            header_color: Some("#FFF2CC".into()),
+        };
+        assert_eq!(ai.apply(&mut session, &request, Apply::Sheet { preset: Preset::Financial, currency: "$" }, outcome), Ok(true));
+        assert_eq!(fill_rgb(&mut session, "A1"), Some(0xFFF2CC), "the colour asked for, not the preset's band");
+        let a1 = session.execute("cell.get", json!({ "cell": "A1" })).unwrap();
+        assert_eq!(a1["style"]["font"]["bold"], json!(true), "the preset's bold header stays");
+    }
+
+    /// The default currency follows the topic's language, the interface's when the topic is unclear.
+    #[test]
+    fn the_default_currency_follows_the_topic_language() {
+        assert_eq!(topic_currency("Controle de gastos da casa com data e valor", Language::En), "R$");
+        assert_eq!(topic_currency("Monthly budget for the team", Language::PtBr), "$");
+        assert_eq!(topic_currency("Budget", Language::PtBr), "R$");
+    }
+
     #[test]
     fn a_generated_sheet_lands_in_a_new_sheet_in_one_undo_step() {
         let mut session = session();
@@ -1668,9 +1792,13 @@ mod tests {
         let request = Request::GenerateSheet { topic: "Budget".into(), rows: 2, language: "English".into() };
         let outcome = Outcome::Sheet {
             title: "Budget".into(),
-            columns: vec![Column { title: "Item".into(), kind: Kind::Text }, Column { title: "Cost".into(), kind: Kind::Currency }],
+            columns: vec![
+                Column { title: "Item".into(), kind: Kind::Text, ..Column::default() },
+                Column { title: "Cost".into(), kind: Kind::Currency, ..Column::default() },
+            ],
             rows: vec![vec![Cell::Value(json!("Rent")), Cell::Value(json!(1200.0))], vec![Cell::Value(json!("Food")), Cell::Value(json!(400.0))]],
             total_row: false,
+            header_color: None,
         };
         assert_eq!(ai.apply(&mut session, &request, Apply::Sheet { preset: Preset::None, currency: "$" }, outcome), Ok(true));
         assert_eq!(undo_steps(&session), before + 1, "the whole action is one undo step");
@@ -1750,12 +1878,16 @@ mod tests {
         let request = Request::GenerateSheet { topic: "Budget".into(), rows: 2, language: "English".into() };
         let outcome = Outcome::Sheet {
             title: "Budget".into(),
-            columns: vec![Column { title: "Item".into(), kind: Kind::Text }, Column { title: "Cost".into(), kind: Kind::Currency }],
+            columns: vec![
+                Column { title: "Item".into(), kind: Kind::Text, ..Column::default() },
+                Column { title: "Cost".into(), kind: Kind::Currency, ..Column::default() },
+            ],
             rows: vec![
                 vec![Cell::Value(json!("Rent")), Cell::Value(json!(1200.0))],
                 vec![Cell::Value(json!("Total")), Cell::Formula("=SUM(B2:B2)".into())],
             ],
             total_row: true,
+            header_color: None,
         };
         assert_eq!(ai.apply(&mut session, &request, Apply::Sheet { preset: Preset::Financial, currency: "R$" }, outcome), Ok(true));
         let a1 = session.execute("cell.get", json!({ "cell": "A1" })).unwrap();

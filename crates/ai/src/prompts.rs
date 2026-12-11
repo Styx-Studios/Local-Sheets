@@ -2,8 +2,10 @@
 //! `columns`, `rows`, `values`, `formula`) are never translated: the extractor and the engine read
 //! them by name.
 //!
-//! The answer's *data* is in the user's language; formulas are canonical Excel English (the engine
-//! stores and evaluates that syntax), so the formula action says so explicitly.
+//! The answer's *data* is in the user's language: which language's prompts go out is decided by the
+//! request's own text ([`crate::lang`]), the interface language only when that text does not say.
+//! Formulas are canonical Excel English (the engine stores and evaluates that syntax), so the
+//! formula action says so explicitly.
 
 /// One language's prompt set.
 pub struct Prompts {
@@ -97,6 +99,9 @@ static EN: Prompts = Prompts {
                - amounts are positive numbers; a direction or flow column says whether a row is income or \
                expense, so never write a negative amount unless the column itself is a net or a balance;\n\
                - formulas use English function names and a comma between arguments; the engine has: {functions};\n\
+               - a date goes in a \"date\" column as text in ISO form, \"YYYY-MM-DD\" (a \"month\" column: \"YYYY-MM\"); the sheet turns it into a real date;\n\
+               - a \"currency\" column may name its currency with \"currency\": an ISO code such as \"BRL\", \"USD\" or \"EUR\" (the one the request names or implies);\n\
+               - only when the request asks for colours: \"header_color\" on the object and \"color\" on a column, each \"#RRGGBB\" (a light shade: it is a fill under the text);\n\
                - the content is in {language}.",
     fill: "Fill the column \"{header}\" with {count} cells, continuing the table.\n\n\
            Existing data (header and some rows):\n{context}\n\n\
@@ -149,6 +154,9 @@ static PT: Prompts = Prompts {
                - valores de dinheiro são positivos; uma coluna de direção/fluxo diz se a linha é entrada ou saída, \
                então nunca escreva um valor negativo, a menos que a coluna em si seja líquida ou saldo;\n\
                - fórmulas usam nomes de função em inglês e vírgula entre argumentos; o motor tem: {functions};\n\
+               - uma data vai numa coluna \"date\" como texto no formato ISO, \"YYYY-MM-DD\" (numa coluna \"month\": \"YYYY-MM\"); a planilha a transforma numa data de verdade;\n\
+               - uma coluna \"currency\" pode dizer a moeda com \"currency\": um código ISO como \"BRL\", \"USD\" ou \"EUR\" (o que o pedido cita ou sugere);\n\
+               - só quando o pedido pede cores: \"header_color\" no objeto e \"color\" numa coluna, cada um \"#RRGGBB\" (um tom claro: é o fundo sob o texto);\n\
                - o conteúdo é em {language}.",
     fill: "Preencha a coluna \"{header}\" com {count} células, continuando a tabela.\n\n\
            Dados existentes (cabeçalho e algumas linhas):\n{context}\n\n\
@@ -201,6 +209,9 @@ static ES: Prompts = Prompts {
                - los importes son positivos; una columna de dirección/flujo dice si la fila es entrada o salida, \
                así que nunca escribas un importe negativo salvo que la columna sea líquida o un saldo;\n\
                - las fórmulas usan nombres de función en inglés y coma entre argumentos; el motor tiene: {functions};\n\
+               - una fecha va en una columna \"date\" como texto en formato ISO, \"YYYY-MM-DD\" (en una columna \"month\": \"YYYY-MM\"); la hoja la convierte en una fecha real;\n\
+               - una columna \"currency\" puede indicar su moneda con \"currency\": un código ISO como \"BRL\", \"USD\" o \"EUR\" (el que la petición nombra o sugiere);\n\
+               - solo cuando la petición pide colores: \"header_color\" en el objeto y \"color\" en una columna, cada uno \"#RRGGBB\" (un tono claro: es el fondo bajo el texto);\n\
                - el contenido está en {language}.",
     fill: "Rellena la columna \"{header}\" con {count} celdas, continuando la tabla.\n\n\
            Datos existentes (encabezado y algunas filas):\n{context}\n\n\
@@ -253,6 +264,9 @@ static JA: Prompts = Prompts {
                - 金額は正の数です。収入か支出かは方向/フローの列が示すので、列自体が純額や残高でない限り \
                負の金額は書きません。\n\
                - 数式の関数名は英語、引数はカンマ区切り。エンジンにある関数: {functions}。\n\
+               - 日付は \"date\" 列に ISO 形式のテキスト \"YYYY-MM-DD\" で書きます (\"month\" 列は \"YYYY-MM\")。シートが本当の日付に変換します。\n\
+               - \"currency\" 列は \"currency\" で通貨を示せます: \"BRL\"、\"USD\"、\"EUR\" などの ISO コード (依頼が示す、または示唆する通貨)。\n\
+               - 依頼が色を求めたときだけ: オブジェクトに \"header_color\"、列に \"color\" を付けます。どちらも \"#RRGGBB\" (文字の下の塗りなので淡い色)。\n\
                - 内容は {language}。",
     fill: "列 \"{header}\" に {count} 個のセルを入れ、表を続けてください。\n\n\
            既存のデータ (見出しと数行):\n{context}\n\n\

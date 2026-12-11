@@ -10,13 +10,16 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::extract_json;
+use crate::lang::detect;
+use crate::look;
 use crate::prompts::{ENGINE_FUNCTIONS, fill, for_lang};
 
 /// What the user asked for.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Request {
     /// A free description -> a header and `rows` data rows, on a new sheet. `language` is the
-    /// app's interface language name: the content and every text must be written in it.
+    /// interface language's name, used only when the topic does not say which language it is in
+    /// (the content comes back in the topic's language, see [`messages`]).
     GenerateSheet { topic: String, rows: u32, language: String },
     /// The current column plus its neighbours -> `count` values down the column.
     FillColumn { header: String, context: String, count: u32 },
@@ -63,25 +66,31 @@ impl Kind {
     }
 }
 
-/// One column of a generated sheet: its header and what the values are.
-#[derive(Clone, Debug, PartialEq)]
+/// One column of a generated sheet: its header, what the values are and, when the user asked for
+/// them, its currency and its colour.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Column {
     pub title: String,
     pub kind: Kind,
+    /// The accounting symbol of a currency column, when the answer named one (else the window's).
+    pub currency: Option<&'static str>,
+    /// The fill of the column's data cells, `#RRGGBB`, when the answer gave one.
+    pub color: Option<String>,
 }
 
 /// The look the app applies after an answer. Its styles are the app's own: the model only labels
 /// cells, and the preset never reaches the prompt.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Preset {
-    /// No preset: the answer is written as it came.
+    /// No look of the app's: the answer as it came, each column in the format of what it holds
+    /// (dates, currency, percent) and with the colours the user asked for.
     #[default]
     None,
     /// Header band, top row frozen, a number format per column, totals row set apart.
     Financial,
     /// A table: header band, autofit and banded rows.
     Table,
-    /// Plain data: autofit only.
+    /// Plain data: the columns' formats and autofit, no bands.
     Raw,
 }
 
@@ -126,14 +135,17 @@ pub enum Cell {
     Value(Value),
     /// `=...`, as the model wrote it (a missing `=` is added).
     Formula(String),
+    /// An ISO date in a date or month column: the window writes it as a date serial, so it sorts,
+    /// filters and computes as a date instead of sitting in the cell as text.
+    Date { year: i32, month: u32, day: u32 },
 }
 
 /// What the answer became, ready to apply with engine commands.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Outcome {
     /// A new sheet: `columns` is the header row, `rows` the data, `total_row` a last row that
-    /// aggregates the ones above it.
-    Sheet { title: String, columns: Vec<Column>, rows: Vec<Vec<Cell>>, total_row: bool },
+    /// aggregates the ones above it, `header_color` the header's fill when the user asked for one.
+    Sheet { title: String, columns: Vec<Column>, rows: Vec<Vec<Cell>>, total_row: bool, header_color: Option<String> },
     /// Values for a column (top to bottom).
     Values { values: Vec<Cell> },
     /// One formula, starting with `=`.
@@ -165,8 +177,13 @@ impl Request {
 }
 
 /// The conversation one request sends: a system turn and one user turn.
-pub fn messages(request: &Request, lang: &str) -> Result<Vec<Msg>, String> {
-    let prompts = for_lang(lang);
+///
+/// `ui_lang` is the interface language, and only the fallback: the whole prompt is written in the
+/// language of what the user gave the request (the topic, the column's data, the question), so the
+/// content comes back in it - see [`request_lang`].
+pub fn messages(request: &Request, ui_lang: &str) -> Result<Vec<Msg>, String> {
+    let detected = request_lang(request);
+    let prompts = for_lang(detected.unwrap_or(ui_lang));
     let system = Msg::System(fill(prompts.system, &[("answer_in", prompts.answer_in)]));
     let user = match request {
         Request::GenerateSheet { topic, rows, language } => {
@@ -174,6 +191,8 @@ pub fn messages(request: &Request, lang: &str) -> Result<Vec<Msg>, String> {
             if topic.is_empty() {
                 return Err("the topic is empty".into());
             }
+            // The interface language's own name when the topic does not say; the prompt's when it does.
+            let language = if detected.is_some() { prompts.answer_in } else { language.as_str() };
             fill(
                 prompts.generate,
                 &[
@@ -209,6 +228,17 @@ pub fn messages(request: &Request, lang: &str) -> Result<Vec<Msg>, String> {
     Ok(vec![system, Msg::User(user)])
 }
 
+/// The language the answer to `request` should be in, when what the user gave says it. `None`
+/// leaves it to the interface language (and the table classifier has no text of the user's).
+pub fn request_lang(request: &Request) -> Option<&'static str> {
+    match request {
+        Request::GenerateSheet { topic, .. } => detect(topic),
+        Request::FillColumn { header, context, .. } => detect(context).or_else(|| detect(header)),
+        Request::Formula { question, .. } => detect(question),
+        Request::ClassifyTable { .. } => None,
+    }
+}
+
 /// Turns one answer into what the window applies. Structural problems are errors with the row that
 /// failed; the requested count is a target, so a model that answers a few rows more or fewer is
 /// accepted (the window applies what came).
@@ -229,32 +259,28 @@ pub fn interpret(request: &Request, answer: &str) -> Result<Outcome, String> {
                     return Err(format!("the model answered row {} with {} values, expected {width}", index + 1, row.len()));
                 }
             }
+            let mut columns: Vec<Column> = Vec::with_capacity(width);
+            for (index, column) in sheet.columns.into_iter().enumerate() {
+                columns.push(column_of(column).map_err(|e| format!("column {}: {e}", index + 1))?);
+            }
+            if let Some(index) = columns.iter().position(|column| column.title.is_empty()) {
+                return Err(format!("the model answered column {} without a title", index + 1));
+            }
             let mut data: Vec<Vec<Cell>> = Vec::with_capacity(sheet.rows.len());
             for (row_index, row) in sheet.rows.into_iter().enumerate() {
                 let mut line = Vec::with_capacity(width);
                 for (col_index, value) in row.into_iter().enumerate() {
-                    line.push(cell_of(value).map_err(|e| format!("row {} column {}: {e}", row_index + 1, col_index + 1))?);
+                    let cell = cell_of(value).map_err(|e| format!("row {} column {}: {e}", row_index + 1, col_index + 1))?;
+                    line.push(dated(cell, columns.get(col_index).map_or(Kind::Text, |column| column.kind)));
                 }
                 data.push(line);
             }
             data.truncate(requested.max(1));
             let title =
                 if sheet.title.trim().is_empty() { topic.trim().chars().take(40).collect() } else { sheet.title.trim().chars().take(40).collect() };
-            let columns: Vec<Column> = sheet
-                .columns
-                .into_iter()
-                .map(|column| match column {
-                    ColumnAnswer::Title(title) => Column { title: title.trim().to_string(), kind: Kind::Text },
-                    ColumnAnswer::Object { title, kind } => {
-                        Column { title: title.trim().to_string(), kind: Kind::from_id(kind.as_deref().unwrap_or("text")) }
-                    }
-                })
-                .collect();
-            if let Some(index) = columns.iter().position(|column| column.title.is_empty()) {
-                return Err(format!("the model answered column {} without a title", index + 1));
-            }
             let total_row = sheet.last_row.as_deref().is_some_and(|role| role.eq_ignore_ascii_case("total"));
-            Ok(Outcome::Sheet { title, columns, rows: data, total_row })
+            let header_color = sheet.header_color.as_ref().map(look::colour).transpose().map_err(|e| format!("the header: {e}"))?;
+            Ok(Outcome::Sheet { title, columns, rows: data, total_row, header_color })
         }
         Request::FillColumn { count, .. } => {
             let answer: ValuesAnswer = extract_json(answer)?;
@@ -291,6 +317,36 @@ pub fn interpret(request: &Request, answer: &str) -> Result<Outcome, String> {
                 .collect();
             Ok(Outcome::Table { columns, total_row: answer.total_row })
         }
+    }
+}
+
+/// One answered column, with its optional currency and colour checked against their vocabulary.
+fn column_of(column: ColumnAnswer) -> Result<Column, String> {
+    match column {
+        ColumnAnswer::Title(title) => Ok(Column { title: title.trim().to_string(), ..Column::default() }),
+        ColumnAnswer::Object { title, kind, currency, color } => Ok(Column {
+            title: title.trim().to_string(),
+            kind: Kind::from_id(kind.as_deref().unwrap_or("text")),
+            currency: currency.as_ref().map(look::currency).transpose()?,
+            color: color.as_ref().map(look::colour).transpose()?,
+        }),
+    }
+}
+
+/// A text cell in a date or month column that holds an ISO date becomes a [`Cell::Date`]; every
+/// other cell is left as it is (a free text in a date column stays text, nothing is guessed).
+fn dated(cell: Cell, kind: Kind) -> Cell {
+    let month_only = match kind {
+        Kind::Date => false,
+        Kind::Month => true,
+        Kind::Text | Kind::Currency | Kind::Percent => return cell,
+    };
+    match &cell {
+        Cell::Value(Value::String(text)) => match look::iso_date(text, month_only) {
+            Some((year, month, day)) => Cell::Date { year, month, day },
+            None => cell,
+        },
+        Cell::Value(_) | Cell::Formula(_) | Cell::Date { .. } => cell,
     }
 }
 
@@ -331,6 +387,9 @@ struct SheetAnswer {
     /// `"total"` marks the last row as the totals row (the app draws it apart).
     #[serde(default)]
     last_row: Option<String>,
+    /// The header's fill, when the user asked for colours (checked by [`look::colour`]).
+    #[serde(default)]
+    header_color: Option<Value>,
 }
 
 /// A column as the contract writes it (an object with a title and a kind) or as a model may still
@@ -344,6 +403,12 @@ enum ColumnAnswer {
         title: String,
         #[serde(default)]
         kind: Option<String>,
+        /// Read as any JSON value so a wrong type is a message that names the column, not a
+        /// failed match of the whole answer.
+        #[serde(default)]
+        currency: Option<Value>,
+        #[serde(default)]
+        color: Option<Value>,
     },
 }
 
@@ -381,6 +446,7 @@ struct FormulaAnswer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     fn generate() -> Request {
         Request::GenerateSheet { topic: "medicamentos".into(), rows: 3, language: "português".into() }
@@ -391,8 +457,9 @@ mod tests {
         let answer = r#"{"title":"Medicamentos","columns":["Nome","Dose"],"rows":[["A",1],["B",2]]}"#;
         let outcome = interpret(&generate(), answer).expect("a sheet");
         match outcome {
-            Outcome::Sheet { title, columns, rows, total_row } => {
+            Outcome::Sheet { title, columns, rows, total_row, header_color } => {
                 assert_eq!(title, "Medicamentos");
+                assert_eq!(header_color, None, "no colour unless the answer gives one");
                 let titles: Vec<&str> = columns.iter().map(|column| column.title.as_str()).collect();
                 assert_eq!(titles, ["Nome", "Dose"]);
                 assert!(columns.iter().all(|column| column.kind == Kind::Text), "string headers are text");
@@ -552,6 +619,133 @@ mod tests {
     fn an_empty_topic_is_refused_before_the_request() {
         let request = Request::GenerateSheet { topic: "  ".into(), rows: 3, language: "en".into() };
         assert!(messages(&request, "en").is_err());
+    }
+
+    fn system_and_user(messages: &[Msg]) -> (String, String) {
+        match messages {
+            [Msg::System(system), Msg::User(user)] => (system.clone(), user.clone()),
+            other => panic!("expected a system and a user turn, got {other:?}"),
+        }
+    }
+
+    /// The 2026-12-09 window test: a Portuguese topic in the English interface came back as an
+    /// English sheet, because the prompt said "Answer in English" and "write every text in English".
+    /// The prompt now follows the topic's language; the interface's only when the topic is unclear.
+    #[test]
+    fn a_generated_sheet_follows_the_language_of_the_topic() {
+        let generate = |topic: &str, ui: &str, ui_name: &str| {
+            let request = Request::GenerateSheet { topic: topic.into(), rows: 5, language: ui_name.into() };
+            system_and_user(&messages(&request, ui).expect("messages"))
+        };
+        let (system, user) = generate("Controle de gastos da casa com data, categoria e valor em reais", "en", "English");
+        assert!(system.contains("Responda em português (Brasil)"), "{system}");
+        assert!(user.contains("Monte uma planilha") && user.contains("em português (Brasil)"), "{user}");
+        assert!(!user.contains("English"), "{user}");
+        let (system, user) = generate("Presupuesto mensual de una familia con fecha y monto en pesos", "en", "English");
+        assert!(system.contains("Responde en español"), "{system}");
+        assert!(user.contains("Crea una hoja"), "{user}");
+        let (system, user) = generate("Monthly budget for a small team with the date and the cost of each item", "pt-br", "Português (Brasil)");
+        assert!(system.contains("Answer in English"), "{system}");
+        assert!(user.contains("Build a spreadsheet") && user.contains("in English"), "{user}");
+        // A topic that does not say keeps the interface language.
+        let (system, user) = generate("Marketing digital", "es", "Español");
+        assert!(system.contains("español"), "{system}");
+        assert!(user.contains("Español"), "{user}");
+    }
+
+    /// The other actions follow what the user wrote too: the column's data, the formula question.
+    #[test]
+    fn fill_and_formula_follow_the_language_of_their_text() {
+        let fill = Request::FillColumn {
+            header: "Categoria".into(),
+            context: "Data | Categoria | Valor\n2026-01-05 | Mercado da semana | 320\n2026-01-09 | Conta de luz da casa | 180\n".into(),
+            count: 3,
+        };
+        let (system, _) = system_and_user(&messages(&fill, "en").expect("messages"));
+        assert!(system.contains("português"), "{system}");
+        let formula = Request::Formula { question: "qual é o total da coluna de valores?".into(), cell: "C5".into(), context: String::new() };
+        let (system, _) = system_and_user(&messages(&formula, "en").expect("messages"));
+        assert!(system.contains("português"), "{system}");
+    }
+
+    /// The prompt asks for dates as ISO text, names the currency field and the colour fields, in
+    /// every language (the window turns them into date cells, a currency format and fills).
+    #[test]
+    fn the_generate_prompt_teaches_dates_currency_and_colours() {
+        for lang in ["en", "pt-br", "es", "ja"] {
+            let request = Request::GenerateSheet { topic: "x".into(), rows: 2, language: "x".into() };
+            let (_, user) = system_and_user(&messages(&request, lang).expect("messages"));
+            assert!(user.contains("YYYY-MM-DD") && user.contains("YYYY-MM\""), "{lang}: {user}");
+            assert!(user.contains("\"currency\"") && user.contains("\"BRL\""), "{lang}: {user}");
+            assert!(user.contains("\"header_color\"") && user.contains("\"color\"") && user.contains("#RRGGBB"), "{lang}: {user}");
+        }
+    }
+
+    /// A date column's ISO text becomes a date cell (a month column takes `YYYY-MM`); anything else
+    /// in it, or an impossible date, stays text: nothing is guessed.
+    #[test]
+    fn iso_dates_in_a_date_column_become_dates() {
+        let answer = r#"{"columns":[{"title":"Data","kind":"date"},{"title":"Mês","kind":"month"},{"title":"Nota","kind":"text"}],
+            "rows":[["2026-01-15","2026-02","2026-01-15"],["15/01/2026","fevereiro","x"],["2026-02-30",{"v":"2026-03-01"},"y"]]}"#;
+        match interpret(&generate(), answer).expect("a sheet") {
+            Outcome::Sheet { rows, .. } => {
+                assert_eq!(rows[0][0], Cell::Date { year: 2026, month: 1, day: 15 });
+                assert_eq!(rows[0][1], Cell::Date { year: 2026, month: 2, day: 1 });
+                assert_eq!(rows[0][2], Cell::Value(json!("2026-01-15")), "a text column keeps the text");
+                assert_eq!(rows[1][0], Cell::Value(json!("15/01/2026")), "only ISO is read as a date");
+                assert_eq!(rows[1][1], Cell::Value(json!("fevereiro")));
+                assert_eq!(rows[2][0], Cell::Value(json!("2026-02-30")), "an impossible date stays text");
+                assert_eq!(rows[2][1], Cell::Date { year: 2026, month: 3, day: 1 }, "`v` is a plain value, and an ISO date in a date column");
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// The currency and the colours the user asked for travel as optional fields, validated against
+    /// a closed vocabulary.
+    #[test]
+    fn currency_and_colours_are_read_and_normalized() {
+        let answer = r##"{"columns":[{"title":"Item","kind":"text","color":"lightblue"},{"title":"Valor","kind":"currency","currency":"brl","color":"#fce4d6"},{"title":"Preço","kind":"currency","currency":"€"}],
+            "rows":[["a",1,2]],"header_color":"#1F4E78"}"##;
+        match interpret(&generate(), answer).expect("a sheet") {
+            Outcome::Sheet { columns, header_color, .. } => {
+                assert_eq!(header_color.as_deref(), Some("#1F4E78"));
+                assert_eq!(columns[0].color.as_deref(), Some("#DDEBF7"), "a basic name is a light fill");
+                assert_eq!(columns[1].currency, Some("R$"));
+                assert_eq!(columns[1].color.as_deref(), Some("#FCE4D6"));
+                assert_eq!(columns[2].currency, Some("€"), "a known symbol is accepted as is");
+                assert_eq!(columns[2].color, None);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// An answer from before these fields is still a sheet: no currency, no colour, dates as typed.
+    #[test]
+    fn an_answer_without_the_new_fields_is_still_accepted() {
+        let answer = r#"{"columns":[{"title":"Item","kind":"text"},{"title":"Cost","kind":"currency"}],"rows":[["Rent",1200]],"last_row":"total"}"#;
+        match interpret(&generate(), answer).expect("a sheet") {
+            Outcome::Sheet { columns, header_color, total_row, .. } => {
+                assert_eq!(header_color, None);
+                assert!(columns.iter().all(|column| column.currency.is_none() && column.color.is_none()));
+                assert!(total_row);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// A currency or a colour outside the vocabulary is refused with its place, not guessed.
+    #[test]
+    fn an_unknown_currency_or_colour_is_refused_with_its_place() {
+        let error =
+            interpret(&generate(), r#"{"columns":[{"title":"A","kind":"currency","currency":"dinheiro"}],"rows":[[1]]}"#).expect_err("bad currency");
+        assert!(error.contains("column 1") && error.contains("dinheiro"), "{error}");
+        let error = interpret(&generate(), r#"{"columns":[{"title":"A"},{"title":"B","color":"azulado"}],"rows":[[1,2]]}"#).expect_err("bad colour");
+        assert!(error.contains("column 2") && error.contains("azulado"), "{error}");
+        let error = interpret(&generate(), r##"{"columns":["A"],"rows":[[1]],"header_color":"#12345"}"##).expect_err("bad header colour");
+        assert!(error.contains("header") && error.contains("#12345"), "{error}");
+        let error = interpret(&generate(), r#"{"columns":[{"title":"A","currency":7}],"rows":[[1]]}"#).expect_err("not text");
+        assert!(error.contains("column 1"), "{error}");
     }
 
     #[test]

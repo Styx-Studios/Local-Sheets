@@ -8,6 +8,8 @@
 //!
 //! - [`prompts`]: the fragments, localized, with the JSON contract written out (the contract's keys
 //!   are never translated).
+//! - [`lang`]: which prompt language the user's request is written in, so the content comes back
+//!   in it and not in the interface's.
 //! - [`actions`]: the three sheet actions, turning a request plus the sheet context into messages
 //!   and the answer back into an [`Outcome`] the window applies through the engine's own commands.
 //! - [`backend`]: the seam to the network ([`LiveBackend`] over `local-ai`; the tests use a mock).
@@ -17,6 +19,8 @@
 
 pub mod actions;
 pub mod backend;
+pub mod lang;
+pub mod look;
 pub mod prompts;
 
 pub use actions::{Cell, Column, Kind, Outcome, Preset, Request};
