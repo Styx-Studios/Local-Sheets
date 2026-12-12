@@ -593,6 +593,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Check for\nUpdates…" => "Vyhledat\naktualizace…",
         "Look for a newer Local Sheets release" => "Vyhledat novější verzi Local Sheets",
         "Type a command, e.g. freeze, chart, bold…" => "Zadejte příkaz, např. ukotvit, graf, tučné…",
+        "The provider refused the API key." => "Poskytovatel odmítl klíč API.",
+        "The provider did not find the model or the address." => "Poskytovatel nenašel model ani adresu.",
+        "The provider's limit was reached. Wait a moment and retry." => "Byl dosažen limit poskytovatele. Chvíli počkejte a zkuste to znovu.",
+        "The provider is unavailable right now. Retry in a moment." => "Poskytovatel je teď nedostupný. Zkuste to za chvíli znovu.",
+        "The provider took too long to answer." => "Poskytovateli trvala odpověď příliš dlouho.",
+        "Could not reach the provider. Check the address and the network." => "Poskytovatele se nepodařilo zastihnout. Zkontrolujte adresu a síť.",
+        "The provider answered with an error." => "Poskytovatel odpověděl chybou.",
+        "Details" => "Podrobnosti",
         _ => return None,
     })
 }

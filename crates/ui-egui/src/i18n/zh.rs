@@ -476,6 +476,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Check for\nUpdates…" => "检查\n更新…",
         "Look for a newer Local Sheets release" => "查看是否有更新的 Local Sheets 版本",
         "Type a command, e.g. freeze, chart, bold…" => "输入命令，例如 冻结、图表、加粗…",
+        "The provider refused the API key." => "服务商拒绝了 API 密钥。",
+        "The provider did not find the model or the address." => "服务商找不到该模型或地址。",
+        "The provider's limit was reached. Wait a moment and retry." => "已达到服务商的限额。请稍等片刻后重试。",
+        "The provider is unavailable right now. Retry in a moment." => "服务商暂时不可用。请稍后重试。",
+        "The provider took too long to answer." => "服务商响应时间过长。",
+        "Could not reach the provider. Check the address and the network." => "无法连接到服务商。请检查地址和网络。",
+        "The provider answered with an error." => "服务商返回了错误。",
+        "Details" => "详细信息",
         _ => return None,
     })
 }

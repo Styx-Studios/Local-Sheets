@@ -552,6 +552,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Check for\nUpdates…" => "Zoeken naar\nupdates…",
         "Look for a newer Local Sheets release" => "Zoeken naar een nieuwere versie van Local Sheets",
         "Type a command, e.g. freeze, chart, bold…" => "Typ een opdracht, bijv. blokkeren, grafiek, vet…",
+        "The provider refused the API key." => "De provider heeft de API-sleutel geweigerd.",
+        "The provider did not find the model or the address." => "De provider heeft het model of het adres niet gevonden.",
+        "The provider's limit was reached. Wait a moment and retry." => "De limiet van de provider is bereikt. Wacht even en probeer het opnieuw.",
+        "The provider is unavailable right now. Retry in a moment." => "De provider is nu niet beschikbaar. Probeer het zo opnieuw.",
+        "The provider took too long to answer." => "De provider deed er te lang over om te antwoorden.",
+        "Could not reach the provider. Check the address and the network." => "De provider is niet bereikbaar. Controleer het adres en het netwerk.",
+        "The provider answered with an error." => "De provider antwoordde met een fout.",
+        "Details" => "Details",
         _ => return None,
     })
 }

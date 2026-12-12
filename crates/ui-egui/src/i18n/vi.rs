@@ -445,6 +445,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Check for\nUpdates…" => "Kiểm tra\ncập nhật…",
         "Look for a newer Local Sheets release" => "Tìm bản phát hành Local Sheets mới hơn",
         "Type a command, e.g. freeze, chart, bold…" => "Nhập lệnh, ví dụ: cố định, biểu đồ, in đậm…",
+        "The provider refused the API key." => "Nhà cung cấp đã từ chối khóa API.",
+        "The provider did not find the model or the address." => "Nhà cung cấp không tìm thấy mô hình hoặc địa chỉ.",
+        "The provider's limit was reached. Wait a moment and retry." => "Đã đạt giới hạn của nhà cung cấp. Hãy đợi một lát rồi thử lại.",
+        "The provider is unavailable right now. Retry in a moment." => "Nhà cung cấp hiện không khả dụng. Hãy thử lại sau giây lát.",
+        "The provider took too long to answer." => "Nhà cung cấp phản hồi quá lâu.",
+        "Could not reach the provider. Check the address and the network." => "Không thể kết nối với nhà cung cấp. Hãy kiểm tra địa chỉ và mạng.",
+        "The provider answered with an error." => "Nhà cung cấp đã trả về lỗi.",
+        "Details" => "Chi tiết",
         _ => return None,
     })
 }

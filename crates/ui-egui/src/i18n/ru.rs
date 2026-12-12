@@ -486,6 +486,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Check for\nUpdates…" => "Проверить\nобновления…",
         "Look for a newer Local Sheets release" => "Проверить наличие новой версии Local Sheets",
         "Type a command, e.g. freeze, chart, bold…" => "Введите команду, например закрепить, диаграмма, жирный…",
+        "The provider refused the API key." => "Провайдер отклонил API-ключ.",
+        "The provider did not find the model or the address." => "Провайдер не нашёл модель или адрес.",
+        "The provider's limit was reached. Wait a moment and retry." => "Достигнут лимит провайдера. Подождите немного и повторите попытку.",
+        "The provider is unavailable right now. Retry in a moment." => "Провайдер сейчас недоступен. Повторите попытку чуть позже.",
+        "The provider took too long to answer." => "Провайдер слишком долго не отвечал.",
+        "Could not reach the provider. Check the address and the network." => "Не удалось связаться с провайдером. Проверьте адрес и сеть.",
+        "The provider answered with an error." => "Провайдер ответил ошибкой.",
+        "Details" => "Подробности",
         _ => return None,
     })
 }

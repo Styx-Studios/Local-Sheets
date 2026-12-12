@@ -443,6 +443,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Check for\nUpdates…" => "Güncellemeleri\ndenetle…",
         "Look for a newer Local Sheets release" => "Local Sheets'in daha yeni bir sürümünü ara",
         "Type a command, e.g. freeze, chart, bold…" => "Bir komut yazın, ör. dondur, grafik, kalın…",
+        "The provider refused the API key." => "Sağlayıcı API anahtarını reddetti.",
+        "The provider did not find the model or the address." => "Sağlayıcı modeli veya adresi bulamadı.",
+        "The provider's limit was reached. Wait a moment and retry." => "Sağlayıcının sınırına ulaşıldı. Biraz bekleyip yeniden deneyin.",
+        "The provider is unavailable right now. Retry in a moment." => "Sağlayıcı şu anda kullanılamıyor. Biraz sonra yeniden deneyin.",
+        "The provider took too long to answer." => "Sağlayıcının yanıt vermesi çok uzun sürdü.",
+        "Could not reach the provider. Check the address and the network." => "Sağlayıcıya ulaşılamadı. Adresi ve ağı denetleyin.",
+        "The provider answered with an error." => "Sağlayıcı bir hatayla yanıt verdi.",
+        "Details" => "Ayrıntılar",
         _ => return None,
     })
 }

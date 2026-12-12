@@ -1206,6 +1206,17 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
     ("Choose a model first (Fetch models lists them).", "先にモデルを選んでください（モデルを取得で一覧が表示されます）。"),
     ("Check for\nUpdates…", "更新を\n確認…"),
     ("Look for a newer Local Sheets release", "Local Sheets の新しいリリースを確認します"),
+    ("The provider refused the API key.", "プロバイダーが API キーを拒否しました。"),
+    ("The provider did not find the model or the address.", "プロバイダーがモデルまたはアドレスを見つけられませんでした。"),
+    ("The provider's limit was reached. Wait a moment and retry.", "プロバイダーの上限に達しました。少し待ってから再試行してください。"),
+    ("The provider is unavailable right now. Retry in a moment.", "プロバイダーは現在利用できません。しばらくしてから再試行してください。"),
+    ("The provider took too long to answer.", "プロバイダーの応答に時間がかかりすぎました。"),
+    (
+        "Could not reach the provider. Check the address and the network.",
+        "プロバイダーに接続できませんでした。アドレスとネットワークを確認してください。",
+    ),
+    ("The provider answered with an error.", "プロバイダーがエラーを返しました。"),
+    ("Details", "詳細"),
 ];
 
 /// Translates an interface label; `None` for a label the catalog does not know, so `i18n.rs` can

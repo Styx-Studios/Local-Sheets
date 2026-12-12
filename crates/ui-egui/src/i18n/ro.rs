@@ -1060,6 +1060,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Choose a model first (Fetch models lists them)." => "Alegeți mai întâi un model (Obține modelele afișează lista).",
         "Check for\nUpdates…" => "Căutare\nactualizări…",
         "Look for a newer Local Sheets release" => "Caută o versiune mai nouă a Local Sheets",
+        "The provider refused the API key." => "Furnizorul a refuzat cheia API.",
+        "The provider did not find the model or the address." => "Furnizorul nu a găsit modelul sau adresa.",
+        "The provider's limit was reached. Wait a moment and retry." => "S-a atins limita furnizorului. Așteaptă puțin și încearcă din nou.",
+        "The provider is unavailable right now. Retry in a moment." => "Furnizorul nu este disponibil acum. Încearcă din nou peste puțin timp.",
+        "The provider took too long to answer." => "Furnizorul a răspuns prea greu.",
+        "Could not reach the provider. Check the address and the network." => "Furnizorul nu a putut fi contactat. Verifică adresa și rețeaua.",
+        "The provider answered with an error." => "Furnizorul a răspuns cu o eroare.",
+        "Details" => "Detalii",
         _ => return None,
     })
 }

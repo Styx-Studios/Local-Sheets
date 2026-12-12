@@ -1002,6 +1002,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Choose a model first (Fetch models lists them)." => "Спершу виберіть модель (список покаже «Отримати моделі»).",
         "Check for\nUpdates…" => "Перевірити\nоновлення…",
         "Look for a newer Local Sheets release" => "Перевірити наявність новішої версії Local Sheets",
+        "The provider refused the API key." => "Постачальник відхилив API-ключ.",
+        "The provider did not find the model or the address." => "Постачальник не знайшов модель або адресу.",
+        "The provider's limit was reached. Wait a moment and retry." => "Досягнуто ліміту постачальника. Зачекайте трохи й повторіть спробу.",
+        "The provider is unavailable right now. Retry in a moment." => "Постачальник зараз недоступний. Повторіть спробу трохи згодом.",
+        "The provider took too long to answer." => "Постачальник надто довго не відповідав.",
+        "Could not reach the provider. Check the address and the network." => "Не вдалося зв'язатися з постачальником. Перевірте адресу й мережу.",
+        "The provider answered with an error." => "Постачальник відповів помилкою.",
+        "Details" => "Подробиці",
         _ => return None,
     })
 }

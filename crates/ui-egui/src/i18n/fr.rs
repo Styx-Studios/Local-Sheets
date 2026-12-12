@@ -478,6 +478,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Check for\nUpdates…" => "Rechercher des\nmises à jour…",
         "Look for a newer Local Sheets release" => "Rechercher une version plus récente de Local Sheets",
         "Type a command, e.g. freeze, chart, bold…" => "Saisissez une commande, p. ex. figer, graphique, gras…",
+        "The provider refused the API key." => "Le fournisseur a refusé la clé d'API.",
+        "The provider did not find the model or the address." => "Le fournisseur n'a pas trouvé le modèle ou l'adresse.",
+        "The provider's limit was reached. Wait a moment and retry." => "La limite du fournisseur est atteinte. Attendez un instant et réessayez.",
+        "The provider is unavailable right now. Retry in a moment." => "Le fournisseur est indisponible pour le moment. Réessayez dans un instant.",
+        "The provider took too long to answer." => "Le fournisseur a mis trop de temps à répondre.",
+        "Could not reach the provider. Check the address and the network." => {
+            "Impossible de joindre le fournisseur. Vérifiez l'adresse et le réseau."
+        }
+        "The provider answered with an error." => "Le fournisseur a répondu par une erreur.",
+        "Details" => "Détails",
         _ => return None,
     })
 }

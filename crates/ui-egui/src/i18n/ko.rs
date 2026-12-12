@@ -484,6 +484,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Check for\nUpdates…" => "업데이트\n확인…",
         "Look for a newer Local Sheets release" => "Local Sheets의 새 릴리스를 확인합니다",
         "Type a command, e.g. freeze, chart, bold…" => "명령을 입력하세요(예: 틀 고정, 차트, 굵게)…",
+        "The provider refused the API key." => "공급자가 API 키를 거부했습니다.",
+        "The provider did not find the model or the address." => "공급자가 모델이나 주소를 찾지 못했습니다.",
+        "The provider's limit was reached. Wait a moment and retry." => "공급자 한도에 도달했습니다. 잠시 기다린 후 다시 시도하세요.",
+        "The provider is unavailable right now. Retry in a moment." => "지금은 공급자를 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
+        "The provider took too long to answer." => "공급자의 응답이 너무 오래 걸렸습니다.",
+        "Could not reach the provider. Check the address and the network." => "공급자에 연결할 수 없습니다. 주소와 네트워크를 확인하세요.",
+        "The provider answered with an error." => "공급자가 오류로 응답했습니다.",
+        "Details" => "자세히",
         _ => return None,
     })
 }

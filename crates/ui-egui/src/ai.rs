@@ -228,7 +228,8 @@ impl Ai {
         }
         let Some(lines) = self.chat.take_request() else { return };
         let Some(connection) = self.connection.clone() else {
-            self.chat.finish(Err(tr(ctx, "No AI connection yet. Open AI > Connections and add one.").to_string()));
+            // The failure offers the way to the connections form beside Retry.
+            self.chat.finish_unconfigured(tr(ctx, "No AI connection yet. Open AI > Connections and add one."));
             return;
         };
         let messages: Vec<Msg> = lines
@@ -1133,7 +1134,7 @@ pub(crate) fn chat_panel(app: &mut SheetApp, ui: &mut Ui) {
             app.ai.chat_stop();
         }
         ui.separator();
-        match app.ai.chat.show(ui, &labels) {
+        match app.ai.chat.show_with(ui, &labels, &chat_texts(language)) {
             ai_ui::ChatAction::None => {}
             ai_ui::ChatAction::Send => app.ai.chat_send(&ctx),
             ai_ui::ChatAction::Retry => {
@@ -1203,6 +1204,20 @@ fn chip(language: Language, info: &ai_ui::ContextInfo) -> String {
         text.push_str(&format!(" · {} {}", info.turns, language.tr("turns")));
     }
     text
+}
+
+/// The panel's sentences for a failed request, in the app's language.
+fn chat_texts(language: crate::i18n::Language) -> ai_ui::ChatTexts<'static> {
+    ai_ui::ChatTexts {
+        key_refused: language.tr("The provider refused the API key."),
+        not_found: language.tr("The provider did not find the model or the address."),
+        rate_limited: language.tr("The provider's limit was reached. Wait a moment and retry."),
+        unavailable: language.tr("The provider is unavailable right now. Retry in a moment."),
+        timeout: language.tr("The provider took too long to answer."),
+        network: language.tr("Could not reach the provider. Check the address and the network."),
+        provider_failed: language.tr("The provider answered with an error."),
+        details: language.tr("Details"),
+    }
 }
 
 /// The text in the frame's interface language (the app sets it once per pass).
@@ -2111,6 +2126,39 @@ mod tests {
         h.run_steps(4);
         drop(chat_app("hi", "A1"));
         assert_eq!(STORE_READS.with(std::cell::Cell::get), 0, "a test read the user's AI connections");
+    }
+
+    /// With no connection, the chat's failure offers the way to the connections form beside Retry,
+    /// and its button (under the reason; the header has a Settings of its own) opens the form.
+    #[test]
+    fn the_chat_without_a_connection_opens_the_connections_form() {
+        use egui_kittest::kittest::Queryable;
+        let mut session = Session::new();
+        session.new_workbook();
+        let mut app = SheetApp::new(session, Default::default());
+        assert!(app.ai.connection.is_none(), "no connection: the store is never read in a test");
+        app.ai.chat_open = true;
+        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_ui_state(
+            |ui, app: &mut SheetApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                app.ui(ui);
+            },
+            app,
+        );
+        h.run_steps(3);
+        let ctx = h.ctx.clone();
+        assert!(h.state_mut().ai.chat.ask("Resuma a tabela"));
+        h.state_mut().ai.chat_send(&ctx);
+        h.run_steps(3);
+        assert!(!h.state().ai.settings_open);
+
+        let reason = h.get_by_label("No AI connection yet. Open AI > Connections and add one.").rect();
+        let below: Vec<_> = h.get_all_by_label("Settings").filter(|button| button.rect().min.y >= reason.max.y).collect();
+        assert_eq!(below.len(), 1, "one Settings button in the failure, under its reason");
+        below[0].click();
+        h.run_steps(3);
+        assert!(h.state().ai.settings_open, "the failure's button opens the connections form");
     }
 
     /// The user's store is read in one place only (`Ai::load`, which the test above counts): a second

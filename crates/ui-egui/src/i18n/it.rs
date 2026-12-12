@@ -1008,6 +1008,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Choose a model first (Fetch models lists them)." => "Scegli prima un modello (Recupera modelli mostra l'elenco).",
         "Check for\nUpdates…" => "Cerca\naggiornamenti…",
         "Look for a newer Local Sheets release" => "Cerca una versione più recente di Local Sheets",
+        "The provider refused the API key." => "Il provider ha rifiutato la chiave API.",
+        "The provider did not find the model or the address." => "Il provider non ha trovato il modello o l'indirizzo.",
+        "The provider's limit was reached. Wait a moment and retry." => "È stato raggiunto il limite del provider. Attendi un momento e riprova.",
+        "The provider is unavailable right now. Retry in a moment." => "Il provider non è disponibile al momento. Riprova tra poco.",
+        "The provider took too long to answer." => "Il provider ha impiegato troppo tempo a rispondere.",
+        "Could not reach the provider. Check the address and the network." => "Impossibile raggiungere il provider. Controlla l'indirizzo e la rete.",
+        "The provider answered with an error." => "Il provider ha risposto con un errore.",
+        "Details" => "Dettagli",
         _ => return None,
     })
 }

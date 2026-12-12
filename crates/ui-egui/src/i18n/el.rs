@@ -1004,6 +1004,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Choose a model first (Fetch models lists them)." => "Επιλέξτε πρώτα μοντέλο (η Λήψη μοντέλων τα εμφανίζει).",
         "Check for\nUpdates…" => "Έλεγχος για\nενημερώσεις…",
         "Look for a newer Local Sheets release" => "Αναζήτηση νεότερης έκδοσης του Local Sheets",
+        "The provider refused the API key." => "Ο πάροχος απέρριψε το κλειδί API.",
+        "The provider did not find the model or the address." => "Ο πάροχος δεν βρήκε το μοντέλο ή τη διεύθυνση.",
+        "The provider's limit was reached. Wait a moment and retry." => "Συμπληρώθηκε το όριο του παρόχου. Περιμένετε λίγο και δοκιμάστε ξανά.",
+        "The provider is unavailable right now. Retry in a moment." => "Ο πάροχος δεν είναι διαθέσιμος αυτή τη στιγμή. Δοκιμάστε ξανά σε λίγο.",
+        "The provider took too long to answer." => "Ο πάροχος άργησε πολύ να απαντήσει.",
+        "Could not reach the provider. Check the address and the network." => {
+            "Δεν ήταν δυνατή η σύνδεση με τον πάροχο. Ελέγξτε τη διεύθυνση και το δίκτυο."
+        }
+        "The provider answered with an error." => "Ο πάροχος απάντησε με σφάλμα.",
+        "Details" => "Λεπτομέρειες",
         _ => return None,
     })
 }

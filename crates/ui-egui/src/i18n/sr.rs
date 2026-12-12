@@ -473,6 +473,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Check for\nUpdates…" => "Proveri\nispravke…",
         "Look for a newer Local Sheets release" => "Potraži noviju verziju programa Local Sheets",
         "Type a command, e.g. freeze, chart, bold…" => "Unesite komandu, npr. zamrzni, grafikon, podebljano…",
+        "The provider refused the API key." => "Dobavljač je odbio API ključ.",
+        "The provider did not find the model or the address." => "Dobavljač nije pronašao model ili adresu.",
+        "The provider's limit was reached. Wait a moment and retry." => {
+            "Dostignuto je ograničenje dobavljača. Sačekajte trenutak i pokušajte ponovo."
+        }
+        "The provider is unavailable right now. Retry in a moment." => "Dobavljač trenutno nije dostupan. Pokušajte ponovo za trenutak.",
+        "The provider took too long to answer." => "Dobavljaču je odgovor predugo trajao.",
+        "Could not reach the provider. Check the address and the network." => "Dobavljač nije dostupan. Proverite adresu i mrežu.",
+        "The provider answered with an error." => "Dobavljač je odgovorio greškom.",
+        "Details" => "Detalji",
         _ => return None,
     })
 }
