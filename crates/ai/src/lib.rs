@@ -19,7 +19,7 @@
 
 pub mod actions;
 pub mod backend;
-pub mod lang;
+pub use local_ai::lang;
 pub mod look;
 pub mod prompts;
 
