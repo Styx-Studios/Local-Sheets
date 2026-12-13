@@ -513,14 +513,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "The provider refused the API key." => "Der Anbieter hat den API-Schlüssel abgelehnt.",
         "The provider did not find the model or the address." => "Der Anbieter hat das Modell oder die Adresse nicht gefunden.",
         "The provider's limit was reached. Wait a moment and retry." => {
-            "Das Limit des Anbieters ist erreicht. Warte einen Moment und versuche es erneut."
+            "Das Limit des Anbieters ist erreicht. Warten Sie einen Moment und versuchen Sie es erneut."
         }
-        "The provider is unavailable right now. Retry in a moment." => "Der Anbieter ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
-        "The provider took too long to answer." => "Der Anbieter hat zu lange für die Antwort gebraucht.",
+        "The provider is unavailable right now. Retry in a moment." => {
+            "Der Anbieter ist gerade nicht verfügbar. Versuchen Sie es gleich noch einmal."
+        }
+        "The provider took too long to answer." => "Der Anbieter hat nicht rechtzeitig geantwortet.",
         "Could not reach the provider. Check the address and the network." => {
-            "Der Anbieter ist nicht erreichbar. Prüfe die Adresse und das Netzwerk."
+            "Der Anbieter ist nicht erreichbar. Prüfen Sie die Adresse und das Netzwerk."
         }
-        "The provider answered with an error." => "Der Anbieter hat mit einem Fehler geantwortet.",
+        "The provider answered with an error." => "Der Anbieter hat einen Fehler gemeldet.",
         "Details" => "Details",
         _ => return None,
     })

@@ -558,7 +558,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "The provider is unavailable right now. Retry in a moment." => "De provider is nu niet beschikbaar. Probeer het zo opnieuw.",
         "The provider took too long to answer." => "De provider deed er te lang over om te antwoorden.",
         "Could not reach the provider. Check the address and the network." => "De provider is niet bereikbaar. Controleer het adres en het netwerk.",
-        "The provider answered with an error." => "De provider antwoordde met een fout.",
+        "The provider answered with an error." => "De provider gaf een fout terug.",
         "Details" => "Details",
         _ => return None,
     })
