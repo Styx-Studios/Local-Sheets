@@ -1112,7 +1112,7 @@ pub(crate) fn chat_panel(app: &mut SheetApp, ui: &mut Ui) {
     let labels = ai_ui::ChatLabels {
         title: language.tr("AI assistant"),
         not_configured: if ready { "" } else { language.tr("Configure a connection first.") },
-        configure: language.tr("Settings"),
+        configure: language.tr("Connections"),
         settings: language.tr("Settings"),
         clear: language.tr("Clear"),
         close: language.tr("Close"),
@@ -2154,8 +2154,8 @@ mod tests {
         assert!(!h.state().ai.settings_open);
 
         let reason = h.get_by_label("No AI connection yet. Open AI > Connections and add one.").rect();
-        let below: Vec<_> = h.get_all_by_label("Settings").filter(|button| button.rect().min.y >= reason.max.y).collect();
-        assert_eq!(below.len(), 1, "one Settings button in the failure, under its reason");
+        let below: Vec<_> = h.get_all_by_label("Connections").filter(|button| button.rect().min.y >= reason.max.y).collect();
+        assert_eq!(below.len(), 1, "one Connections button in the failure, under its reason");
         below[0].click();
         h.run_steps(3);
         assert!(h.state().ai.settings_open, "the failure's button opens the connections form");
