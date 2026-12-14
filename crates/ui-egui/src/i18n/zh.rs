@@ -470,6 +470,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Settings" => "设置",
         "Exit" => "退出",
         "Search commands" => "搜索命令",
+        "Connections" => "连接",
         "Paste the API key first: this provider asks for one." => "请先粘贴 API 密钥：此提供商需要密钥。",
         "Choose a provider or type its address first." => "请先选择提供商或输入其地址。",
         "Choose a model first (Fetch models lists them)." => "请先选择模型（“获取模型”会列出模型）。",

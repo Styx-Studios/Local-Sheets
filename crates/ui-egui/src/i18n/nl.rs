@@ -546,6 +546,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Expand dialog" => "Dialoogvenster uitvouwen",
         "Settings" => "Instellingen",
         "Exit" => "Afsluiten",
+        "Connections" => "Verbindingen",
         "Paste the API key first: this provider asks for one." => "Plak eerst de API-sleutel: deze provider vraagt erom.",
         "Choose a provider or type its address first." => "Kies eerst een provider of typ het adres ervan.",
         "Choose a model first (Fetch models lists them)." => "Kies eerst een model (Modellen ophalen toont de lijst).",

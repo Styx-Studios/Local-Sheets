@@ -437,6 +437,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Settings" => "Ayarlar",
         "Exit" => "Çıkış",
         "Search commands" => "Komut ara",
+        "Connections" => "Bağlantılar",
         "Paste the API key first: this provider asks for one." => "Önce API anahtarını yapıştırın: bu sağlayıcı bir anahtar ister.",
         "Choose a provider or type its address first." => "Önce bir sağlayıcı seçin veya adresini yazın.",
         "Choose a model first (Fetch models lists them)." => "Önce bir model seçin (Modelleri getir listeyi gösterir).",

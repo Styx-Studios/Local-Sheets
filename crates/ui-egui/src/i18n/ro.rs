@@ -1055,6 +1055,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Expand dialog" => "Extindere casetă de dialog",
         "Settings" => "Setări",
         "Exit" => "Ieșire",
+        "Connections" => "Conexiuni",
         "Paste the API key first: this provider asks for one." => "Lipiți mai întâi cheia API: acest furnizor o cere.",
         "Choose a provider or type its address first." => "Alegeți mai întâi un furnizor sau tastați adresa lui.",
         "Choose a model first (Fetch models lists them)." => "Alegeți mai întâi un model (Obține modelele afișează lista).",

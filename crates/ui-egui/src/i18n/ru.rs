@@ -480,6 +480,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Settings" => "Параметры",
         "Exit" => "Выход",
         "Search commands" => "Поиск команд",
+        "Connections" => "Подключения",
         "Paste the API key first: this provider asks for one." => "Сначала вставьте ключ API: этот провайдер его требует.",
         "Choose a provider or type its address first." => "Сначала выберите провайдера или введите его адрес.",
         "Choose a model first (Fetch models lists them)." => "Сначала выберите модель (список покажет «Получить модели»).",

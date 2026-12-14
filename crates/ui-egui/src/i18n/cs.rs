@@ -587,6 +587,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Expand dialog" => "Rozbalit dialogové okno",
         "Settings" => "Nastavení",
         "Exit" => "Ukončit",
+        "Connections" => "Připojení",
         "Paste the API key first: this provider asks for one." => "Nejprve vložte klíč API: tento poskytovatel jej vyžaduje.",
         "Choose a provider or type its address first." => "Nejprve vyberte poskytovatele nebo zadejte jeho adresu.",
         "Choose a model first (Fetch models lists them)." => "Nejprve vyberte model (seznam zobrazí Načíst modely).",

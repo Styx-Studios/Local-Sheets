@@ -472,6 +472,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Settings" => "Paramètres",
         "Exit" => "Quitter",
         "Search commands" => "Rechercher des commandes",
+        "Connections" => "Connexions",
         "Paste the API key first: this provider asks for one." => "Collez d'abord la clé d'API : ce fournisseur en demande une.",
         "Choose a provider or type its address first." => "Choisissez d'abord un fournisseur ou saisissez son adresse.",
         "Choose a model first (Fetch models lists them)." => "Choisissez d'abord un modèle (Récupérer les modèles les liste).",

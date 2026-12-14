@@ -439,6 +439,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Settings" => "Cài đặt",
         "Exit" => "Thoát",
         "Search commands" => "Tìm lệnh",
+        "Connections" => "Kết nối",
         "Paste the API key first: this provider asks for one." => "Hãy dán khóa API trước: nhà cung cấp này yêu cầu khóa.",
         "Choose a provider or type its address first." => "Hãy chọn nhà cung cấp hoặc nhập địa chỉ của họ trước.",
         "Choose a model first (Fetch models lists them)." => "Hãy chọn mô hình trước (Lấy mô hình sẽ liệt kê).",

@@ -467,6 +467,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Settings" => "Podešavanja",
         "Exit" => "Izlaz",
         "Search commands" => "Pretraži komande",
+        "Connections" => "Veze",
         "Paste the API key first: this provider asks for one." => "Prvo nalepite API ključ: ovaj provajder ga traži.",
         "Choose a provider or type its address first." => "Prvo izaberite provajdera ili unesite njegovu adresu.",
         "Choose a model first (Fetch models lists them)." => "Prvo izaberite model (Preuzmi modele prikazuje listu).",

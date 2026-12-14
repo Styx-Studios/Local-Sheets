@@ -997,6 +997,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Expand dialog" => "Розгорнути діалогове вікно",
         "Settings" => "Параметри",
         "Exit" => "Вийти",
+        "Connections" => "Підключення",
         "Paste the API key first: this provider asks for one." => "Спершу вставте ключ API: цей провайдер його вимагає.",
         "Choose a provider or type its address first." => "Спершу виберіть провайдера або введіть його адресу.",
         "Choose a model first (Fetch models lists them)." => "Спершу виберіть модель (список покаже «Отримати моделі»).",
