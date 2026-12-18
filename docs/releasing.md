@@ -201,8 +201,8 @@ file has a row in `ATTRIBUTION.md` (`cargo xtask assets`).
 ## Checks
 
 - `.github/workflows/ci.yml`, on every push to `main`/`master` and every PR, on Ubuntu 24.04 and
-  Windows: `cargo fmt` over the workspace members only (nightly; `libs/` is vendored and keeps its
-  upstream style), `cargo clippy --locked --all-targets -D warnings`, `cargo build --locked`, and
+  Windows: `cargo xtask fmt` (`cargo fmt --check` over the workspace members only; `libs/` is vendored
+  and keeps its upstream style), `cargo clippy --locked --all-targets -D warnings`, `cargo build --locked`, and
   `cargo test --locked --no-fail-fast` (serial on Windows, where the kittest UI tests collide in
   parallel). A second job rejects any `git+` source in `Cargo.lock`.
 - `.github/workflows/release.yml`, on `v*` tags: the Windows and Linux packages above.
