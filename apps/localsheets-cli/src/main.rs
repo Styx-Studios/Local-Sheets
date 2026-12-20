@@ -10,7 +10,7 @@
 //! localsheets-cli commands [--json] [--search X]
 //! localsheets-cli functions [--json] [--search X] [--category C]
 //! localsheets-cli mcp [--connect PORT|HOST:PORT] [--in FILE | --sample NAME]
-//! localsheets-cli send <port> <method> [json]
+//! localsheets-cli send <port|host:port> <method> [json]
 //! localsheets-cli version | --version
 //! ```
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -51,7 +51,9 @@ const USAGE: &str = "usage:
   localsheets-cli mcp [--connect PORT|HOST:PORT] [--in FILE | --sample NAME]
                      --connect is loopback only (a bare PORT means 127.0.0.1); the app's
                      control token is read from its file or LOCALSHEETS_CONTROL_TOKEN
-  localsheets-cli send <port> <method> [json]
+  localsheets-cli send <port|HOST:PORT> <method> [json]
+                     one control-channel request to the app started with --control PORT;
+                     loopback only, like --connect, with the same control token
   localsheets-cli version";
 
 /// stdout went away. A reader that stopped early (a closed pipe) ends the program quietly; any
@@ -545,18 +547,15 @@ fn functions(args: &[String]) -> Result<(), String> {
 /// `mcp` (headless, in-process engine) or `mcp --connect PORT|HOST:PORT` (drive a running app
 /// started with `localsheets --control PORT`). JSON-RPC on stdin/stdout; logs on stderr.
 fn mcp(args: &[String]) -> Result<(), String> {
-    use localsheets_mcp::{Backend, Headless, Remote, Server};
+    use localsheets_mcp::{Backend, Headless, Server};
     let a = Args::parse(args, &["connect", "in", "sample"], &[])?;
     a.no_extra(0)?;
     let backend: Box<dyn Backend> = match a.opt("connect") {
         Some(c) => {
             // The suite's `--connect`: a bare port means loopback, and a host that isn't loopback
-            // is refused before any connection (the control token only goes to 127.0.0.1).
+            // is refused before any connection (the control token only goes to this machine).
             let addr = craft_mcp::remote::normalize_addr(c).map_err(|e| format!("mcp: {e}"))?;
-            Box::new(
-                Remote::connect(&addr)
-                    .map_err(|e| format!("cannot connect to the Local Sheets app at {addr}: {e} (start it with `localsheets --control PORT`)"))?,
-            )
+            Box::new(connect_app(&addr)?)
         }
         None => {
             let session = match (a.opt("in"), a.opt("sample")) {
@@ -577,9 +576,26 @@ fn mcp(args: &[String]) -> Result<(), String> {
     Server::new(backend).serve(stdin.lock(), stdout.lock()).map_err(|e| e.to_string())
 }
 
-/// `send PORT METHOD [JSON]`: one control-channel request to a running app.
+/// Open the control channel of the app at `addr` (already normalized to loopback), with an error
+/// that tells a refused token, a busy app and no app on the port apart.
+fn connect_app(addr: &str) -> Result<localsheets_mcp::Remote, String> {
+    let port = addr.rsplit(':').next().unwrap_or(addr);
+    localsheets_mcp::Remote::connect(addr).map_err(|e| {
+        use std::io::ErrorKind::{AddrNotAvailable, ConnectionRefused, ConnectionReset, NotFound, ResourceBusy, TimedOut};
+        match e.kind() {
+            // Nobody listening: refused, or on Windows a closed port that times out.
+            ConnectionRefused | TimedOut | NotFound | AddrNotAvailable | ConnectionReset => {
+                format!("no Local Sheets app at {addr} ({e}); start it with `localsheets --control {port}`")
+            }
+            ResourceBusy => format!("the Local Sheets app at {addr}: {e}; try again"),
+            _ => format!("the Local Sheets app at {addr}: {e}"),
+        }
+    })
+}
+
+/// `send PORT|HOST:PORT METHOD [JSON]`: one control-channel request to a running app.
 fn send(args: &[String]) -> Result<(), String> {
-    use localsheets_mcp::{Backend, Remote, control_addr};
+    use localsheets_mcp::Backend;
     let port = args.first().ok_or_else(|| format!("missing <port>\n{USAGE}"))?;
     let method = args.get(1).ok_or_else(|| format!("missing <method>\n{USAGE}"))?;
     let params: Value = match args.get(2) {
@@ -589,9 +605,10 @@ fn send(args: &[String]) -> Result<(), String> {
     if let Some(x) = args.get(3) {
         return Err(format!("unexpected argument `{x}`"));
     }
-    let addr = control_addr(port);
-    let mut r = Remote::connect(&addr)
-        .map_err(|e| format!("cannot connect to the Local Sheets app at {addr}: {e} (start it with `localsheets --control {port}`)"))?;
+    // As with `mcp --connect`: a bare port means 127.0.0.1, and a host that isn't loopback is
+    // refused before any connection, so the token never leaves this machine.
+    let addr = craft_mcp::remote::normalize_addr(port).map_err(|e| format!("send: {}", e.replacen("--connect ", "", 1)))?;
+    let mut r = connect_app(&addr)?;
     let v = r.call(method, params)?;
     outln!("{}", pretty(&v));
     Ok(())

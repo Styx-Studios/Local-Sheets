@@ -53,6 +53,15 @@ impl Remote {
         self.conn = None;
         let mut last = std::io::Error::new(std::io::ErrorKind::NotFound, format!("cannot resolve {}", self.addr));
         for sa in self.addr.to_socket_addrs()? {
+            // The token is written to every connection, so it only goes to this machine: checked
+            // on the resolved address, which also catches a `localhost` that resolves elsewhere.
+            if !sa.ip().is_loopback() {
+                last = std::io::Error::new(
+                    std::io::ErrorKind::PermissionDenied,
+                    format!("{}: the control channel is loopback only, not {}", self.addr, sa.ip()),
+                );
+                continue;
+            }
             match TcpStream::connect_timeout(&sa, Duration::from_secs(2)) {
                 Ok(s) => {
                     s.set_nodelay(true).ok();
@@ -71,21 +80,39 @@ impl Remote {
     }
 
     /// The handshake every connection starts with: the app closes one that doesn't send the token first.
+    ///
+    /// A wrong token is answered `authentication required`. An app with every waiting place
+    /// taken closes the connection before reading anything, so a connection closed or reset
+    /// before any answer means the app is busy ([`std::io::ErrorKind::ResourceBusy`]), as does
+    /// an answer starting with `busy`.
     fn authenticate(conn: &mut (BufReader<TcpStream>, TcpStream), token: &str) -> std::io::Result<()> {
         let (reader, writer) = conn;
-        writer.write_all(crate::control_auth::auth_line(0, token).as_bytes())?;
-        writer.write_all(b"\n")?;
-        writer.flush()?;
         let mut reply = String::new();
-        let n = std::io::Read::take(reader, 64 * 1024).read_line(&mut reply)?;
-        let ok = n > 0 && serde_json::from_str::<Value>(reply.trim()).ok().and_then(|v| v.get("ok").and_then(Value::as_bool)) == Some(true);
-        if ok {
-            Ok(())
-        } else {
-            Err(std::io::Error::new(
+        let sent = writer
+            .write_all(crate::control_auth::auth_line(0, token).as_bytes())
+            .and_then(|()| writer.write_all(b"\n"))
+            .and_then(|()| writer.flush())
+            .and_then(|()| std::io::Read::take(reader, 64 * 1024).read_line(&mut reply));
+        match sent {
+            Ok(0) => return Err(busy("closed the connection")),
+            Ok(_) => {}
+            Err(e) if matches!(e.kind(), std::io::ErrorKind::ConnectionAborted | std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::BrokenPipe) => {
+                return Err(busy(&format!("dropped the connection ({e})")));
+            }
+            Err(e) => return Err(e),
+        }
+        let answer = serde_json::from_str::<Value>(reply.trim()).ok();
+        if answer.as_ref().and_then(|v| v.get("ok")).and_then(Value::as_bool) == Some(true) {
+            return Ok(());
+        }
+        match answer.as_ref().and_then(|v| v.get("error")).and_then(Value::as_str) {
+            Some("authentication required") => Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
                 "the app refused the control token (is LOCALSHEETS_CONTROL_TOKEN or the app's token file for this port out of date?)",
-            ))
+            )),
+            Some(e) if e.starts_with("busy") => Err(std::io::Error::new(std::io::ErrorKind::ResourceBusy, format!("the app answered: {e}"))),
+            Some(e) => Err(std::io::Error::other(format!("the app did not accept the connection: {e}"))),
+            None => Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "the app's answer to the token is not a control reply")),
         }
     }
 
@@ -106,6 +133,12 @@ impl Remote {
         }
         Ok(reply)
     }
+}
+
+/// The app took the connection but has no room for it now (every place for a connection waiting
+/// to authenticate is taken): try again.
+fn busy(what: &str) -> std::io::Error {
+    std::io::Error::new(std::io::ErrorKind::ResourceBusy, format!("the app {what} before answering the token: it is busy with other connections"))
 }
 
 impl Backend for Remote {
