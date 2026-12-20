@@ -640,3 +640,58 @@ fn a_window_argument_routes_tools_to_that_window() {
         ok(&mut s, "list_windows", json!({})).as_array().unwrap().iter().map(|r| r["title"].as_str().unwrap().to_string()).collect();
     assert_eq!(titles, ["Book1:1", "Book2", "Book1:2"]);
 }
+
+const TEST_TOKEN: &str = "remote-test-token-0123456789abcdef";
+
+/// The token only ever goes to this machine: an address that isn't loopback is refused before
+/// anything connects, whoever the caller is (192.0.2.0/24 and 2001:db8::/32 are for
+/// documentation, so nothing would answer there anyway).
+#[test]
+fn remote_refuses_an_address_off_this_machine_without_connecting() {
+    for addr in ["192.0.2.5:7979", "[2001:db8::1]:7979"] {
+        let err = Remote::connect_with_token(addr, TEST_TOKEN.into()).err().expect("refused");
+        let text = err.to_string();
+        assert_eq!(err.kind(), std::io::ErrorKind::PermissionDenied, "{addr}: {text}");
+        assert!(text.contains("loopback only") && !text.contains(TEST_TOKEN), "{addr}: {text}");
+    }
+}
+
+/// A stand-in app on a loopback port that reads the token line and then does `answer` to it:
+/// `Some(line)` writes that line, `None` closes the connection without a word.
+fn handshake_error(answer: Option<&'static str>) -> std::io::Error {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap().to_string();
+    let peer = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut line = String::new();
+        BufReader::new(&stream).read_line(&mut line).unwrap();
+        if let Some(a) = answer {
+            stream.write_all(a.as_bytes()).unwrap();
+        }
+    });
+    let err = Remote::connect_with_token(&addr, TEST_TOKEN.into()).err().expect("not accepted");
+    peer.join().unwrap();
+    err
+}
+
+/// Only a refusal of the token reads as one: an app with every place taken (it closes the
+/// connection without answering, or says `busy`) is reported as busy, and any other answer as
+/// it came.
+#[test]
+fn a_busy_or_other_answer_is_not_a_refused_token() {
+    let refused = handshake_error(Some("{\"ok\":false,\"error\":\"authentication required\"}\n"));
+    assert_eq!(refused.kind(), std::io::ErrorKind::PermissionDenied, "{refused}");
+    assert!(refused.to_string().contains("refused the control token"), "{refused}");
+
+    let closed = handshake_error(None);
+    assert_eq!(closed.kind(), std::io::ErrorKind::ResourceBusy, "{closed}");
+    assert!(closed.to_string().contains("busy") && !closed.to_string().contains("refused the control token"), "{closed}");
+
+    let busy = handshake_error(Some("{\"ok\":false,\"error\":\"busy: too many control connections\"}\n"));
+    assert_eq!(busy.kind(), std::io::ErrorKind::ResourceBusy, "{busy}");
+    assert!(busy.to_string().contains("busy: too many control connections"), "{busy}");
+
+    let other = handshake_error(Some("{\"ok\":false,\"error\":\"something else\"}\n"));
+    assert_ne!(other.kind(), std::io::ErrorKind::PermissionDenied, "{other}");
+    assert!(other.to_string().contains("something else") && !other.to_string().contains("refused the control token"), "{other}");
+}

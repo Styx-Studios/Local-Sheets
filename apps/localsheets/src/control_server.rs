@@ -495,6 +495,22 @@ mod tests {
         assert_eq!(serde_json::from_str::<Json>(&reply).unwrap()["ok"], json!(true), "a freed place was not reused: {reply}");
     }
 
+    /// A client that finds every waiting place taken is told the app is busy, not that its token
+    /// was refused: the server closes such a connection before reading anything.
+    #[test]
+    fn a_full_server_reads_as_busy_to_the_client() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let limits = AuthLimits { timeout: Duration::from_secs(20), max_pending: 1 };
+        let _rx = serve_listener_with(listener, TOKEN.into(), egui::Context::default(), limits).unwrap();
+        let _waiting = TcpStream::connect(addr).unwrap();
+        std::thread::sleep(Duration::from_millis(200));
+
+        let err = localsheets_mcp::Remote::connect_with_token(&addr.to_string(), TOKEN.into()).err().expect("no place");
+        assert_eq!(err.kind(), std::io::ErrorKind::ResourceBusy, "{err}");
+        assert!(!err.to_string().contains("refused the control token"), "{err}");
+    }
+
     #[test]
     fn a_chosen_token_must_be_long_enough() {
         assert!(make_token(1, Some("short".into())).is_err());
