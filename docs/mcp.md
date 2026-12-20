@@ -94,6 +94,7 @@ folder it owns.
 ## Embedding
 
 `localsheets-mcp` is a library: `Server::new(Box::new(Headless::new()))` or
-`Server::new(Box::new(Remote::connect(&control_addr("7979"))?))`, then `Server::serve(stdin, stdout)` or
+`Server::new(Box::new(Remote::connect(&control_addr("7979"))?))` (`Remote` refuses an address that
+doesn't resolve to loopback before connecting, since it sends the app's token), then `Server::serve(stdin, stdout)` or
 `Server::handle_line(line) -> Option<String>`. Implement the `Backend` trait (`call(method, params)`) to drive another
 host.

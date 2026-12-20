@@ -116,7 +116,8 @@ only to the provider you chose; a local server such as llama.cpp or Ollama works
 - AI does nothing until you add a provider and your own key (see [AI](#ai)); then the text you send
   goes to that provider and nowhere else.
 - The JSON control channel listens on localhost only, and only when you start the app with
-  `--control <port>`.
+  `--control <port>`. Every connection must present the app's token, and the CLI sends it only to
+  this machine.
 - No account, analytics or crash reporting.
 
 Security notes, all checkable in this repository:

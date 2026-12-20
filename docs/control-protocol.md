@@ -24,10 +24,14 @@ The control port is reachable by every program on the machine, and by a web page
   token, another method, text that isn't JSON such as an HTTP request, no line within 10 s, or
   one longer than 4 KiB) gets `{"ok":false,"error":"authentication required"}` and the
   connection is closed. At most 16 connections may be waiting to send their token at once; past that a new
-  connection is closed before anything is read. After that, a line that isn't JSON also closes the connection.
+  connection is closed before anything is read, so a client sees it closed before any answer to
+  its token: the app is busy, try again. After that, a line that isn't JSON also closes the connection.
 - `localsheets-cli send`/`mcp --connect` and `localsheets_mcp::Remote` do this themselves: they use
   `LOCALSHEETS_CONTROL_TOKEN` if set, else the token file of that port (so they work for the same
   user on the same machine without setup). Your own client reads the file or the variable.
+  They connect only to this machine (`127.0.0.1`, `localhost`, `::1`): another host is refused
+  before anything connects, and so is a name that resolves off the machine, so the token never
+  leaves it. They report a refused token, a busy app and no app on the port as three different errors.
 
 ## Requests
 
