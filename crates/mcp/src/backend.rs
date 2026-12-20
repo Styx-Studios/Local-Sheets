@@ -64,7 +64,7 @@ impl Remote {
         s.set_write_timeout(Some(IO_TIMEOUT)).ok();
         let read = s.try_clone()?;
         let mut conn = (BufReader::new(read), s);
-        Self::authenticate(&mut conn, &self.token)?;
+        Self::authenticate(&mut conn, &self.token, self.handshake_timeout)?;
         conn.1.set_read_timeout(Some(IO_TIMEOUT)).ok();
         self.conn = Some(conn);
         Ok(())
@@ -74,10 +74,11 @@ impl Remote {
     ///
     /// A wrong token is answered `authentication required`. An app with every waiting place
     /// taken closes the connection before reading anything, so a connection closed or reset
-    /// before any answer means the app is busy ([`std::io::ErrorKind::ResourceBusy`]), as does
-    /// an answer starting with `busy`.
-    fn authenticate(conn: &mut (BufReader<TcpStream>, TcpStream), token: &str) -> std::io::Result<()> {
-        use std::io::ErrorKind::{BrokenPipe, ConnectionAborted, ConnectionReset};
+    /// before any answer means the app is busy, or the port isn't the app's
+    /// ([`std::io::ErrorKind::ResourceBusy`]), as does an answer starting with `busy`. No answer
+    /// within `timeout` is its own error, so it doesn't read as nothing listening.
+    fn authenticate(conn: &mut (BufReader<TcpStream>, TcpStream), token: &str, timeout: Duration) -> std::io::Result<()> {
+        use std::io::ErrorKind::{BrokenPipe, ConnectionAborted, ConnectionReset, TimedOut, WouldBlock};
         let (reader, writer) = conn;
         let mut reply = String::new();
         let sent = writer
@@ -90,6 +91,11 @@ impl Remote {
             Ok(_) => {}
             Err(e) if matches!(e.kind(), ConnectionAborted | ConnectionReset | BrokenPipe) => {
                 return Err(busy(&format!("dropped the connection ({e})")));
+            }
+            Err(e) if matches!(e.kind(), TimedOut | WouldBlock) => {
+                return Err(std::io::Error::other(format!(
+                    "the port took the connection but did not answer the token within {timeout:?} (is it a Local Sheets control port?)"
+                )));
             }
             Err(e) => return Err(e),
         }
@@ -130,25 +136,36 @@ impl Remote {
 /// The first of `addrs` that `connect` reaches. The token is written to every connection, so it
 /// only goes to this machine: an address that isn't loopback is skipped without connecting
 /// (checked on the resolved address, which also catches a `localhost` that resolves elsewhere).
-pub(crate) fn connect_first<T>(label: &str, addrs: impl IntoIterator<Item = SocketAddr>, mut connect: impl FnMut(&SocketAddr) -> std::io::Result<T>) -> std::io::Result<T> {
-    let mut last = std::io::Error::new(std::io::ErrorKind::NotFound, format!("cannot resolve {label}"));
+pub(crate) fn connect_first<T>(
+    label: &str,
+    addrs: impl IntoIterator<Item = SocketAddr>,
+    mut connect: impl FnMut(&SocketAddr) -> std::io::Result<T>,
+) -> std::io::Result<T> {
+    // The error of a real attempt wins over that of an address skipped before or after it.
+    let mut tried = None;
+    let mut skipped = None;
     for sa in addrs {
         if !sa.ip().is_loopback() {
-            last = std::io::Error::new(std::io::ErrorKind::PermissionDenied, format!("{label}: the control channel is loopback only, not {}", sa.ip()));
+            skipped.get_or_insert_with(|| {
+                std::io::Error::new(std::io::ErrorKind::PermissionDenied, format!("{label}: the control channel is loopback only, not {}", sa.ip()))
+            });
             continue;
         }
         match connect(&sa) {
             Ok(s) => return Ok(s),
-            Err(e) => last = e,
+            Err(e) => tried = Some(e),
         }
     }
-    Err(last)
+    Err(tried.or(skipped).unwrap_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, format!("cannot resolve {label}"))))
 }
 
 /// The app took the connection but has no room for it now (every place for a connection waiting
 /// to authenticate is taken): try again.
 fn busy(what: &str) -> std::io::Error {
-    std::io::Error::new(std::io::ErrorKind::ResourceBusy, format!("the app {what} before answering the token: it is busy with other connections"))
+    std::io::Error::new(
+        std::io::ErrorKind::ResourceBusy,
+        format!("the port {what} before answering the token: the app is busy, or this is not a Local Sheets control port"),
+    )
 }
 
 impl Backend for Remote {

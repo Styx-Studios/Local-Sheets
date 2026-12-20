@@ -587,7 +587,8 @@ fn connect_app(addr: &str) -> Result<localsheets_mcp::Remote, String> {
             ConnectionRefused | TimedOut | NotFound | AddrNotAvailable | ConnectionReset => {
                 format!("no Local Sheets app at {addr} ({e}); start it with `localsheets --control {port}`")
             }
-            ResourceBusy => format!("the Local Sheets app at {addr}: {e}; try again"),
+            // The port took the connection and closed it, or the app said `busy`.
+            ResourceBusy => format!("{addr}: {e}; try again"),
             _ => format!("the Local Sheets app at {addr}: {e}"),
         }
     })

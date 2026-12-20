@@ -685,7 +685,8 @@ fn a_busy_or_other_answer_is_not_a_refused_token() {
 
     let closed = handshake_error(None);
     assert_eq!(closed.kind(), std::io::ErrorKind::ResourceBusy, "{closed}");
-    assert!(closed.to_string().contains("busy") && !closed.to_string().contains("refused the control token"), "{closed}");
+    assert!(closed.to_string().contains("busy, or this is not a Local Sheets control port"), "{closed}");
+    assert!(!closed.to_string().contains("refused the control token"), "{closed}");
 
     let busy = handshake_error(Some("{\"ok\":false,\"error\":\"busy: too many control connections\"}\n"));
     assert_eq!(busy.kind(), std::io::ErrorKind::ResourceBusy, "{busy}");
@@ -709,11 +710,16 @@ fn a_silent_app_is_not_reported_as_absent() {
         let _ = done_rx.recv_timeout(std::time::Duration::from_secs(20));
         drop(stream);
     });
-    let err = crate::Remote::connect_with_handshake_timeout(&addr, TEST_TOKEN.into(), std::time::Duration::from_millis(300)).err().expect("no answer");
+    let err =
+        crate::Remote::connect_with_handshake_timeout(&addr, TEST_TOKEN.into(), std::time::Duration::from_millis(300)).err().expect("no answer");
     done_tx.send(()).unwrap();
     peer.join().unwrap();
     use std::io::ErrorKind::{AddrNotAvailable, ConnectionRefused, ConnectionReset, NotFound, TimedOut, WouldBlock};
-    assert!(!matches!(err.kind(), ConnectionRefused | TimedOut | WouldBlock | NotFound | AddrNotAvailable | ConnectionReset), "{:?}: {err}", err.kind());
+    assert!(
+        !matches!(err.kind(), ConnectionRefused | TimedOut | WouldBlock | NotFound | AddrNotAvailable | ConnectionReset),
+        "{:?}: {err}",
+        err.kind()
+    );
     assert!(err.to_string().contains("did not answer the token within 300ms"), "{err}");
 }
 

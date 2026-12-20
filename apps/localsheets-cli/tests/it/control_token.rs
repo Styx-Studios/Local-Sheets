@@ -115,7 +115,7 @@ fn a_busy_app_is_not_reported_as_refusing_the_token_or_absent() {
         fake.join().unwrap();
         let err = stderr(&out);
         assert!(!out.status.success(), "{cmd}");
-        assert!(err.contains("busy"), "{cmd}: {err}");
+        assert!(err.contains("the app is busy, or this is not a Local Sheets control port"), "{cmd}: {err}");
         assert!(!err.contains("refused the control token") && !err.contains("start it with"), "{cmd}: {err}");
     }
     std::fs::remove_dir_all(&home).unwrap();
