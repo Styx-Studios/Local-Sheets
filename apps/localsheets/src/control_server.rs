@@ -504,9 +504,18 @@ mod tests {
         let limits = AuthLimits { timeout: Duration::from_secs(20), max_pending: 1 };
         let _rx = serve_listener_with(listener, TOKEN.into(), egui::Context::default(), limits).unwrap();
         let _waiting = TcpStream::connect(addr).unwrap();
-        std::thread::sleep(Duration::from_millis(200));
 
-        let err = localsheets_mcp::Remote::connect_with_token(&addr.to_string(), TOKEN.into()).err().expect("no place");
+        // Until the server has given the only place to `_waiting`, a client may still get it (and
+        // free it again by authenticating): try until one finds it taken, a bounded number of times.
+        let err = (0..200)
+            .find_map(|_| match localsheets_mcp::Remote::connect_with_token(&addr.to_string(), TOKEN.into()) {
+                Ok(_) => {
+                    std::thread::sleep(Duration::from_millis(10));
+                    None
+                }
+                Err(e) => Some(e),
+            })
+            .expect("the place was never taken");
         assert_eq!(err.kind(), std::io::ErrorKind::ResourceBusy, "{err}");
         assert!(!err.to_string().contains("refused the control token"), "{err}");
     }
