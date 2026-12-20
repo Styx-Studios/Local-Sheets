@@ -1,7 +1,7 @@
 //! Where MCP tool calls end up: a control-channel method call.
 
 use std::io::{BufRead, BufReader, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -26,6 +26,8 @@ const MAX_REPLY: u64 = 256 * 1024 * 1024;
 pub struct Remote {
     addr: String,
     token: String,
+    /// How long the app has to answer the token ([`IO_TIMEOUT`]; shorter in tests).
+    handshake_timeout: Duration,
     conn: Option<(BufReader<TcpStream>, TcpStream)>,
     next_id: u64,
 }
@@ -40,7 +42,12 @@ impl Remote {
 
     /// Like [`Remote::connect`] with a token the caller already has.
     pub fn connect_with_token(addr: &str, token: String) -> std::io::Result<Self> {
-        let mut r = Self { addr: addr.to_string(), token, conn: None, next_id: 1 };
+        Self::connect_with_handshake_timeout(addr, token, IO_TIMEOUT)
+    }
+
+    /// Like [`Remote::connect_with_token`], with the time the app has to answer the token.
+    pub(crate) fn connect_with_handshake_timeout(addr: &str, token: String, handshake_timeout: Duration) -> std::io::Result<Self> {
+        let mut r = Self { addr: addr.to_string(), token, handshake_timeout, conn: None, next_id: 1 };
         r.reconnect()?;
         Ok(r)
     }
@@ -51,32 +58,16 @@ impl Remote {
 
     fn reconnect(&mut self) -> std::io::Result<()> {
         self.conn = None;
-        let mut last = std::io::Error::new(std::io::ErrorKind::NotFound, format!("cannot resolve {}", self.addr));
-        for sa in self.addr.to_socket_addrs()? {
-            // The token is written to every connection, so it only goes to this machine: checked
-            // on the resolved address, which also catches a `localhost` that resolves elsewhere.
-            if !sa.ip().is_loopback() {
-                last = std::io::Error::new(
-                    std::io::ErrorKind::PermissionDenied,
-                    format!("{}: the control channel is loopback only, not {}", self.addr, sa.ip()),
-                );
-                continue;
-            }
-            match TcpStream::connect_timeout(&sa, Duration::from_secs(2)) {
-                Ok(s) => {
-                    s.set_nodelay(true).ok();
-                    s.set_read_timeout(Some(IO_TIMEOUT)).ok();
-                    s.set_write_timeout(Some(IO_TIMEOUT)).ok();
-                    let read = s.try_clone()?;
-                    let mut conn = (BufReader::new(read), s);
-                    Self::authenticate(&mut conn, &self.token)?;
-                    self.conn = Some(conn);
-                    return Ok(());
-                }
-                Err(e) => last = e,
-            }
-        }
-        Err(last)
+        let s = connect_first(&self.addr, self.addr.to_socket_addrs()?, |sa| TcpStream::connect_timeout(sa, Duration::from_secs(2)))?;
+        s.set_nodelay(true).ok();
+        s.set_read_timeout(Some(self.handshake_timeout)).ok();
+        s.set_write_timeout(Some(IO_TIMEOUT)).ok();
+        let read = s.try_clone()?;
+        let mut conn = (BufReader::new(read), s);
+        Self::authenticate(&mut conn, &self.token)?;
+        conn.1.set_read_timeout(Some(IO_TIMEOUT)).ok();
+        self.conn = Some(conn);
+        Ok(())
     }
 
     /// The handshake every connection starts with: the app closes one that doesn't send the token first.
@@ -134,6 +125,24 @@ impl Remote {
         }
         Ok(reply)
     }
+}
+
+/// The first of `addrs` that `connect` reaches. The token is written to every connection, so it
+/// only goes to this machine: an address that isn't loopback is skipped without connecting
+/// (checked on the resolved address, which also catches a `localhost` that resolves elsewhere).
+pub(crate) fn connect_first<T>(label: &str, addrs: impl IntoIterator<Item = SocketAddr>, mut connect: impl FnMut(&SocketAddr) -> std::io::Result<T>) -> std::io::Result<T> {
+    let mut last = std::io::Error::new(std::io::ErrorKind::NotFound, format!("cannot resolve {label}"));
+    for sa in addrs {
+        if !sa.ip().is_loopback() {
+            last = std::io::Error::new(std::io::ErrorKind::PermissionDenied, format!("{label}: the control channel is loopback only, not {}", sa.ip()));
+            continue;
+        }
+        match connect(&sa) {
+            Ok(s) => return Ok(s),
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
 }
 
 /// The app took the connection but has no room for it now (every place for a connection waiting

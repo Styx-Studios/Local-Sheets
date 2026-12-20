@@ -695,3 +695,46 @@ fn a_busy_or_other_answer_is_not_a_refused_token() {
     assert_ne!(other.kind(), std::io::ErrorKind::PermissionDenied, "{other}");
     assert!(other.to_string().contains("something else") && !other.to_string().contains("refused the control token"), "{other}");
 }
+
+/// An app that takes the connection and never answers the token is not reported as absent (the
+/// CLI reads `TimedOut` as nothing listening): it gets its own error, saying how long it waited.
+#[test]
+fn a_silent_app_is_not_reported_as_absent() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap().to_string();
+    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+    let peer = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        // Hold the connection, read nothing, answer nothing, until the client gave up.
+        let _ = done_rx.recv_timeout(std::time::Duration::from_secs(20));
+        drop(stream);
+    });
+    let err = crate::Remote::connect_with_handshake_timeout(&addr, TEST_TOKEN.into(), std::time::Duration::from_millis(300)).err().expect("no answer");
+    done_tx.send(()).unwrap();
+    peer.join().unwrap();
+    use std::io::ErrorKind::{AddrNotAvailable, ConnectionRefused, ConnectionReset, NotFound, TimedOut, WouldBlock};
+    assert!(!matches!(err.kind(), ConnectionRefused | TimedOut | WouldBlock | NotFound | AddrNotAvailable | ConnectionReset), "{:?}: {err}", err.kind());
+    assert!(err.to_string().contains("did not answer the token within 300ms"), "{err}");
+}
+
+/// In a resolved list that mixes this machine with another host, the error is the one from the
+/// loopback address that was tried, not "loopback only" for the one skipped after it; and the
+/// other host is never tried.
+#[test]
+fn a_skipped_address_does_not_hide_the_real_error() {
+    let refused = || std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "refused");
+    for addrs in [["127.0.0.1:7979", "192.0.2.5:7979"], ["192.0.2.5:7979", "127.0.0.1:7979"]] {
+        let addrs: Vec<std::net::SocketAddr> = addrs.iter().map(|a| a.parse().unwrap()).collect();
+        let mut tried = Vec::new();
+        let err = crate::backend::connect_first::<()>("localhost:7979", addrs.clone(), |sa| {
+            tried.push(*sa);
+            Err(refused())
+        })
+        .unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::ConnectionRefused, "{addrs:?}: {err}");
+        assert_eq!(tried, vec!["127.0.0.1:7979".parse::<std::net::SocketAddr>().unwrap()], "{addrs:?}");
+    }
+    // Only hosts off the machine: the refusal says why.
+    let err = crate::backend::connect_first::<()>("x:7979", ["192.0.2.5:7979".parse().unwrap()], |_| Err(refused())).unwrap_err();
+    assert!(err.to_string().contains("loopback only"), "{err}");
+}
