@@ -86,6 +86,7 @@ impl Remote {
     /// before any answer means the app is busy ([`std::io::ErrorKind::ResourceBusy`]), as does
     /// an answer starting with `busy`.
     fn authenticate(conn: &mut (BufReader<TcpStream>, TcpStream), token: &str) -> std::io::Result<()> {
+        use std::io::ErrorKind::{BrokenPipe, ConnectionAborted, ConnectionReset};
         let (reader, writer) = conn;
         let mut reply = String::new();
         let sent = writer
@@ -96,7 +97,7 @@ impl Remote {
         match sent {
             Ok(0) => return Err(busy("closed the connection")),
             Ok(_) => {}
-            Err(e) if matches!(e.kind(), std::io::ErrorKind::ConnectionAborted | std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::BrokenPipe) => {
+            Err(e) if matches!(e.kind(), ConnectionAborted | ConnectionReset | BrokenPipe) => {
                 return Err(busy(&format!("dropped the connection ({e})")));
             }
             Err(e) => return Err(e),
