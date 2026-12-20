@@ -31,7 +31,7 @@ cargo install --path apps/localsheets-cli     # or: cargo run -p localsheets-cli
 | `commands [--json] [--search X]` | `localsheets-cli commands --search border` — every command with its parameter docs. |
 | `functions [--json] [--search X] [--category C]` | `localsheets-cli functions --search lookup` |
 | `mcp [--connect PORT\|HOST:PORT] [--in FILE \| --sample NAME]` | MCP server on stdio ([mcp.md](mcp.md)). |
-| `send <port\|HOST:PORT> <method> [json]` | `localsheets-cli send 7979 engine.execute '{"command":"home.bold","params":{"range":"A1:C1"}}'` — one control-channel request to a running app (`localsheets --control 7979`). The port may be `HOST:PORT` on this machine only (`127.0.0.1`, `localhost`, `::1`); any other host is refused before anything connects, so the app's token never leaves the machine. |
+| `send <port\|HOST:PORT> <method> [json]` | `localsheets-cli send 7979 engine.execute '{"command":"home.bold","params":{"range":"A1:C1"}}'` — one control-channel request to a running app (`localsheets --control 7979`). The port may be `HOST:PORT` on this machine only: `127.0.0.1` or `localhost` (the app listens on `127.0.0.1` only, so `[::1]:PORT` is accepted but finds no app); any other host is refused before anything connects, so the app's token never leaves the machine. |
 | `version` | Prints `localsheets-cli <version>`. |
 
 ## `run`

@@ -29,9 +29,12 @@ The control port is reachable by every program on the machine, and by a web page
 - `localsheets-cli send`/`mcp --connect` and `localsheets_mcp::Remote` do this themselves: they use
   `LOCALSHEETS_CONTROL_TOKEN` if set, else the token file of that port (so they work for the same
   user on the same machine without setup). Your own client reads the file or the variable.
-  They connect only to this machine (`127.0.0.1`, `localhost`, `::1`): another host is refused
+  They connect only to this machine, `127.0.0.1` or `localhost` (`[::1]` is accepted too, but the
+  app listens on IPv4 `127.0.0.1` only, so nothing answers there): another host is refused
   before anything connects, and so is a name that resolves off the machine, so the token never
-  leaves it. They report a refused token, a busy app and no app on the port as three different errors.
+  leaves it. They report each case with its own error: a refused token; a busy app (or a port
+  that closes the connection without answering, which may not be the app's); a port that takes
+  the connection but doesn't answer the token within 30 s; and no app on the port.
 
 ## Requests
 
