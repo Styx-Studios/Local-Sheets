@@ -465,6 +465,141 @@ fn the_grid_takes_no_key_under_the_update_card() {
     assert!(app.editor.is_none() && !app.session.active().unwrap().is_dirty() && app.updates_rt.updater.prompt_open());
 }
 
+fn key(key: egui::Key) -> egui::Event {
+    egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE }
+}
+
+/// Everything being typed waits behind the card as it was, and goes on where it was when the card
+/// leaves: a cell, the formula bar, code, a text box, the name of a sheet, a header.
+#[test]
+fn what_is_being_typed_waits_behind_the_update_card() {
+    type Case = (&'static str, fn(&mut SheetApp), fn(&SheetApp) -> Option<&str>);
+    fn cell(app: &SheetApp) -> Option<&str> {
+        app.editor.as_ref().map(|ed| ed.text.as_str())
+    }
+    let cases: [Case; 6] = [
+        ("a cell", |app| app.begin_edit(Some("One".into()), false), cell),
+        ("the formula bar", |app| app.begin_edit(Some("One".into()), true), cell),
+        (
+            "code",
+            |app| {
+                app.begin_edit(Some("One".into()), true);
+                app.toggle_python_mode();
+            },
+            cell,
+        ),
+        (
+            "a text box",
+            |app| {
+                let id = run(app, "insert.textBox", json!({"at": "B2", "text": "One"}))["shape"].as_u64().unwrap();
+                saved(app);
+                assert!(app.begin_text_box_edit(u32::try_from(id).unwrap()));
+            },
+            |app| app.text_box_editor.as_ref().map(|ed| ed.text.as_str()),
+        ),
+        (
+            "the name of a sheet",
+            |app| {
+                app.grid.renaming_tab = Some(0);
+                app.grid.rename_text = "One".into();
+            },
+            |app| app.grid.renaming_tab.map(|_| app.grid.rename_text.as_str()),
+        ),
+        (
+            "a header",
+            |app| {
+                crate::paper_view::start_editing(app);
+                saved(app);
+            },
+            |app| app.grid.hf_edit.as_ref().map(|e| e.texts[1].as_str()),
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (what, open, text) in cases {
+        let mut h = harness(app());
+        open(h.state_mut());
+        h.run_steps(4);
+        h.input_mut().events.push(egui::Event::Text("a".into()));
+        h.run_steps(2);
+        let before = text(h.state()).unwrap_or_else(|| panic!("{what}: nothing is open")).to_owned();
+        assert!(before.contains('a'), "{what}: {before}");
+        h.state_mut().updates_rt.updater.offer(a_release());
+        h.run_steps(3);
+        // Tab last: it walks the card, whose buttons Enter would press.
+        for event in [egui::Event::Text("b".into()), key(egui::Key::Enter), key(egui::Key::Tab)] {
+            h.input_mut().events.push(event);
+            h.run_steps(2);
+        }
+        assert!(h.state().updates_rt.updater.prompt_open(), "{what}: the card is gone");
+        let behind = text(h.state()).map(str::to_owned);
+        h.input_mut().events.push(key(egui::Key::Escape));
+        h.run_steps(4);
+        let left = !h.state().updates_rt.updater.prompt_open();
+        h.input_mut().events.push(egui::Event::Text("c".into()));
+        h.run_steps(2);
+        let after = text(h.state()).map(str::to_owned);
+        let goes_on = after.as_ref().is_some_and(|after| after.contains('c') && after.replacen('c', "", 1) == before);
+        if !left || behind.as_ref() != Some(&before) || !goes_on || h.state().session.active().unwrap().is_dirty() {
+            wrong.push(format!("{what}: {before:?}, {behind:?} behind the card, {after:?} after it (gone: {left})"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Enter on the card is the card's: the dialog behind is not confirmed with it.
+#[test]
+fn a_dialog_is_not_confirmed_by_enter_on_the_update_card() {
+    let mut wrong = Vec::new();
+    for name in ["rowHeight", "find", "pasteSpecial", "commandSearch"] {
+        for card in [false, true] {
+            let mut h = harness(app());
+            run(h.state_mut(), "cell.set", json!({"cell": "C3", "input": "12"}));
+            run(h.state_mut(), "edit.copy", json!({}));
+            saved(h.state_mut());
+            h.state_mut().open_dialog(name, json!({}));
+            h.run_steps(3);
+            if name == "find" {
+                h.state_mut().dialog.as_mut().unwrap().values.insert("what".into(), json!("12"));
+            }
+            if card {
+                h.state_mut().updates_rt.updater.offer(a_release());
+                h.run_steps(3);
+            }
+            let state = |app: &SheetApp| {
+                let doc = app.session.active().unwrap();
+                (app.dialog.as_ref().map(|d| d.name.clone()), doc.selection.active, doc.is_dirty(), app.message.is_some())
+            };
+            let before = state(h.state());
+            assert_eq!(before.0.as_deref(), Some(name));
+            h.input_mut().events.push(key(egui::Key::Enter));
+            h.run_steps(2);
+            // Without the card Enter does something, or this shows nothing.
+            if (state(h.state()) == before) != card {
+                wrong.push(format!("{name}, card {card}: {:?}", state(h.state())));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn alt_shows_no_key_tips_behind_the_update_card() {
+    for card in [false, true] {
+        let mut h = harness(app());
+        if card {
+            h.state_mut().updates_rt.updater.offer(a_release());
+            h.run_steps(3);
+        }
+        for pressed in [true, false] {
+            let alt = egui::Event::Key { key: egui::Key::AltLeft, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+            h.input_mut().events.push(alt);
+            h.run_steps(1);
+        }
+        h.run_steps(1);
+        assert_eq!(h.state().keytips.prefix().is_none(), card, "card {card}");
+    }
+}
+
 /// A field with the keyboard and nothing typed in it holds nothing once the card is there: the person
 /// would click the card's button again and again, with nothing to close.
 #[test]

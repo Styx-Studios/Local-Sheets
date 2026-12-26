@@ -4,6 +4,7 @@ use egui::{Color32, FontId, Key, Modifiers, Rect, TextEdit};
 use localsheets_engine::{Mode, model::ShapeKind};
 use serde_json::json;
 
+use crate::widgets::modal_open;
 use crate::{SheetApp, grid::Geo, theme};
 
 #[derive(Clone, Debug)]
@@ -14,6 +15,8 @@ pub struct EditState {
     sheet: usize,
     original: String,
     request_focus: bool,
+    /// A modal took the keyboard: the editor takes it back, with its caret, when that closes.
+    refocus: bool,
     rect: Option<Rect>,
 }
 
@@ -55,6 +58,7 @@ impl SheetApp {
             sheet: d.wb.active_sheet(),
             original: shape.text.clone(),
             request_focus: true,
+            refocus: false,
             rect: None,
         });
         self.selected_object = Some(localsheets_engine::model::ObjRef::new(localsheets_engine::model::ObjKind::Shape, id));
@@ -100,6 +104,10 @@ impl SheetApp {
 /// Resolve outside clicks before the ribbon/tabs can save or switch the workbook.
 pub(crate) fn before_ui(app: &mut SheetApp, ctx: &egui::Context) {
     let Some(ed) = &app.text_box_editor else { return };
+    // Neither Escape nor a press on a modal is about the text behind it.
+    if modal_open(ctx) {
+        return;
+    }
     if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
         app.cancel_text_box_edit();
         ctx.memory_mut(|m| m.surrender_focus(editor_id()));
@@ -129,8 +137,11 @@ pub(crate) fn show(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, sh: &locals
         app.session.mode = Mode::Ready;
         return;
     };
+    let under_a_modal = modal_open(ui.ctx());
     let save = ui.input_mut(|i| {
-        if i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::S) {
+        if under_a_modal {
+            None
+        } else if i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::S) {
             Some("file.saveAs")
         } else if i.consume_key(Modifiers::COMMAND, Key::S) {
             Some("file.save")
@@ -175,6 +186,11 @@ pub(crate) fn show(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, sh: &locals
         if ed.request_focus {
             response.request_focus();
             ed.request_focus = false;
+        }
+        if under_a_modal {
+            ed.refocus = true;
+        } else if std::mem::take(&mut ed.refocus) {
+            response.request_focus();
         }
     });
     app.text_box_editor = Some(ed);

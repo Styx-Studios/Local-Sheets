@@ -7,6 +7,7 @@ impl SheetApp {
             && self.dialog.is_none()
             && self.message.is_none()
             && self.name_box.is_none()
+            && !crate::widgets::modal_open(ctx)
             && !ctx.text_edit_focused()
             && self.grid.context_menu.is_none()
             && self.grid.object_menu.is_none()

@@ -578,6 +578,18 @@ fn palette(ui: &mut Ui, theme_colors: &[u32; 12], none_label: &str, more_colors:
     picked
 }
 
+/// Whether a modal (the offer of an update, a message, a question of a macro) covers the app. The
+/// keyboard is the modal's: egui takes it from the field that had it, and what is being typed behind
+/// must neither read the keys itself nor take that for the end of the typing.
+pub(crate) fn modal_open(ctx: &egui::Context) -> bool {
+    ctx.memory(|m| m.top_modal_layer()).is_some()
+}
+
+/// Enter, for a dialog that it confirms: not under a modal, whose own button it presses.
+pub(crate) fn enter_pressed(ui: &Ui) -> bool {
+    ui.memory(|m| m.is_above_modal_layer(ui.layer_id())) && ui.input(|i| i.key_pressed(egui::Key::Enter))
+}
+
 /// Draws the modal warning/error message; OK, Enter or Esc clears it and restores editor focus when an edit exists.
 pub fn message_box(app: &mut SheetApp, ctx: &egui::Context) {
     let Some((title, msg)) = app.message.clone() else { return };

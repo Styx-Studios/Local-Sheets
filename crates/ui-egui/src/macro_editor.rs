@@ -1611,7 +1611,7 @@ fn picker(ui: &mut Ui, ed: &mut Editor) {
     if ui.input(|i| i.key_pressed(egui::Key::ArrowUp)) {
         pk.index = pk.index.saturating_sub(1);
     }
-    let mut chosen = ui.input(|i| i.key_pressed(egui::Key::Enter)).then_some(pk.index);
+    let mut chosen = crate::widgets::enter_pressed(ui).then_some(pk.index);
     egui::ScrollArea::vertical().id_salt("me_pick_list").auto_shrink([false, false]).show(ui, |ui| {
         for (i, (id, label, menu)) in items.iter().enumerate() {
             let r = ui.add(egui::Button::selectable(i == pk.index, label.as_str()).min_size(vec2(ui.available_width(), 20.0)));

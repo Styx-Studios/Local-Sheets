@@ -5,7 +5,7 @@ use super::{CellRef, Drag, Sheet, SheetApp, json};
 /// Under a modal of the shared libraries (the offer of an update) no key is the grid's: Tab walks the
 /// card, and typing must not change a cell nobody sees.
 fn under_a_modal(ctx: &egui::Context, resp: &egui::Response) -> bool {
-    let modal = ctx.memory(|m| m.top_modal_layer()).is_some();
+    let modal = crate::widgets::modal_open(ctx);
     if modal {
         resp.surrender_focus();
     }
