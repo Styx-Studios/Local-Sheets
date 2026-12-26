@@ -1217,6 +1217,37 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
     ),
     ("The provider answered with an error.", "プロバイダーがエラーを返しました。"),
     ("Details", "詳細"),
+    ("{app} could not start", "{app} を起動できませんでした"),
+    (
+        "{app} did not open: none of the graphics drivers of this computer could draw its window.",
+        "{app} を開けませんでした。このコンピューターのグラフィックスドライバーでは、ウィンドウを描画できませんでした。",
+    ),
+    (
+        "{app} did not open: the chosen graphics could not draw its window.",
+        "{app} を開けませんでした。指定されたグラフィックスでは、ウィンドウを描画できませんでした。",
+    ),
+    ("What was tried:", "試した内容:"),
+    (
+        "Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this.",
+        "グラフィックスカードのメーカーまたは Windows Update からビデオドライバーを更新すると、多くの場合は解決します。",
+    ),
+    (
+        "Updating the system usually solves this: the video driver comes with it.",
+        "システムを更新すると、多くの場合は解決します。ビデオドライバーも一緒に更新されます。",
+    ),
+    (
+        "To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again.",
+        "グラフィックスを手動で選ぶには、環境変数 WGPU_BACKEND に {backends} のいずれかを設定して、{app} をもう一度開いてください。",
+    ),
+    (
+        "The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again.",
+        "環境変数 WGPU_BACKEND がこのグラフィックスを指定しているため、ほかの方法は試していません。変数を削除して、{app} をもう一度開いてください。",
+    ),
+    ("The details are in this file:", "詳細は次のファイルにあります:"),
+    (
+        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them.",
+        "復元されました: このブックには、コンピューターの終了時に保存されていない変更がありました。保持するには保存してください。",
+    ),
 ];
 
 /// Translates an interface label; `None` for a label the catalog does not know, so `i18n.rs` can

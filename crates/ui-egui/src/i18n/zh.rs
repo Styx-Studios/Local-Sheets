@@ -485,6 +485,26 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Could not reach the provider. Check the address and the network." => "无法连接到提供商。请检查地址和网络。",
         "The provider answered with an error." => "提供商返回了错误。",
         "Details" => "详细信息",
+        "{app} could not start" => "{app} 无法启动",
+        "{app} did not open: none of the graphics drivers of this computer could draw its window." => {
+            "{app} 没有打开：此计算机的图形驱动程序都无法绘制它的窗口。"
+        }
+        "{app} did not open: the chosen graphics could not draw its window." => "{app} 没有打开：所选的图形方式无法绘制它的窗口。",
+        "What was tried:" => "已尝试：",
+        "Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this." => {
+            "从显卡制造商处或通过 Windows 更新来更新显卡驱动程序，通常可以解决此问题。"
+        }
+        "Updating the system usually solves this: the video driver comes with it." => "更新系统通常可以解决此问题：显卡驱动程序随系统提供。",
+        "To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again." => {
+            "若要手动选择图形方式，请将环境变量 WGPU_BACKEND 设为 {backends} 之一，然后重新打开 {app}。"
+        }
+        "The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again." => {
+            "这种图形方式由环境变量 WGPU_BACKEND 选定，因此没有尝试其他方式。请删除该变量，然后重新打开 {app}。"
+        }
+        "The details are in this file:" => "详细信息在此文件中：",
+        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
+            "已恢复：计算机关机时，此工作簿有未保存的更改。请保存以保留这些更改。"
+        }
         _ => return None,
     })
 }

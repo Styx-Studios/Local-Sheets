@@ -6,7 +6,7 @@ use super::state::{NoticeKind, OpenWindow, SaveAnswer, SheetView};
 use super::updates_ui;
 use super::{
     CellRef, HashMap, INTERFACE_SCALE_MAX, INTERFACE_SCALE_MIN, Json, Notice, Perf, RangeRef, Session, SheetApp, UiRequest, UiState, backstage,
-    clamp_interface_scale, clean_error, control, dialogs, editor, floating_pictures, formula_bar, formula_locale, grid, i18n, json, keytips,
+    clamp_interface_scale, clean_error, closing, control, dialogs, editor, floating_pictures, formula_bar, formula_locale, grid, i18n, json, keytips,
     macro_ui, panes, pivot_pane, printing, ribbon, tabs, text_box, theme, widgets,
 };
 
@@ -72,6 +72,8 @@ impl SheetApp {
             cut_text: None,
             tab_run: None,
             macros: macro_ui::MacroUi::default(),
+            replies: std::collections::BTreeMap::new(),
+            closing_progress: closing::Progress::default(),
             ai: crate::ai::Ai::default(),
             started: now_ms(),
             allow_close: false,

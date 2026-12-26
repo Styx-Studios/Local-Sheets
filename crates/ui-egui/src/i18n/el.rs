@@ -1015,6 +1015,30 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         }
         "The provider answered with an error." => "Ο πάροχος απάντησε με σφάλμα.",
         "Details" => "Λεπτομέρειες",
+        "{app} could not start" => "Δεν ήταν δυνατή η εκκίνηση του {app}",
+        "{app} did not open: none of the graphics drivers of this computer could draw its window." => {
+            "Το {app} δεν άνοιξε: κανένα από τα προγράμματα οδήγησης γραφικών αυτού του υπολογιστή δεν μπόρεσε να σχεδιάσει το παράθυρό του."
+        }
+        "{app} did not open: the chosen graphics could not draw its window." => {
+            "Το {app} δεν άνοιξε: τα επιλεγμένα γραφικά δεν μπόρεσαν να σχεδιάσουν το παράθυρό του."
+        }
+        "What was tried:" => "Δοκιμάστηκαν:",
+        "Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this." => {
+            "Συνήθως αρκεί η ενημέρωση του προγράμματος οδήγησης γραφικών, από τον κατασκευαστή της κάρτας γραφικών ή μέσω του Windows Update."
+        }
+        "Updating the system usually solves this: the video driver comes with it." => {
+            "Συνήθως αρκεί η ενημέρωση του συστήματος: περιλαμβάνει και το πρόγραμμα οδήγησης γραφικών."
+        }
+        "To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again." => {
+            "Για να επιλέξετε τα γραφικά με το χέρι, ορίστε τη μεταβλητή περιβάλλοντος WGPU_BACKEND σε μία από τις τιμές {backends} και ανοίξτε ξανά το {app}."
+        }
+        "The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again." => {
+            "Η μεταβλητή περιβάλλοντος WGPU_BACKEND επέλεξε αυτά τα γραφικά, οπότε δεν δοκιμάστηκε τίποτε άλλο. Καταργήστε την και ανοίξτε ξανά το {app}."
+        }
+        "The details are in this file:" => "Οι λεπτομέρειες βρίσκονται σε αυτό το αρχείο:",
+        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
+            "Ανακτήθηκε: αυτό το βιβλίο εργασίας είχε μη αποθηκευμένες αλλαγές όταν έκλεισε ο υπολογιστής. Αποθηκεύστε το για να τις διατηρήσετε."
+        }
         _ => return None,
     })
 }

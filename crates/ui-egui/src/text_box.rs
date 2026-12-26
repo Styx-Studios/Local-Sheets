@@ -22,6 +22,13 @@ pub(crate) fn editor_id() -> egui::Id {
     egui::Id::unique("localsheets.text_box_editor")
 }
 
+impl EditState {
+    /// The workbook, the sheet and what `shape.setText` takes to enter the text, when it changed.
+    pub(crate) fn unsaved(&self) -> Option<(u64, usize, serde_json::Value)> {
+        (self.text != self.original).then(|| (self.uid, self.sheet, json!({"id": self.id, "text": self.text})))
+    }
+}
+
 impl SheetApp {
     pub fn begin_text_box_edit(&mut self, id: u32) -> bool {
         if !self.commit_edit(0, 0, false, false) {

@@ -8,7 +8,7 @@
 
 use localsheets_engine::core::CellRef;
 
-use crate::{Notice, SheetApp, backstage, dialogs, editor, grid, keytips, text_box};
+use crate::{Notice, SheetApp, backstage, closing, dialogs, editor, grid, keytips, text_box};
 
 /// One window's parked interface state (see the module docs).
 #[derive(Default)]
@@ -173,6 +173,12 @@ impl SheetApp {
             .filter(|(id, w)| w.dialog.as_ref().is_some_and(|d| d.name == name) && self.session.window(**id).is_some())
             .map(|(id, _)| *id)
             .min()
+    }
+
+    /// The dialog, cell draft, text-box draft and grid gestures of every open window but the current one.
+    pub(crate) fn parked_windows(&self) -> impl Iterator<Item = closing::Open<'_>> {
+        let open = self.parked.iter().filter(|(id, _)| self.session.window(**id).is_some());
+        open.map(|(_, w)| closing::Open { dialog: w.dialog.as_ref(), editor: w.editor.as_ref(), text_box: w.text_box_editor.as_ref(), grid: &w.grid })
     }
 
     /// Whether a window other than the current one has a cell or text-box draft open.

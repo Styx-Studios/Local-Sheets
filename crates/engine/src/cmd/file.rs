@@ -90,6 +90,7 @@ fn open(s: &mut Session, p: &Json) -> Result<Json> {
     }
     // Someone else may have made the file: its active content asks before it runs.
     let mut doc = DocState::new(wb, path, title, crate::Trust::FromFile);
+    doc.encrypted = encrypted;
     if crate::io::FileKind::from_path(&name).is_none() && localsheets_xlsx::sniff(&bytes) == localsheets_xlsx::Format::Xlsx {
         doc.content_kind = Some(crate::io::FileKind::Xlsx);
     }
@@ -144,6 +145,7 @@ fn save(s: &mut Session, p: &Json) -> Result<Json> {
         }
         d.saved = d.wb.clone();
         d.path = Some(path.clone());
+        d.encrypted = false;
     }
     Ok(json!({"path": path, "bytes": bytes.len()}))
 }

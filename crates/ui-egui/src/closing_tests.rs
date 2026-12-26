@@ -1,0 +1,508 @@
+//! Closing the app with something open in it: by an update, and by the question about saving.
+
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use egui_kittest::kittest::Queryable as _;
+use localsheets_engine::Session;
+use serde_json::{Value as Json, json};
+
+use super::*;
+use crate::{Services, updates_ui};
+
+/// A folder of one test, gone with it.
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let name = format!("localsheets-closing-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
+        let folder = std::env::temp_dir().join(name);
+        std::fs::create_dir(&folder).unwrap();
+        Self(folder)
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        if let Err(why) = std::fs::remove_dir_all(&self.0) {
+            eprintln!("left behind: {} ({why})", self.0.display());
+        }
+    }
+}
+
+/// An app with a workbook open, and nothing changed in it.
+fn app() -> SheetApp {
+    let mut session = Session::new();
+    session.new_workbook();
+    let mut app = SheetApp::new(session, Services::default());
+    app.ui.language = crate::i18n::Language::En;
+    app.follow_active_window();
+    app
+}
+
+fn run(app: &mut SheetApp, command: &str, params: Json) -> Json {
+    app.run(command, params).unwrap()
+}
+
+fn change(app: &mut SheetApp) {
+    run(app, "cell.set", json!({"cell": "A1", "input": "12"}));
+}
+
+/// The workbook drawn, as it would be after a save.
+fn saved(app: &mut SheetApp) {
+    let doc = app.session.active_mut().unwrap();
+    doc.saved = doc.wb.clone();
+}
+
+/// Another workbook in a window of its own, which is the one drawn from here on.
+fn another_window(app: &mut SheetApp) {
+    let before = app.ui_window();
+    run(app, "file.new", json!({}));
+    app.follow_active_window();
+    assert!(before.is_some() && app.ui_window() != before);
+}
+
+/// One turn of the update card, with `answer` in the place of the real card's. Returns what the card was
+/// told about closing the app, and what the windows were asked.
+fn update_step(app: &mut SheetApp, input: egui::RawInput, answer: Action) -> (bool, Vec<egui::ViewportCommand>) {
+    let ctx = egui::Context::default();
+    let mut answer = Some(answer);
+    let mut told = None;
+    let mut output = ctx.run_ui(input, |ui| {
+        if let Some(answer) = answer.take() {
+            app.update_step(ui.ctx(), |_, _, can_start| {
+                told = Some(can_start);
+                answer
+            });
+        }
+    });
+    // Nothing paints here.
+    output.textures_delta.clear();
+    // egui itself tells the window its theme in the first frame.
+    let theirs = |command: &egui::ViewportCommand| matches!(command, egui::ViewportCommand::SetTheme(_));
+    (told.unwrap(), output.viewport_output.into_values().flat_map(|view| view.commands).filter(|c| !theirs(c)).collect())
+}
+
+fn can_close(app: &mut SheetApp) -> bool {
+    update_step(app, egui::RawInput::default(), Action::None).0
+}
+
+fn formula_request() -> localsheets_ai::Request {
+    localsheets_ai::Request::Formula { question: "Sum".into(), cell: "A1".into(), context: String::new() }
+}
+
+// ── What an update waits for ────────────────────────────────────────────────────────────────────────────
+
+/// Each kind of thing left open, one at a time in an app that could close.
+#[test]
+fn an_update_waits_for_what_a_close_would_lose() {
+    type Open = fn(&mut SheetApp);
+    fn typing(app: &mut SheetApp) {
+        app.begin_edit(Some("12".into()), false);
+        assert!(app.editor.is_some());
+    }
+    fn dialog(app: &mut SheetApp) {
+        app.open_dialog("rowHeight", json!({}));
+        assert!(app.dialog.is_some());
+    }
+    fn text_box(app: &mut SheetApp) {
+        let id = run(app, "insert.textBox", json!({"at": "B2", "text": "One"}))["shape"].as_u64().unwrap();
+        saved(app);
+        assert!(app.begin_text_box_edit(u32::try_from(id).unwrap()));
+    }
+    fn reply(app: &mut SheetApp) {
+        run(app, "review.newComment", json!({"cell": "A1", "text": "First"}));
+        saved(app);
+        app.grid.pane = Some("comments".into());
+        let doc = app.session.active().unwrap();
+        let key = (doc.uid, doc.wb.active().unwrap().uid.get(), "A1".to_string());
+        app.replies.insert(key, "Typed".into());
+    }
+    let cases: [(&str, Open); 19] = [
+        ("an unsaved workbook", change),
+        ("a workbook in another window", |app| {
+            change(app);
+            another_window(app);
+        }),
+        ("a cell being typed", typing),
+        ("a formula in the formula bar", |app| app.begin_edit(Some("=1+".into()), true)),
+        ("a cell typed in another window", |app| {
+            typing(app);
+            // `file.new` would enter the cell first.
+            app.session.new_workbook();
+            app.follow_active_window();
+            assert!(app.editor.is_none());
+        }),
+        ("a text box", text_box),
+        ("a reply to a comment", reply),
+        ("a dialog", dialog),
+        ("a dialog in another window", |app| {
+            dialog(app);
+            another_window(app);
+            assert!(app.dialog.is_none());
+        }),
+        ("an equation", |app| {
+            app.open_dialog("equation", json!({}));
+            assert!(app.dialog.is_some());
+        }),
+        ("a sheet being renamed", |app| app.grid.renaming_tab = Some(0)),
+        ("steps of a macro", |app| {
+            app.open_dialog("macroEditor", json!({"new": "Fresh"}));
+            assert!(can_close(app), "an empty one that nobody touched");
+            app.macros.editor.as_mut().unwrap().draft.description = "Typed".into();
+        }),
+        ("a macro being recorded", |app| {
+            run(app, "macro.record", json!({"name": "Steps"}));
+            assert!(can_close(app), "nothing recorded yet");
+            change(app);
+            saved(app);
+        }),
+        ("a question of a macro", |app| {
+            let question = crate::macro_ui::Question {
+                doc: 0,
+                title: String::new(),
+                text: String::new(),
+                command: String::new(),
+                params: Json::Null,
+                choices: vec![],
+            };
+            app.macros.question = Some(question);
+        }),
+        ("the connections of the assistant", |app| app.ai.settings_open = true),
+        ("what the assistant should write", |app| {
+            app.ai.dialog =
+                Some(crate::ai::Dialog::Generate { topic: "Costs".into(), rows: 3, preset: localsheets_ai::Preset::default(), error: None });
+        }),
+        ("an answer of the assistant", |app| std::mem::forget(app.ai.chat_by_hand())),
+        ("a formula of the assistant", |app| std::mem::forget(app.ai.action_by_hand(formula_request()))),
+        ("a print job", |app| {
+            app.printing.printers = vec![crate::printing::Printer { name: "Test".into(), label: String::new(), default: true }];
+            app.services.print_native = Some(Box::new(|_, _| {
+                let (answer, rx) = std::sync::mpsc::channel();
+                std::mem::forget(answer);
+                rx
+            }));
+            change(app);
+            saved(app);
+            run(app, "ui.printSettings", json!({"printer": "Test"}));
+            run(app, "ui.printSubmit", json!({"sheets": "active"}));
+            assert!(app.printing.busy());
+        }),
+    ];
+    let missed: Vec<_> = cases
+        .iter()
+        .filter(|(what, open)| {
+            let mut app = app();
+            assert!(can_close(&mut app), "{what}: before");
+            open(&mut app);
+            can_close(&mut app)
+        })
+        .map(|(what, _)| what)
+        .collect();
+    assert!(missed.is_empty(), "closes over {missed:?}");
+}
+
+/// The dialogs that hold an update. A new one goes here or into `ONLY_SHOW`.
+const ASK: [&str; 61] = [
+    "advancedFilter",
+    "allowEditRanges",
+    "analysisToolPak",
+    "arrangeAll",
+    "cfQuick",
+    "chartTitle",
+    "columnWidth",
+    "comment",
+    "dataValidation",
+    "defaultWidth",
+    "defineName",
+    "deleteCells",
+    "equation",
+    "find",
+    "forecastSheet",
+    "formatCells",
+    "goTo",
+    "goToSpecial",
+    "goalSeek",
+    "headerFooter",
+    "insertCells",
+    "insertFunction",
+    "insertLink",
+    "insertPaste",
+    "insertPicture",
+    "macroEditor",
+    "manageRules",
+    "moveSheet",
+    "nameManager",
+    "openLink",
+    "openPassword",
+    "outlineSettings",
+    "pageSetup",
+    "pasteName",
+    "pasteSpecial",
+    "pickList",
+    "pivotCalculatedField",
+    "protectSheet",
+    "protectWorkbook",
+    "recommendedCharts",
+    "recordMacro",
+    "removeDuplicates",
+    "renameSheet",
+    "rowHeight",
+    "saveChanges",
+    "saveCopy",
+    "selectData",
+    "series",
+    "solver",
+    "solverResults",
+    "sort",
+    "sparkline",
+    "spelling",
+    "subtotal",
+    "tableResize",
+    "textToColumns",
+    "unhideSheet",
+    "unprotectSheet",
+    "unprotectWorkbook",
+    // By a name that says nothing: it holds.
+    "",
+    "not known yet",
+];
+
+/// Every dialog the app can open is on one side or the other.
+#[test]
+fn every_dialog_is_one_that_shows_or_one_that_holds() {
+    let text = crate::system_tests::source("crates/ui-egui/src/dialogs.rs");
+    let from = text.find("let d = match name {").unwrap();
+    let body = &text[from..];
+    let body = &body[..body.find("\n        };").unwrap()];
+    let mut opened = BTreeSet::new();
+    for line in body.lines().filter(|line| line.starts_with("            \"")) {
+        let Some((names, _)) = line.split_once(" =>") else { continue };
+        opened.extend(names.split('|').map(|name| name.trim().trim_matches('"').to_string()));
+    }
+    assert!(opened.len() > 60, "{opened:?}");
+    let known: BTreeSet<_> = ASK.iter().chain(&ONLY_SHOW).map(|name| (*name).to_string()).collect();
+    // The task panes, which open by the same way and are no dialogs.
+    let panes = ["comments", "formatChart", "selectionPane", "watch"].map(str::to_string);
+    let unknown: Vec<_> = opened.difference(&known).filter(|name| !panes.contains(name)).collect();
+    assert!(unknown.is_empty(), "neither here nor in ONLY_SHOW: {unknown:?}");
+    let gone: Vec<_> = known.difference(&opened).filter(|name| !["", "not known yet"].contains(&name.as_str())).collect();
+    assert!(gone.is_empty(), "no longer opened: {gone:?}");
+}
+
+/// The rule itself, with the dialogs that a new workbook opens.
+#[test]
+fn an_update_waits_for_a_dialog_with_something_in_it() {
+    let mut app = app();
+    for (names, waits) in [(&ASK[..], true), (&ONLY_SHOW[..], false)] {
+        for name in names.iter().filter(|name| **name != "macroEditor") {
+            app.dialog = Dialog::open(&mut app, name, json!({}));
+            if app.dialog.as_ref().is_some_and(|d| d.name == *name) {
+                assert_eq!(!can_close(&mut app), waits, "{name}");
+            }
+        }
+    }
+    // One that only shows, over one that holds, which comes back when it closes.
+    app.dialog = Dialog::open(&mut app, "about", json!({}));
+    assert!(can_close(&mut app));
+    let below = Dialog::open(&mut app, "sort", json!({}));
+    app.dialog.as_mut().unwrap().open_from_for_test(below);
+    assert!(!can_close(&mut app));
+}
+
+/// A server that never answers does not hold updates for good; an answer that still arrives does,
+/// however long.
+#[test]
+fn work_that_stopped_moving_holds_an_update_for_a_while_only() {
+    let mut app = app();
+    let ctx = egui::Context::default();
+    let minutes = |n: u32| f64::from(n) * 60_000.0;
+    let answer = app.ai.chat_by_hand();
+    assert!(app.holds_open_work(&ctx, 0.0) && app.holds_open_work(&ctx, minutes(9)));
+    answer(Some("One more sentence."));
+    app.ai.tick(&mut app.session);
+    assert!(app.holds_open_work(&ctx, minutes(12)) && app.holds_open_work(&ctx, minutes(21)), "it moved at 12");
+    assert!(!app.holds_open_work(&ctx, minutes(23)), "nothing new in 11 minutes");
+    answer(None);
+    app.ai.tick(&mut app.session);
+    assert!(!app.holds_open_work(&ctx, minutes(24)));
+    // The next piece of work starts anew.
+    let action = app.ai.action_by_hand(formula_request());
+    assert!(app.holds_open_work(&ctx, minutes(25)) && !app.holds_open_work(&ctx, minutes(36)));
+    action("{");
+    app.ai.tick(&mut app.session);
+    assert!(app.holds_open_work(&ctx, minutes(37)));
+}
+
+#[test]
+fn an_update_waits_for_a_drag_only_while_the_button_is_down() {
+    let mut app = app();
+    let pos = egui::pos2(10.0, 10.0);
+    let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    let input = |events| egui::RawInput { events, ..Default::default() };
+    assert!(!update_step(&mut app, input(vec![egui::Event::PointerMoved(pos), button(true)]), Action::None).0);
+    assert!(update_step(&mut app, input(vec![egui::Event::PointerMoved(pos), button(true), button(false)]), Action::None).0);
+}
+
+/// A reply whose comment is gone, or whose pane is closed, is nowhere for the person to send: it does
+/// not hold an update out of sight.
+#[test]
+fn a_reply_holds_an_update_while_it_can_be_seen() {
+    let mut app = app();
+    run(&mut app, "review.newComment", json!({"cell": "A1", "text": "First"}));
+    saved(&mut app);
+    let doc = app.session.active().unwrap();
+    let key = |cell: &str| (doc.uid, doc.wb.active().unwrap().uid.get(), cell.to_string());
+    let (here, gone) = (key("A1"), key("B7"));
+    app.grid.pane = Some("comments".into());
+    app.replies.insert(gone, "Typed".into());
+    assert!(can_close(&mut app));
+    app.replies.insert(here, "Typed".into());
+    assert!(!can_close(&mut app));
+    app.grid.pane = None;
+    app.session.comments_pane = false;
+    assert!(can_close(&mut app));
+}
+
+// ── The close itself ────────────────────────────────────────────────────────────────────────────────────
+
+/// The card closed the window it was drawn in: with another one open, the app stayed, and the update
+/// waited for it for good.
+#[test]
+fn the_close_of_an_update_ends_the_app_with_every_window() {
+    let mut app = app();
+    app.native_windows = true;
+    another_window(&mut app);
+    let link = "https://example.invalid/";
+    assert_eq!(update_step(&mut app, egui::RawInput::default(), Action::OpenUrl(link.into())), (true, vec![]));
+    assert!(!app.allow_close);
+    let (told, asked) = update_step(&mut app, egui::RawInput::default(), Action::Close);
+    assert!(told && app.allow_close, "every window goes");
+    assert_eq!(asked, [egui::ViewportCommand::Close], "the first window alone, which ends the app");
+}
+
+/// The workbook changed between the card's answer and the close: the question of every close comes up,
+/// nothing is lost.
+#[test]
+fn the_close_of_an_update_still_asks_about_an_unsaved_workbook() {
+    let mut app = app();
+    change(&mut app);
+    assert_eq!(update_step(&mut app, egui::RawInput::default(), Action::Close), (false, vec![]));
+    assert!(!app.allow_close && app.dialog.as_ref().is_some_and(|d| d.name == "saveChanges"));
+}
+
+fn a_release() -> craft_update::Release {
+    // No file of it is for any system: not even an app that forgets to refuse gets to the network or to a
+    // file.
+    let nothing = craft_update::Asset { name: "nothing.txt".into(), size: 0, url: String::new(), sha256: None };
+    craft_update::Release {
+        tag: "v99.0.0".into(),
+        version: None,
+        name: "Local Sheets v99.0.0".into(),
+        published_at: None,
+        html_url: "https://example.invalid/v99.0.0".into(),
+        notes: String::new(),
+        prerelease: false,
+        assets: vec![nothing],
+    }
+}
+
+fn harness(app: SheetApp) -> egui_kittest::Harness<'static, SheetApp> {
+    let builder = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 900.0));
+    let mut h = builder.build_ui_state(
+        |ui, app: &mut SheetApp| {
+            let ctx = ui.ctx().clone();
+            app.logic(&ctx);
+            app.ui(ui);
+        },
+        app,
+    );
+    h.run_steps(4);
+    h
+}
+
+/// The real card, as each frame shows it: over an unsaved workbook, UPDATE AND RESTART is refused and
+/// nothing is installed.
+///
+/// A program run by cargo is offered only the download, unless a variable says otherwise, and a debug
+/// build alone reads it: the test runs itself again with that variable.
+#[cfg(debug_assertions)]
+#[test]
+fn the_update_card_of_the_frame_refuses_over_an_unsaved_workbook() {
+    const NAME: &str = "closing::tests::the_update_card_of_the_frame_refuses_over_an_unsaved_workbook";
+    if std::env::var_os(craft_update::self_update::DEV_VAR).is_none() {
+        let mut again = std::process::Command::new(std::env::current_exe().unwrap());
+        again.args(["--exact", NAME, "--nocapture"]).env(craft_update::self_update::DEV_VAR, "1").env_remove("CRAFT_UPDATE_TEST_DIR");
+        let again = again.output().unwrap();
+        let said = String::from_utf8_lossy(&again.stdout);
+        assert!(again.status.success() && said.contains("1 passed"), "{said}\n{}", String::from_utf8_lossy(&again.stderr));
+        return;
+    }
+    let folder = Folder::new();
+    let mut app = app();
+    change(&mut app);
+    app.updates_rt.updater = updates_ui::updater_in(&folder.0);
+    let mut h = harness(app);
+    h.state_mut().updates_rt.updater.offer(a_release());
+    h.run_steps(3);
+    h.get_by_label("UPDATE AND RESTART").click();
+    h.run_steps(3);
+    h.get_by_label_contains("Save or close your open work first");
+    assert!(h.state().session.documents().iter().any(localsheets_engine::DocState::is_dirty) && !h.state().allow_close);
+}
+
+/// What is typed while the card is open goes to no cell behind it.
+#[test]
+fn the_grid_takes_no_key_under_the_update_card() {
+    let mut h = harness(app());
+    h.state_mut().updates_rt.updater.offer(a_release());
+    h.run_steps(3);
+    h.input_mut().events.push(egui::Event::Text("x".into()));
+    h.run_steps(2);
+    let app = h.state();
+    assert!(app.editor.is_none() && !app.session.active().unwrap().is_dirty() && app.updates_rt.updater.prompt_open());
+}
+
+/// The offer is drawn over everything: it goes before the app asks whether to save, whichever way it is
+/// closed.
+#[test]
+fn the_offer_of_an_update_leaves_before_the_question_about_saving() {
+    type Way = (&'static str, fn(&mut SheetApp, &egui::Context));
+    let ways: [Way; 3] = [
+        ("Close", |app, _| {
+            app.run("file.close", json!({})).ok();
+        }),
+        ("Exit", |app, ctx| app.request_quit(ctx)),
+        ("Exit, with the workbook in another window", |app, ctx| {
+            another_window(app);
+            app.updates_rt.updater.offer(a_release());
+            app.request_quit(ctx);
+        }),
+    ];
+    for (way, close) in ways {
+        let mut app = app();
+        change(&mut app);
+        app.updates_rt.updater.offer(a_release());
+        assert!(app.updates_rt.updater.prompt_open());
+        close(&mut app, &egui::Context::default());
+        assert!(app.dialog.as_ref().is_some_and(|d| d.name == "saveChanges"), "{way}: nothing asked");
+        assert!(!app.updates_rt.updater.prompt_open(), "{way}: the offer covers the question");
+    }
+}
+
+/// Every question about saving is asked through the one way that puts the offer away.
+#[test]
+fn nothing_else_opens_the_question_about_saving() {
+    let mut asking = Vec::new();
+    for name in crate::system_tests::sources().iter().filter(|name| name.starts_with("crates/ui-egui/src/")) {
+        let text = crate::system_tests::source(name);
+        let code = text.strip_suffix(crate::system_tests::tests_of(name, &text)).unwrap();
+        let code = crate::system_tests::squeezed(code);
+        for (at, _) in code.match_indices("Dialog::open(") {
+            asking.push(format!("{name}: {}", code[at..].chars().take(60).collect::<String>()));
+        }
+    }
+    assert!(matches!(&asking[..], [one] if one.contains("Dialog::open(self,other,params)")), "not by `open_dialog`: {asking:#?}");
+}

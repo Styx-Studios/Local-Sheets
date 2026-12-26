@@ -215,6 +215,9 @@ pub struct DocState {
     /// workbook is opened from a file, carried by content pasted from such a workbook, and never
     /// changed by a trust decision.
     pub trust: Trust,
+    /// Opened from a file with a password, and in no other file since: a copy of it that the app
+    /// makes by itself would hold in the clear what the file protects.
+    pub encrypted: bool,
     /// While a macro's footprint is measured: every cell a command wrote, by sheet name, even
     /// where it wrote what was already there.
     pub touched: Option<Vec<(String, CellRef)>>,
@@ -327,6 +330,7 @@ impl DocState {
             content_kind: None,
             scripts_trusted,
             trust,
+            encrypted: false,
             touched: None,
             edits: None,
             go_to_recent: vec![],

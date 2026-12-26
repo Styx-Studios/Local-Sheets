@@ -525,6 +525,30 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         }
         "The provider answered with an error." => "Der Anbieter hat einen Fehler gemeldet.",
         "Details" => "Details",
+        "{app} could not start" => "{app} konnte nicht gestartet werden",
+        "{app} did not open: none of the graphics drivers of this computer could draw its window." => {
+            "{app} wurde nicht geöffnet: Keiner der Grafiktreiber dieses Computers konnte das Fenster zeichnen."
+        }
+        "{app} did not open: the chosen graphics could not draw its window." => {
+            "{app} wurde nicht geöffnet: Die gewählte Grafik konnte das Fenster nicht zeichnen."
+        }
+        "What was tried:" => "Was versucht wurde:",
+        "Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this." => {
+            "Meist hilft es, den Grafiktreiber zu aktualisieren, vom Hersteller der Grafikkarte oder über Windows Update."
+        }
+        "Updating the system usually solves this: the video driver comes with it." => {
+            "Meist hilft es, das System zu aktualisieren: Der Grafiktreiber gehört dazu."
+        }
+        "To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again." => {
+            "Um die Grafik selbst zu wählen, setzen Sie die Umgebungsvariable WGPU_BACKEND auf einen der Werte {backends} und öffnen Sie {app} erneut."
+        }
+        "The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again." => {
+            "Die Umgebungsvariable WGPU_BACKEND hat diese Grafik gewählt, deshalb wurde nichts anderes versucht. Entfernen Sie sie und öffnen Sie {app} erneut."
+        }
+        "The details are in this file:" => "Die Einzelheiten stehen in dieser Datei:",
+        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
+            "Wiederhergestellt: Diese Arbeitsmappe hatte nicht gespeicherte Änderungen, als der Computer heruntergefahren wurde. Speichern Sie sie, um sie zu behalten."
+        }
         _ => return None,
     })
 }

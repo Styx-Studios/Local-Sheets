@@ -4,6 +4,12 @@ use super::{CellRef, Drag, Sheet, SheetApp, json};
 
 /// Grid keyboard handling when no text field has focus.
 pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Response, geo: &Geo, sh: &Sheet) {
+    // Under a modal of the shared libraries (the offer of an update) no key is the grid's: Tab walks the
+    // card, and typing must not change a cell nobody sees.
+    if ctx.memory(|m| m.top_modal_layer()).is_some() {
+        resp.surrender_focus();
+        return;
+    }
     // Focus left on an editor that no longer exists goes back to the grid.
     let stale = [egui::Id::unique("localsheets.cell_editor"), egui::Id::unique("localsheets.formula_bar"), crate::text_box::editor_id()];
     let editing = app.editor.is_some() || app.text_box_editor.is_some();

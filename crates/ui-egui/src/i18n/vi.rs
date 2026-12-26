@@ -454,6 +454,30 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Could not reach the provider. Check the address and the network." => "Không thể kết nối với nhà cung cấp. Hãy kiểm tra địa chỉ và mạng.",
         "The provider answered with an error." => "Nhà cung cấp đã trả về lỗi.",
         "Details" => "Chi tiết",
+        "{app} could not start" => "Không thể khởi động {app}",
+        "{app} did not open: none of the graphics drivers of this computer could draw its window." => {
+            "{app} không mở được: không trình điều khiển đồ họa nào của máy tính này vẽ được cửa sổ của ứng dụng."
+        }
+        "{app} did not open: the chosen graphics could not draw its window." => {
+            "{app} không mở được: đồ họa đã chọn không vẽ được cửa sổ của ứng dụng."
+        }
+        "What was tried:" => "Những gì đã thử:",
+        "Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this." => {
+            "Cập nhật trình điều khiển video, từ hãng sản xuất card đồ họa hoặc qua Windows Update, thường khắc phục được lỗi này."
+        }
+        "Updating the system usually solves this: the video driver comes with it." => {
+            "Cập nhật hệ thống thường khắc phục được lỗi này: trình điều khiển video đi kèm với hệ thống."
+        }
+        "To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again." => {
+            "Để tự chọn đồ họa, hãy đặt biến môi trường WGPU_BACKEND thành một trong các giá trị {backends} rồi mở lại {app}."
+        }
+        "The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again." => {
+            "Biến môi trường WGPU_BACKEND đã chọn đồ họa này nên không thử gì khác. Hãy xóa biến đó rồi mở lại {app}."
+        }
+        "The details are in this file:" => "Chi tiết nằm trong tệp này:",
+        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
+            "Đã khôi phục: sổ làm việc này có thay đổi chưa lưu khi máy tính tắt. Hãy lưu để giữ lại các thay đổi đó."
+        }
         _ => return None,
     })
 }

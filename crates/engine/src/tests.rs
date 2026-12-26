@@ -4656,9 +4656,13 @@ fn a_decrypted_workbook_never_overwrites_its_encrypted_original() {
     assert_eq!(s.doc().unwrap().path, None);
     s.take_ui_requests();
     s.execute("cell.set", json!({"cell": "A1", "input": "43"})).unwrap();
+    assert!(s.doc().unwrap().encrypted, "the app must know not to copy it in the clear");
     s.execute("file.save", json!({})).unwrap();
     assert!(s.take_ui_requests().iter().any(|r| matches!(r, crate::UiRequest::Dialog(name, _) if name == "saveAs")));
     assert_eq!(std::fs::read(&path).unwrap(), bytes, "the encrypted original is untouched");
+    // The person's own choice of a file without the password.
+    s.execute("file.save", json!({"path": dir.join("Open.xlsx")})).unwrap();
+    assert!(!s.doc().unwrap().encrypted);
     std::fs::remove_dir_all(dir).unwrap();
 }
 

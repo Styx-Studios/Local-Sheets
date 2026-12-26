@@ -495,6 +495,28 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Could not reach the provider. Check the address and the network." => "Не удалось связаться с провайдером. Проверьте адрес и сеть.",
         "The provider answered with an error." => "Провайдер ответил ошибкой.",
         "Details" => "Подробности",
+        "{app} could not start" => "Не удалось запустить {app}",
+        "{app} did not open: none of the graphics drivers of this computer could draw its window." => {
+            "{app} не открылся: ни один из графических драйверов этого компьютера не смог нарисовать его окно."
+        }
+        "{app} did not open: the chosen graphics could not draw its window." => "{app} не открылся: выбранная графика не смогла нарисовать его окно.",
+        "What was tried:" => "Что было испробовано:",
+        "Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this." => {
+            "Обычно помогает обновление видеодрайвера с сайта производителя видеокарты или через Центр обновления Windows."
+        }
+        "Updating the system usually solves this: the video driver comes with it." => {
+            "Обычно помогает обновление системы: видеодрайвер входит в её состав."
+        }
+        "To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again." => {
+            "Чтобы выбрать графику вручную, задайте переменной среды WGPU_BACKEND одно из значений {backends} и снова откройте {app}."
+        }
+        "The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again." => {
+            "Эту графику выбрала переменная среды WGPU_BACKEND, поэтому ничего другого не пробовали. Удалите её и снова откройте {app}."
+        }
+        "The details are in this file:" => "Подробности в этом файле:",
+        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
+            "Восстановлено: в этой книге были несохранённые изменения, когда компьютер выключился. Сохраните её, чтобы не потерять их."
+        }
         _ => return None,
     })
 }

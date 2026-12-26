@@ -1,0 +1,265 @@
+//! What would be lost if the app went away now, for the copies the desktop writes when the session of
+//! the system ends, and the way such a copy comes back.
+
+use std::sync::Arc;
+
+use localsheets_engine::model::{Workbook, python};
+use localsheets_engine::{DocState, Session, Trust, io};
+use serde_json::{Value as Json, json};
+
+use crate::{Notice, NoticeKind, SheetApp, editor, formula_locale};
+
+/// The notice over a workbook that came back from a copy.
+const RECOVERED: &str = "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them.";
+
+/// Engine commands that enter one draft (a cell or a text box) into the copy of its workbook.
+#[derive(Clone, Debug, PartialEq)]
+struct Draft {
+    /// The sheet that has to be active first.
+    sheet: Option<usize>,
+    command: &'static str,
+    params: Json,
+    /// What enters the characters as they are when the command refuses them: a formula half typed.
+    as_text: Option<Json>,
+}
+
+/// A workbook with unsaved changes, or with something being typed in it.
+#[derive(Clone, Debug)]
+pub struct Unsaved {
+    /// `DocState::uid`.
+    pub doc: u64,
+    pub title: String,
+    pub path: Option<String>,
+    /// It came from a file with a password: nothing of it may be written in the clear.
+    pub encrypted: bool,
+    workbook: Arc<Workbook>,
+    drafts: Vec<Draft>,
+}
+
+impl Unsaved {
+    /// Whether a copy of `other` holds the same.
+    pub fn same(&self, other: &Self) -> bool {
+        self.doc == other.doc && Arc::ptr_eq(&self.workbook, &other.workbook) && self.drafts == other.drafts
+    }
+
+    /// The name of its copy, with the extension that keeps a VBA project.
+    pub fn file_name(&self) -> &'static str {
+        if self.workbook.vba_project.is_some() { "book.xlsm" } else { "book.xlsx" }
+    }
+
+    /// The bytes of a copy at `path`, the drafts entered in it. The open workbook stays as it is. Takes
+    /// as long as a save: not for the thread of the interface.
+    pub fn bytes(&self, path: &str) -> Result<Vec<u8>, String> {
+        let with_drafts = if self.drafts.is_empty() { None } else { Some(self.with_drafts()) };
+        io::save_file_bytes(with_drafts.as_deref().unwrap_or(&self.workbook), path).map_err(|e| e.to_string())
+    }
+
+    fn with_drafts(&self) -> Arc<Workbook> {
+        let mut session = Session::new();
+        session.add_document(DocState::from_saved((*self.workbook).clone(), None, String::new(), Trust::FromFile));
+        for draft in &self.drafts {
+            if let Some(sheet) = draft.sheet
+                && let Err(e) = session.execute("sheet.activate", json!({"sheet": sheet}))
+            {
+                log::warn!("a text being typed is not in the copy: {e}");
+                continue;
+            }
+            let entered = session.execute(draft.command, draft.params.clone());
+            let entered = match (entered, &draft.as_text) {
+                (Err(_), Some(params)) => session.execute(draft.command, params.clone()),
+                (entered, _) => entered,
+            };
+            if let Err(e) = entered {
+                log::warn!("a text being typed is not in the copy: {e}");
+            }
+        }
+        session.active().map_or_else(|| self.workbook.clone(), |doc| doc.wb.clone())
+    }
+}
+
+/// How `ed` would be entered, `None` when that changes nothing.
+fn cell_draft(ed: &editor::EditState, wb: &Workbook) -> Option<Draft> {
+    let sheet = ed.sheet_in(wb)?;
+    let cell = ed.cell.a1();
+    if ed.python {
+        let old = wb.sheet(sheet).and_then(|sh| sh.cell(ed.cell)).and_then(|c| c.py.as_deref()).map(|py| py.code.as_str());
+        let changed = old.unwrap_or_default() != python::normalize_code(&ed.text);
+        // No code at all clears the cell, as entering it does.
+        let (command, params) = if ed.text.is_empty() {
+            ("cell.set", json!({"sheet": sheet, "cell": cell, "input": ""}))
+        } else {
+            ("python.set", json!({"sheet": sheet, "cell": cell, "code": ed.text}))
+        };
+        return changed.then_some(Draft { sheet: None, command, params, as_text: None });
+    }
+    if ed.original.as_ref() == Some(&ed.text) {
+        return None;
+    }
+    let set = |input: &str| json!({"sheet": sheet, "cell": cell, "input": input});
+    let as_text = set(&format!("'{}", ed.text));
+    let params = formula_locale::canonical(&ed.text, ed.locale, wb, sheet, ed.cell).map_or_else(|_| as_text.clone(), |text| set(&text));
+    Some(Draft { sheet: None, command: "cell.set", params, as_text: Some(as_text) })
+}
+
+impl SheetApp {
+    /// Every workbook with unsaved changes, and every one with something typed and not entered yet, in
+    /// any window: the active one first.
+    pub fn unsaved(&self) -> Vec<Unsaved> {
+        let mut drafts: Vec<(u64, Draft)> = Vec::new();
+        let drawn = (self.editor.as_ref(), self.text_box_editor.as_ref());
+        for (cell, text_box) in self.parked_windows().map(|w| (w.editor, w.text_box)).chain([drawn]) {
+            if let Some(ed) = cell
+                && let Some(i) = self.session.document_index(ed.doc)
+                && let Some(draft) = self.session.documents().get(i).and_then(|doc| cell_draft(ed, &doc.wb))
+            {
+                drafts.push((ed.doc, draft));
+            }
+            if let Some((doc, sheet, params)) = text_box.and_then(crate::text_box::EditState::unsaved) {
+                drafts.push((doc, Draft { sheet: Some(sheet), command: "shape.setText", params, as_text: None }));
+            }
+        }
+        let of = |doc: &DocState| -> Vec<Draft> { drafts.iter().filter(|(uid, _)| *uid == doc.uid).map(|(_, draft)| draft.clone()).collect() };
+        let mut unsaved: Vec<_> = self
+            .session
+            .documents()
+            .iter()
+            .map(|doc| (doc, of(doc)))
+            .filter(|(doc, drafts)| doc.is_dirty() || !drafts.is_empty())
+            .map(|(doc, drafts)| Unsaved {
+                doc: doc.uid,
+                title: doc.display_title(),
+                path: doc.path.clone(),
+                encrypted: doc.encrypted,
+                workbook: doc.wb.clone(),
+                drafts,
+            })
+            .collect();
+        let active = self.session.active().map(|doc| doc.uid);
+        unsaved.sort_by_key(|work| Some(work.doc) != active);
+        unsaved
+    }
+
+    /// Opens a copy written by [`Unsaved::bytes`] as an unsaved workbook with no file, so that Save asks
+    /// where to put it: `original` is only what the workbook says of itself. `file` is the copy's own
+    /// path. Gives back the document's `uid`.
+    pub fn open_recovered(&mut self, file: &str, title: &str, original: Option<&str>) -> Result<u64, String> {
+        let bytes = io::read_file(file).map_err(|e| e.to_string())?;
+        // Anything that is no known format would open as text.
+        if !bytes.starts_with(b"PK") {
+            return Err("it is not a workbook".into());
+        }
+        let (mut workbook, _) = io::open_bytes(file, &bytes).map_err(|e| e.to_string())?;
+        // Where the relative paths to other workbooks were written for.
+        workbook.source_dir = io::source_dir(file);
+        workbook.source_path = original.and_then(io::source_path);
+        let mut doc = DocState::new(workbook, None, title.to_owned(), Trust::FromFile);
+        // Not what any file holds.
+        doc.saved = Arc::new((*doc.wb).clone());
+        let uid = doc.uid;
+        self.session.add_document(doc);
+        self.follow_active_window();
+        self.notice = Some(Notice { text: self.ui.language.tr(RECOVERED).to_owned(), kind: NoticeKind::Info, action: None });
+        Ok(uid)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Services;
+
+    fn app() -> SheetApp {
+        let mut session = Session::new();
+        session.new_workbook();
+        let mut app = SheetApp::new(session, Services::default());
+        app.follow_active_window();
+        app
+    }
+
+    fn input(app: &mut SheetApp, cell: &str) -> Json {
+        app.run("cell.get", json!({"cell": cell})).unwrap()
+    }
+
+    /// The copy of the only unsaved workbook of `app`, opened by an app that starts.
+    fn reopened(app: &SheetApp) -> SheetApp {
+        let works = app.unsaved();
+        assert_eq!(works.len(), 1);
+        let (mut workbook, _) = io::open_bytes("book.xlsx", &works[0].bytes("book.xlsx").unwrap()).unwrap();
+        workbook.source_dir = None;
+        let mut next = app_with(workbook);
+        next.follow_active_window();
+        next
+    }
+
+    fn app_with(workbook: Workbook) -> SheetApp {
+        let mut session = Session::new();
+        session.add_document(DocState::new(workbook, None, "Copy".into(), Trust::FromFile));
+        SheetApp::new(session, Services::default())
+    }
+
+    #[test]
+    fn a_cell_being_typed_is_in_the_copy_and_only_there() {
+        for (typed, formula, value) in [("=1+2", Some("1+2"), json!(3.0)), ("12", None, json!(12.0)), ("=1+(", None, json!("=1+("))] {
+            let mut app = app();
+            assert!(app.unsaved().is_empty());
+            app.begin_edit(Some(typed.into()), false);
+            let mut copy = reopened(&app);
+            let cell = input(&mut copy, "A1");
+            assert_eq!(cell["value"], value, "{typed}: {cell}");
+            assert_eq!(cell["formula"].as_str().map(|f| f.trim_start_matches('=')), formula, "{typed}");
+            let doc = app.session.active().unwrap();
+            assert!(!doc.is_dirty() && doc.undo.is_empty(), "{typed}: the open workbook was changed");
+            assert_eq!(app.editor.as_ref().unwrap().text, typed);
+        }
+    }
+
+    /// F2 and nothing typed is no change.
+    #[test]
+    fn a_cell_opened_and_left_as_it_was_is_nothing_unsaved() {
+        let mut app = app();
+        app.run("cell.set", json!({"cell": "A1", "input": "=1+1"})).unwrap();
+        let doc = app.session.active_mut().unwrap();
+        doc.saved = doc.wb.clone();
+        app.begin_edit(None, false);
+        assert!(app.editor.is_some() && app.unsaved().is_empty());
+    }
+
+    #[test]
+    fn a_text_box_and_the_cells_of_every_window_are_in_the_copies() {
+        let mut app = app();
+        let id = app.run("insert.textBox", json!({"at": "B2", "text": "One"})).unwrap()["shape"].as_u64().unwrap();
+        assert!(app.begin_text_box_edit(u32::try_from(id).unwrap()));
+        app.text_box_editor.as_mut().unwrap().text = "Two".into();
+        // Not `file.new`, which enters the text first.
+        app.session.new_workbook();
+        app.follow_active_window();
+        app.begin_edit(Some("typed".into()), false);
+        let works = app.unsaved();
+        assert_eq!(works.len(), 2, "{works:?}");
+        assert_eq!(works[0].doc, app.session.active().unwrap().uid, "the active one first");
+        assert!(works[0].with_drafts().sheets[0].cells.len() == 1);
+        assert_eq!(works[1].with_drafts().sheets[0].shapes[0].text, "Two");
+        assert_eq!(app.session.documents()[0].wb.sheets[0].shapes[0].text, "One");
+    }
+
+    #[test]
+    fn a_copy_comes_back_unsaved_and_without_a_file() {
+        let folder = std::env::temp_dir().join(format!("localsheets-unsaved-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("book.xlsx");
+        let file = file.to_str().unwrap();
+        let mut app = app();
+        app.run("cell.set", json!({"cell": "A1", "input": "12"})).unwrap();
+        std::fs::write(file, app.unsaved()[0].bytes(file).unwrap()).unwrap();
+        let mut next = SheetApp::new(Session::new(), Services::default());
+        next.ui.language = crate::i18n::Language::PtBr;
+        let uid = next.open_recovered(file, "Budget.xlsx", Some("C:\\Docs\\Budget.xlsx")).unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(input(&mut next, "A1")["value"], json!(12.0));
+        let doc = next.session.active().unwrap();
+        assert!(doc.uid == uid && doc.is_dirty() && doc.path.is_none(), "Save has to ask");
+        assert_eq!(doc.display_title(), "Budget.xlsx");
+        let notice = next.notice.as_ref().unwrap();
+        assert!(notice.text != RECOVERED && !notice.text.is_empty(), "translated");
+    }
+}

@@ -3,12 +3,12 @@
 //! itself is `craft_update::updater::Updater`.
 
 use craft_update::CheckResultResponse;
-use craft_update::updater::{Action, Status, Updater};
+use craft_update::updater::{Status, Updater};
 
 use crate::SheetApp;
 use crate::UiState;
 
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Whether the check at start runs: the option, on by default. The decision is a function of its
 /// own because really calling the check goes to the network, which tests don't.
@@ -17,7 +17,7 @@ pub(crate) fn startup_check_enabled(ui: &UiState) -> bool {
 }
 
 pub(crate) struct Runtime {
-    updater: Updater,
+    pub(crate) updater: Updater,
     /// The check at start was asked for; `tick` starts it with the context.
     startup: bool,
     /// Help ▸ Check for Updates… was chosen; the next `tick` starts it.
@@ -28,8 +28,21 @@ pub(crate) struct Runtime {
 
 impl Default for Runtime {
     fn default() -> Self {
-        Self { updater: Updater::new(&crate::UPDATE_APP, VERSION), startup: false, manual: false, result_open: false }
+        Self { updater: detached(), startup: false, manual: false, result_open: false }
     }
+}
+
+/// The updater an app is made with. One with a source of its own has no network and no folders, so
+/// it neither takes the person's `window.lock` nor calls off an update that waits for their window.
+/// The desktop app's own comes from [`SheetApp::use_system`].
+fn detached() -> Updater {
+    Updater::new(&crate::UPDATE_APP, VERSION).with_source(std::sync::Arc::new(|| Err("this window has no access to the network".to_string())))
+}
+
+/// The real thing, but for its folders, which are under `root`.
+#[cfg(test)]
+pub(crate) fn updater_in(root: &std::path::Path) -> Updater {
+    Updater::new(&crate::UPDATE_APP, VERSION).with_paths(craft_update::Paths::under(root))
 }
 
 impl SheetApp {
@@ -65,19 +78,7 @@ pub(crate) fn tick(app: &mut SheetApp, ctx: &egui::Context) {
 }
 
 pub(crate) fn show(app: &mut SheetApp, ctx: &egui::Context) {
-    // The restart helper is scheduled before the app closes, so no update starts over unsaved work.
-    let clean = !app.session.documents().iter().any(|d| d.is_dirty());
-    match app.updates_rt.updater.show_if(ctx, clean) {
-        Action::OpenUrl(url) => {
-            if let Some(open) = &app.services.open_url {
-                open(&url);
-            }
-        }
-        // The guarded close path asks about unsaved work; the restart helper relaunches once the
-        // process has exited.
-        Action::Close => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-        Action::None => {}
-    }
+    app.update_step(ctx, Updater::show_if);
     if app.updates_rt.result_open {
         let rt = &mut app.updates_rt;
         match craft_update::CheckResultDialog::new(&crate::UPDATE_APP, VERSION).show(ctx, rt.updater.status()) {

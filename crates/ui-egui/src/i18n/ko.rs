@@ -493,6 +493,30 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Could not reach the provider. Check the address and the network." => "제공업체에 연결할 수 없습니다. 주소와 네트워크를 확인하세요.",
         "The provider answered with an error." => "제공업체가 오류를 반환했습니다.",
         "Details" => "자세히",
+        "{app} could not start" => "{app}을(를) 시작할 수 없습니다",
+        "{app} did not open: none of the graphics drivers of this computer could draw its window." => {
+            "{app}이(가) 열리지 않았습니다. 이 컴퓨터의 어떤 그래픽 드라이버로도 창을 그릴 수 없었습니다."
+        }
+        "{app} did not open: the chosen graphics could not draw its window." => {
+            "{app}이(가) 열리지 않았습니다. 선택한 그래픽으로 창을 그릴 수 없었습니다."
+        }
+        "What was tried:" => "시도한 항목:",
+        "Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this." => {
+            "그래픽 카드 제조사나 Windows Update에서 비디오 드라이버를 업데이트하면 대개 해결됩니다."
+        }
+        "Updating the system usually solves this: the video driver comes with it." => {
+            "시스템을 업데이트하면 대개 해결됩니다. 비디오 드라이버가 함께 제공됩니다."
+        }
+        "To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again." => {
+            "그래픽을 직접 선택하려면 환경 변수 WGPU_BACKEND를 {backends} 중 하나로 설정하고 {app}을(를) 다시 여십시오."
+        }
+        "The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again." => {
+            "환경 변수 WGPU_BACKEND가 이 그래픽을 선택했으므로 다른 것은 시도하지 않았습니다. 변수를 제거하고 {app}을(를) 다시 여십시오."
+        }
+        "The details are in this file:" => "자세한 내용은 이 파일에 있습니다:",
+        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
+            "복구됨: 컴퓨터가 종료될 때 이 통합 문서에 저장되지 않은 변경 내용이 있었습니다. 유지하려면 저장하세요."
+        }
         _ => return None,
     })
 }

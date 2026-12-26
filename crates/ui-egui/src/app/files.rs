@@ -19,7 +19,7 @@ impl SheetApp {
         if let Some(path) = path {
             self.ui.recent.retain(|p| p != path);
             self.ui.recent.insert(0, path.to_string());
-            self.ui.recent.truncate(20);
+            self.ui.recent.truncate(crate::RECENT_MAX);
         }
         self.show_open_warnings(r);
     }

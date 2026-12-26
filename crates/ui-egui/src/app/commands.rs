@@ -421,6 +421,10 @@ impl SheetApp {
                     // The draft was committed above, so the sheet can be shown again.
                     let _ = old.end_pick(self);
                 }
+                // The offer of an update is drawn over everything, this question included.
+                if other == "saveChanges" {
+                    self.updates_rt.updater.dismiss_offer();
+                }
                 self.dialog = dialogs::Dialog::open(self, other, params);
             }
         }

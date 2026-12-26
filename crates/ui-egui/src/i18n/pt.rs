@@ -1083,6 +1083,30 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Could not reach the provider. Check the address and the network." => "Não foi possível conectar ao provedor. Confira o endereço e a rede.",
         "The provider answered with an error." => "O provedor respondeu com um erro.",
         "Details" => "Detalhes",
+        "{app} could not start" => "O {app} não abriu",
+        "{app} did not open: none of the graphics drivers of this computer could draw its window." => {
+            "O {app} não abriu: nenhum driver de vídeo deste computador conseguiu desenhar a janela."
+        }
+        "{app} did not open: the chosen graphics could not draw its window." => {
+            "O {app} não abriu: os gráficos escolhidos não conseguiram desenhar a janela."
+        }
+        "What was tried:" => "O que foi tentado:",
+        "Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this." => {
+            "Atualizar o driver de vídeo, pelo fabricante da placa ou pelo Windows Update, costuma resolver."
+        }
+        "Updating the system usually solves this: the video driver comes with it." => {
+            "Atualizar o sistema costuma resolver: o driver de vídeo vem junto com ele."
+        }
+        "To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again." => {
+            "Para escolher os gráficos à mão, defina a variável de ambiente WGPU_BACKEND com um destes valores: {backends}. Depois abra o {app} de novo."
+        }
+        "The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again." => {
+            "A variável de ambiente WGPU_BACKEND escolheu estes gráficos, então nada mais foi tentado. Remova-a e abra o {app} de novo."
+        }
+        "The details are in this file:" => "Os detalhes estão neste arquivo:",
+        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
+            "Recuperada: esta pasta de trabalho tinha alterações não salvas quando o computador foi desligado. Salve-a para mantê-las."
+        }
         _ => return None,
     })
 }

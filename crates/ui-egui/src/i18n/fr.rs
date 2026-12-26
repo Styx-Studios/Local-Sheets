@@ -489,6 +489,30 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         }
         "The provider answered with an error." => "Le fournisseur a répondu par une erreur.",
         "Details" => "Détails",
+        "{app} could not start" => "{app} n’a pas pu démarrer",
+        "{app} did not open: none of the graphics drivers of this computer could draw its window." => {
+            "{app} ne s’est pas ouvert : aucun des pilotes graphiques de cet ordinateur n’a pu dessiner sa fenêtre."
+        }
+        "{app} did not open: the chosen graphics could not draw its window." => {
+            "{app} ne s’est pas ouvert : l’affichage choisi n’a pas pu dessiner sa fenêtre."
+        }
+        "What was tried:" => "Ce qui a été essayé :",
+        "Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this." => {
+            "Mettre à jour le pilote vidéo, auprès du fabricant de la carte graphique ou par Windows Update, suffit généralement."
+        }
+        "Updating the system usually solves this: the video driver comes with it." => {
+            "Mettre à jour le système suffit généralement : le pilote vidéo en fait partie."
+        }
+        "To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again." => {
+            "Pour choisir l’affichage vous-même, donnez à la variable d’environnement WGPU_BACKEND l’une des valeurs {backends} et rouvrez {app}."
+        }
+        "The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again." => {
+            "La variable d’environnement WGPU_BACKEND a choisi cet affichage, donc rien d’autre n’a été essayé. Supprimez-la et rouvrez {app}."
+        }
+        "The details are in this file:" => "Les détails sont dans ce fichier :",
+        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
+            "Récupéré : ce classeur contenait des modifications non enregistrées à l'arrêt de l'ordinateur. Enregistrez-le pour les conserver."
+        }
         _ => return None,
     })
 }

@@ -270,6 +270,16 @@ impl Dialog {
         }
     }
 
+    /// The dialog that comes back when this one closes.
+    pub(crate) fn opened_from(&self) -> Option<&Dialog> {
+        self.back.as_deref()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn open_from_for_test(&mut self, back: Option<Dialog>) {
+        self.back = back.map(Box::new);
+    }
+
     /// Opens the named dialog with defaults from the active workbook, including a cell's stored hyperlink.
     pub fn open(app: &mut SheetApp, name: &str, params: Json) -> Option<Dialog> {
         let sel = app.session.active().map(|d| d.selection.current().a1()).unwrap_or_default();

@@ -561,6 +561,30 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Could not reach the provider. Check the address and the network." => "De provider is niet bereikbaar. Controleer het adres en het netwerk.",
         "The provider answered with an error." => "De provider gaf een fout terug.",
         "Details" => "Details",
+        "{app} could not start" => "{app} kon niet starten",
+        "{app} did not open: none of the graphics drivers of this computer could draw its window." => {
+            "{app} is niet geopend: geen van de grafische stuurprogramma's van deze computer kon het venster tekenen."
+        }
+        "{app} did not open: the chosen graphics could not draw its window." => {
+            "{app} is niet geopend: de gekozen grafische weergave kon het venster niet tekenen."
+        }
+        "What was tried:" => "Wat is geprobeerd:",
+        "Updating the video driver, from the maker of the graphics card or through Windows Update, usually solves this." => {
+            "Meestal helpt het om het videostuurprogramma bij te werken, via de maker van de grafische kaart of via Windows Update."
+        }
+        "Updating the system usually solves this: the video driver comes with it." => {
+            "Meestal helpt het om het systeem bij te werken: het videostuurprogramma wordt dan meegeleverd."
+        }
+        "To choose the graphics by hand, set the environment variable WGPU_BACKEND to one of {backends} and open {app} again." => {
+            "Als u de grafische weergave zelf wilt kiezen, stelt u de omgevingsvariabele WGPU_BACKEND in op een van {backends} en opent u {app} opnieuw."
+        }
+        "The environment variable WGPU_BACKEND chose these graphics, so nothing else was tried. Remove it and open {app} again." => {
+            "De omgevingsvariabele WGPU_BACKEND heeft deze grafische weergave gekozen, dus er is niets anders geprobeerd. Verwijder de variabele en open {app} opnieuw."
+        }
+        "The details are in this file:" => "De details staan in dit bestand:",
+        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
+            "Hersteld: deze werkmap had niet-opgeslagen wijzigingen toen de computer werd afgesloten. Sla de werkmap op om ze te behouden."
+        }
         _ => return None,
     })
 }

@@ -20,6 +20,7 @@ pub mod backstage;
 mod border_preview;
 mod cell_pictures;
 pub mod chartview;
+mod closing;
 pub mod code_editor;
 pub mod control;
 mod craft_fonts_policy;
@@ -52,10 +53,12 @@ pub mod selection_glide;
 pub mod tabs;
 pub mod text_box;
 pub mod theme;
+mod unsaved;
 mod updates_ui;
 pub mod widgets;
 mod window_ui;
 
+pub use unsaved::Unsaved;
 pub use window_ui::WindowUi;
 
 use std::collections::HashMap;
@@ -71,6 +74,9 @@ mod app;
 mod clock;
 mod services;
 mod state;
+mod system;
+#[cfg(test)]
+mod system_tests;
 
 pub use clock::{monotonic_ms, now_ms};
 pub use services::{Chrome, Inbox, Services};
@@ -125,6 +131,9 @@ pub struct UiState {
     #[serde(deserialize_with = "lenient_interface_scale")]
     pub interface_scale: u16,
 }
+
+/// How many files the Recent list keeps.
+pub const RECENT_MAX: usize = 20;
 
 pub const INTERFACE_SCALE_MIN: u16 = 75;
 pub const INTERFACE_SCALE_MAX: u16 = 200;
@@ -305,6 +314,10 @@ pub struct SheetApp {
     tab_run: Option<(u64, usize, u32, CellRef)>,
     /// Automate › Macros: relative recording, recent macros, a macro's question.
     pub macros: macro_ui::MacroUi,
+    /// The replies being typed in the Comments pane, by document, sheet (its identity) and cell.
+    pub(crate) replies: std::collections::BTreeMap<(u64, u64, String), String>,
+    /// The background work an update waits for, as last seen.
+    closing_progress: closing::Progress,
     /// The AI surface: connections, the sheet actions, their dialogs and the status strip.
     pub ai: ai::Ai,
     pub started: f64,
