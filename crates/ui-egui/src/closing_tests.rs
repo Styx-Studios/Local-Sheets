@@ -546,6 +546,45 @@ fn what_is_being_typed_waits_behind_the_update_card() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// A header left open behind Find does not take the keyboard when a message over Find closes, and has it
+/// again when Find does. Escape on the message closes the message alone.
+#[test]
+fn a_header_behind_a_dialog_leaves_it_the_keyboard() {
+    let mut h = harness(app());
+    crate::paper_view::start_editing(h.state_mut());
+    h.run_steps(4);
+    let header = |app: &SheetApp| app.grid.hf_edit.as_ref().map(|e| e.texts[1].clone());
+    let mut wrong = Vec::new();
+    h.input_mut().events.push(egui::Event::Text("a".into()));
+    h.run_steps(2);
+    assert_eq!(header(h.state()).as_deref(), Some("a"));
+    for close in [egui::Key::Enter, egui::Key::Escape] {
+        h.state_mut().open_dialog("find", json!({}));
+        h.run_steps(3);
+        h.state_mut().dialog.as_mut().unwrap().values.insert("what".into(), json!("zzz"));
+        h.run_steps(1);
+        h.get_by_label("Find Next").click();
+        h.run_steps(2);
+        assert!(h.state().message.is_some(), "nothing found");
+        h.input_mut().events.push(key(close));
+        h.run_steps(4);
+        assert!(h.state().message.is_none());
+        h.input_mut().events.push(egui::Event::Text("b".into()));
+        h.run_steps(2);
+        if header(h.state()).as_deref() != Some("a") || h.state().dialog.is_none() {
+            wrong.push(format!("{close:?}: header {:?}, dialog {}", header(h.state()), h.state().dialog.is_some()));
+        }
+        h.state_mut().dialog = None;
+        h.run_steps(4);
+    }
+    h.input_mut().events.push(egui::Event::Text("c".into()));
+    h.run_steps(2);
+    if header(h.state()).as_deref() != Some("ac") {
+        wrong.push(format!("after Find: {:?}", header(h.state())));
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
 /// Enter on the card is the card's: the dialog behind is not confirmed with it.
 #[test]
 fn a_dialog_is_not_confirmed_by_enter_on_the_update_card() {

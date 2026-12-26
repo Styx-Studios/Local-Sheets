@@ -468,13 +468,13 @@ pub fn go_to(app: &mut SheetApp, footer: bool) {
 /// Edits a header/footer section across left/center/right, cancels on Esc, switches sections and preserves focus/caret while the page scrolls.
 fn editor(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, pg: &PageGrid) {
     let Some(mut e) = app.grid.hf_edit.take() else { return };
-    // A modal has the keyboard until it closes, and the editor takes it back then.
-    let under_a_modal = crate::widgets::modal_open(ui.ctx());
-    if under_a_modal {
+    // A dialog or a modal has the keyboard until it closes, and the editor takes it back then.
+    let covered = app.dialog.is_some() || crate::widgets::modal_open(ui.ctx());
+    if covered {
         e.request_focus = true;
         e.set_caret = e.set_caret.or(Some(e.caret));
     }
-    if !under_a_modal && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)) {
+    if !covered && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)) {
         app.grid.hf_edit = Some(e);
         cancel(app);
         return;
@@ -526,12 +526,13 @@ fn editor(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, pg: &PageGrid) {
             .desired_width(r.width() - 6.0)
             .desired_rows(1)
             .lock_focus(true)
+            .interactive(!covered)
             .show(&mut child);
-        if e.request_focus && !under_a_modal {
+        if e.request_focus && !covered {
             output.response.request_focus();
             e.request_focus = false;
         }
-        if let Some(c) = e.set_caret.take_if(|_| !under_a_modal) {
+        if let Some(c) = e.set_caret.take_if(|_| !covered) {
             output.state.cursor.set_char_range(Some(egui::text::CCursorRange::one(egui::text::CCursor::new(c))));
             output.state.store(ui.ctx(), id);
         } else if let Some(cr) = output.cursor_range {
