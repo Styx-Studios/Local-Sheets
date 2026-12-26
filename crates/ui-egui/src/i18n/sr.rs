@@ -508,8 +508,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Oporavljeno: ova radna sveska je imala nesačuvane izmene kada se računar isključio. Sačuvajte je da biste ih zadržali."
         }
-        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
-            "Kopije radnih svezaka sa nesačuvanim izmenama nisu mogle da se otvore. I dalje su u ovim fasciklama:"
+        "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
+            "Kopije radnih svezaka sa nesačuvanim izmenama nisu mogle da se otvore i dalje su na ovom računaru. Da se ova poruka više ne bi prikazivala, izbrišite fasciklu svake od njih:"
         }
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Ova radna sveska sadrži VBA makroe. Local Sheets ih zadržava kada sačuvate kao .xlsm, ali ih ne pokreće."

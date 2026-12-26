@@ -474,8 +474,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Kurtarıldı: Bilgisayar kapandığında bu çalışma kitabında kaydedilmemiş değişiklikler vardı. Korumak için kaydedin."
         }
-        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
-            "Kaydedilmemiş değişiklikleri olan çalışma kitaplarının kopyaları açılamadı. Kopyalar hâlâ şu klasörlerde:"
+        "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
+            "Kaydedilmemiş değişiklikleri olan çalışma kitaplarının kopyaları açılamadı ve hâlâ bu bilgisayarda. Bu iletinin artık görünmemesi için her birinin klasörünü silin:"
         }
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Bu çalışma kitabı VBA makroları içeriyor. Local Sheets, .xlsm olarak kaydettiğinizde bunları korur ancak çalıştırmaz."

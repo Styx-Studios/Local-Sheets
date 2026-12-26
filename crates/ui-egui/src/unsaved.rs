@@ -15,7 +15,7 @@ use crate::{Notice, NoticeKind, SheetApp, editor, formula_locale};
 const RECOVERED: &str = "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them.";
 
 /// The message about copies that were not opened.
-const UNOPENED: &str = "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:";
+const UNOPENED: &str = "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:";
 
 /// Engine commands that enter one draft (a cell or a text box) into the copy of its workbook.
 #[derive(Clone, Debug, PartialEq)]
@@ -175,16 +175,20 @@ impl SheetApp {
 }
 
 impl SheetApp {
-    /// Says in which `folders` there are copies that were not opened. `false` while another message is on
-    /// the screen: to be tried again.
-    pub fn tell_unopened_copies(&mut self, folders: &[PathBuf]) -> bool {
+    /// Says which `copies` were not opened: the title of the workbook, when it is known, and where the copy
+    /// is. `false` while another message is on the screen: to be tried again.
+    pub fn tell_unopened_copies(&mut self, copies: &[(String, PathBuf)]) -> bool {
         if self.message.is_some() {
             return false;
         }
         let mut text = self.ui.language.tr(UNOPENED).to_owned();
-        for folder in folders {
+        for (title, path) in copies {
             text.push('\n');
-            text.push_str(&folder.to_string_lossy());
+            if !title.is_empty() {
+                text.push_str(title);
+                text.push_str(": ");
+            }
+            text.push_str(&path.to_string_lossy());
         }
         self.message = Some(("Local Sheets".into(), text));
         true

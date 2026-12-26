@@ -102,8 +102,8 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   copies as unsaved workbooks with no file, under a notice, and each is deleted when its workbook is saved or closed. A
   lock tells the copies of a running app from those of one that ended. The copies are in `LocalSheets\recovery` of
   `%LOCALAPPDATA%`, which does not roam (the settings folder on other systems). One that ends the app while it is opened or
-  first drawn is opened again once, and then no more (`opening` counts the starts in a row); a copy that is not opened stays on
-  the disk, and a message says in which folder. Not in a copy: what is typed in a dialog, a header or
+  first drawn is opened again once, by itself, and then no more (`opening` counts the starts in a row); a copy that is not
+  opened stays on the disk, and a message says which and where. Not in a copy: what is typed in a dialog, a header or
   a comment, the undo history, and **any workbook opened with a password**, which would be written in the clear. There is no copy at
   any other time: a crash still loses what was not saved.
 

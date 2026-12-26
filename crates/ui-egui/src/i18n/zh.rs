@@ -505,8 +505,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "已恢复：计算机关机时，此工作簿有未保存的更改。请保存以保留这些更改。"
         }
-        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
-            "无法打开含有未保存更改的工作簿副本。它们仍在以下文件夹中："
+        "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
+            "无法打开含有未保存更改的工作簿副本，它们仍在此计算机上。若要不再显示此消息，请删除每个副本所在的文件夹："
         }
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "此工作簿包含 VBA 宏。另存为 .xlsm 时 Local Sheets 会保留这些宏，但不会运行它们。"

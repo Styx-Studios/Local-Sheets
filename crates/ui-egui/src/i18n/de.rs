@@ -549,8 +549,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Wiederhergestellt: Diese Arbeitsmappe hatte nicht gespeicherte Änderungen, als der Computer heruntergefahren wurde. Speichern Sie sie, um sie zu behalten."
         }
-        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
-            "Kopien von Arbeitsmappen mit nicht gespeicherten Änderungen konnten nicht geöffnet werden. Sie befinden sich weiterhin in diesen Ordnern:"
+        "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
+            "Kopien von Arbeitsmappen mit nicht gespeicherten Änderungen konnten nicht geöffnet werden und befinden sich weiterhin auf diesem Computer. Damit diese Meldung nicht mehr erscheint, löschen Sie den Ordner jeder Kopie:"
         }
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Diese Arbeitsmappe enthält VBA-Makros. Local Sheets behält sie beim Speichern als .xlsm bei, führt sie aber nicht aus."

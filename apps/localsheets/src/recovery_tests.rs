@@ -151,9 +151,13 @@ fn what_cannot_be_opened_stays_where_it_is() {
     assert_eq!(copies(&dir).len(), 4);
     assert!(root.join("c").join("book.xlsx").exists());
     let said = app.message.take().expect("the person is told").1;
-    for (name, told) in [("a", true), ("b", true), ("c", true), ("being made", false)] {
-        assert_eq!(said.lines().any(|line| Path::new(line) == root.join(name)), told, "{name}: {said}");
-    }
+    // The title and the workbook, or what is known of them.
+    let mut lines: Vec<_> = said.lines().skip(1).map(str::to_owned).collect();
+    lines.sort();
+    let mut told = [root.join("a"), root.join("b"), root.join("c").join("book.xlsx")].map(|path| path.to_string_lossy().into_owned());
+    told[2].insert_str(0, "C: ");
+    told.sort();
+    assert_eq!(lines, told);
     recovery.tick(&mut app);
     assert!(app.message.is_none(), "once in each start");
 }
@@ -206,6 +210,73 @@ fn a_copy_that_ends_the_app_is_not_opened_at_every_start() {
         assert!(app.message.unwrap().1.contains(&*copies(&dir)[0].to_string_lossy()));
     }
     assert!(copies(&dir)[0].join("book.xlsx").exists());
+}
+
+/// A start whose frames are drawn until nothing more of the copies comes, or until one of `bad` is drawn,
+/// which ends the process: `None`.
+fn drawn(dir: &Folder, bad: &[&str]) -> Option<(SheetApp, Recovery)> {
+    let (mut app, mut recovery) = started(dir);
+    for _ in 0..500 {
+        let more = recovery.tick(&mut app);
+        if reopened(&app).iter().any(|title| bad.contains(&title.as_str())) {
+            return None;
+        }
+        if !more {
+            return Some((app, recovery));
+        }
+    }
+    panic!("the frames never end");
+}
+
+/// The bad copies are found one by one, and the good ones are never left behind with them.
+#[test]
+fn a_copy_that_ends_the_app_when_drawn_does_not_take_the_good_ones() {
+    for (all, bad) in [
+        (&["Bad", "B", "C"][..], &["Bad"][..]),
+        (&["A", "Bad", "C"], &["Bad"]),
+        (&["A", "B", "Bad"], &["Bad"]),
+        (&["Bad", "B", "Worse", "D"], &["Bad", "Worse"]),
+    ] {
+        let dir = Folder::new("recovery-crash-many");
+        for title in all {
+            leave_a_copy(&dir, title, title);
+        }
+        for crash in 0..=bad.len() {
+            assert!(drawn(&dir, bad).is_none(), "{all:?}, start {crash}");
+        }
+        for _ in 0..2 {
+            let (mut app, _recovery) = drawn(&dir, bad).expect("a start without the bad ones");
+            let mut titles = reopened(&app);
+            titles.sort();
+            let good: Vec<_> = all.iter().filter(|title| !bad.contains(title)).collect();
+            assert_eq!(titles.iter().collect::<Vec<_>>(), good, "{all:?}");
+            assert_eq!(app.session.documents().len(), good.len(), "no blank workbook beside them");
+            let said = app.message.take().expect("the person is told").1;
+            assert_eq!(said.lines().count(), 1 + bad.len(), "{said}");
+            assert!(bad.iter().all(|title| said.contains(&format!("\n{title}: "))), "{said}");
+            assert_eq!(copies(&dir).len(), all.len());
+        }
+    }
+}
+
+/// One of the suspects can't be read any more: the ones after it are still watched, one at a time.
+#[test]
+fn a_suspect_that_cannot_be_opened_does_not_hide_the_next() {
+    let dir = Folder::new("recovery-suspects");
+    for title in ["A", "Broken", "Bad"] {
+        leave_a_copy(&dir, title, title);
+    }
+    assert!(drawn(&dir, &["Bad"]).is_none());
+    for copy in copies(&dir) {
+        if Record::read(&copy).unwrap().title == "Broken" {
+            std::fs::write(copy.join("book.xlsx"), "not a workbook").unwrap();
+        }
+    }
+    assert!(drawn(&dir, &["Bad"]).is_none());
+    let (mut app, _recovery) = drawn(&dir, &["Bad"]).expect("only the good one");
+    assert_eq!(reopened(&app), ["A"]);
+    let said = app.message.take().unwrap().1;
+    assert!(said.contains("\nBad: ") && said.contains("\nBroken: "), "{said}");
 }
 
 /// A computer turned off in the first frames counts once, and a start that goes well forgets it. One that
@@ -272,7 +343,7 @@ fn a_copy_that_panics_does_not_take_the_start_with_it() {
     assert!(copies(&dir).iter().all(|copy| tries(copy) == 0), "the start went on");
     recovery.tick(&mut app);
     let said = app.message.take().unwrap().1;
-    assert_eq!(said.lines().skip(1).collect::<Vec<_>>(), [bad.borrow().to_string_lossy()]);
+    assert_eq!(said.lines().skip(1).collect::<Vec<_>>(), [format!("Bad: {}", bad.borrow().join("book.xlsx").display())]);
     assert_eq!(copies(&dir).len(), 3);
 }
 

@@ -1039,8 +1039,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Ανακτήθηκε: αυτό το βιβλίο εργασίας είχε μη αποθηκευμένες αλλαγές όταν έκλεισε ο υπολογιστής. Αποθηκεύστε το για να τις διατηρήσετε."
         }
-        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
-            "Δεν ήταν δυνατό το άνοιγμα αντιγράφων βιβλίων εργασίας με μη αποθηκευμένες αλλαγές. Βρίσκονται ακόμη σε αυτούς τους φακέλους:"
+        "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
+            "Δεν ήταν δυνατό το άνοιγμα αντιγράφων βιβλίων εργασίας με μη αποθηκευμένες αλλαγές και βρίσκονται ακόμη σε αυτόν τον υπολογιστή. Για να μην εμφανίζεται πια αυτό το μήνυμα, διαγράψτε τον φάκελο κάθε αντιγράφου:"
         }
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Αυτό το βιβλίο εργασίας περιέχει μακροεντολές VBA. Το Local Sheets τις διατηρεί όταν αποθηκεύετε ως .xlsm, αλλά δεν τις εκτελεί."

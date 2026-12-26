@@ -1091,8 +1091,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Recuperat: acest registru de lucru avea modificări nesalvate când computerul s-a închis. Salvați-l pentru a le păstra."
         }
-        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
-            "Copiile unor registre de lucru cu modificări nesalvate nu au putut fi deschise. Ele se află în continuare în aceste foldere:"
+        "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
+            "Copiile unor registre de lucru cu modificări nesalvate nu au putut fi deschise și se află în continuare pe acest computer. Pentru ca acest mesaj să nu mai apară, ștergeți folderul fiecăreia:"
         }
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Acest registru de lucru conține macrocomenzi VBA. Local Sheets le păstrează când salvați ca .xlsm, dar nu le execută."

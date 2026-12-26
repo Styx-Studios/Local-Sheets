@@ -1249,8 +1249,8 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
         "復元されました: このブックには、コンピューターの終了時に保存されていない変更がありました。保持するには保存してください。",
     ),
     (
-        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:",
-        "保存されていない変更があるブックのコピーを開けませんでした。コピーは次のフォルダーに残っています:",
+        "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:",
+        "保存されていない変更があるブックのコピーを開けませんでした。コピーはこのコンピューターに残っています。このメッセージを表示しないようにするには、それぞれのコピーのフォルダーを削除してください:",
     ),
     (
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them.",

@@ -7,14 +7,18 @@
 //! It goes when the person saves or closes the workbook, and never before.
 //!
 //! A copy that ends the app when it is opened, or in the first frames that draw it, must not do so at
-//! every start: `opening` counts the starts in a row that did not get past it, and after [`TRIES`] of
-//! them the copy is left alone. One interrupted start (the computer lost power) blocks nothing. A copy
-//! that is not opened, for this or any other reason, stays on the disk, and the app says where.
+//! every start, nor keep the good ones closed: `opening` counts the starts in a row that did not get past
+//! it. The copies without one are opened together. A copy that was open when a start ended is a suspect,
+//! and those are opened one at a time, each after the frames of the one before: the next crash is its own
+//! doing, and after [`TRIES`] the copy is left alone. So with one bad copy the first start ends with all of
+//! them on the screen, the second when it gets to the bad one, and the third has every other one. One
+//! interrupted start (the computer lost power) blocks nothing. A copy that is not opened, for this or any
+//! other reason, stays on the disk, and the app says which and where.
 //!
 //! What can still go wrong: the shutdown is called off, the app is closed right away, and a copy takes
 //! more than [`CLOSE_WAIT`] to be written. That copy stays, and comes back once at the next start.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fs::File;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
@@ -71,23 +75,37 @@ pub struct Recovery {
     writing: Option<Receiver<Written>>,
     /// The end of the session was called off: the copies being written go as they are done.
     cancelled: bool,
-    /// The frames since the start, up to [`FIRST_FRAMES`].
+    /// The workbooks whose copies were just opened and are being drawn for the first time, and for how many
+    /// frames, up to [`FIRST_FRAMES`].
+    drawing: Vec<u64>,
     frames: u32,
-    /// The folders of the copies that were not opened, until the person is told.
-    left: Vec<PathBuf>,
+    /// The copies that were open when an earlier start ended, to be opened one at a time.
+    suspects: VecDeque<(Box<Copy>, Record)>,
+    /// The copies that were not opened, by title and place, until the person is told.
+    left: Vec<(String, PathBuf)>,
     fill: Fill,
 }
 
 impl Recovery {
     /// The copies in the folder `root`. Nothing is read or made yet.
     pub fn new(root: PathBuf) -> Self {
-        Self { root, copies: HashMap::new(), writing: None, cancelled: false, frames: 0, left: Vec::new(), fill: Arc::new(fill) }
+        Self {
+            root,
+            copies: HashMap::new(),
+            writing: None,
+            cancelled: false,
+            drawing: Vec::new(),
+            frames: 0,
+            suspects: VecDeque::new(),
+            left: Vec::new(),
+            fill: Arc::new(fill),
+        }
     }
 
     /// Opens every copy that no running app holds, the oldest first. One that can't be opened stays where
     /// it is.
     pub fn reopen(&mut self, app: &mut SheetApp) {
-        self.reopen_with(app, |app, file, record| app.open_recovered(&file.to_string_lossy(), &record.title, record.path.as_deref()));
+        self.reopen_with(app, open_recovered);
     }
 
     fn reopen_with(&mut self, app: &mut SheetApp, open: impl Fn(&mut SheetApp, &Path, &Record) -> Result<u64, String>) {
@@ -100,34 +118,51 @@ impl Recovery {
         for dir in entries.flatten().map(|entry| entry.path()).filter(|dir| dir.is_dir()) {
             match self::found(&dir) {
                 Ok(copy) => found.extend(copy),
-                Err(e) => self.leave(dir, &e),
+                Err(e) => {
+                    log::warn!("recovery: the copy in {} can't be read, and stays there: {e}", dir.display());
+                    self.left.push((String::new(), dir));
+                }
             }
         }
         found.sort_by(|(_, a), (_, b)| a.saved.total_cmp(&b.saved));
-        for (copy, record) in found {
-            if copy.tries >= TRIES {
-                self.leave(copy.dir.clone(), "the app ended each time it was opened");
-                continue;
-            }
-            // Before the workbook is read: what ends the process runs nothing after it.
-            mark(&copy.dir, copy.tries.saturating_add(1));
-            let file = copy.dir.join(&record.file);
-            let opened = catch_unwind(AssertUnwindSafe(|| open(app, &file, &record))).unwrap_or_else(|_| Err("internal error".into()));
-            // Another copy that ends the app is not this one's doing. The frames that draw it count next.
-            mark(&copy.dir, if opened.is_ok() { copy.tries } else { 0 });
-            match opened {
-                Ok(uid) => {
-                    self.copies.insert(uid, copy);
-                }
-                Err(e) => self.leave(copy.dir.clone(), &e),
-            }
+        let (blocked, open_ones): (Vec<_>, Vec<_>) = found.into_iter().partition(|(copy, _)| copy.tries >= TRIES);
+        for (copy, record) in blocked {
+            self.leave(&copy, &record, "the app ended each time it was opened");
+        }
+        let (suspects, clean): (Vec<_>, Vec<_>) = open_ones.into_iter().partition(|(copy, _)| copy.tries > 0);
+        self.suspects = suspects.into();
+        for (copy, record) in clean {
+            self.open(app, copy, &record, &open);
+        }
+        // Something to start with, in the place of a blank workbook.
+        while self.drawing.is_empty()
+            && let Some((copy, record)) = self.suspects.pop_front()
+        {
+            self.open(app, copy, &record, &open);
         }
     }
 
-    /// The copy in `dir` stays there, for the person to be told of.
-    fn leave(&mut self, dir: PathBuf, why: &str) {
-        log::warn!("recovery: the copy in {} is not opened, and stays there: {why}", dir.display());
-        self.left.push(dir);
+    /// Opens one copy, to be watched while it is drawn for the first time.
+    fn open(&mut self, app: &mut SheetApp, copy: Box<Copy>, record: &Record, open: &impl Fn(&mut SheetApp, &Path, &Record) -> Result<u64, String>) {
+        // Before the workbook is read: what ends the process runs nothing after it.
+        mark(&copy.dir, copy.tries.saturating_add(1));
+        let file = copy.dir.join(&record.file);
+        let opened = catch_unwind(AssertUnwindSafe(|| open(app, &file, record))).unwrap_or_else(|_| Err("internal error".into()));
+        // Another copy that ends the app is not this one's doing. The frames that draw it count next.
+        mark(&copy.dir, if opened.is_ok() { copy.tries } else { 0 });
+        match opened {
+            Ok(uid) => {
+                self.copies.insert(uid, copy);
+                self.drawing.push(uid);
+            }
+            Err(e) => self.leave(&copy, record, &e),
+        }
+    }
+
+    /// `copy` stays where it is, for the person to be told of.
+    fn leave(&mut self, copy: &Copy, record: &Record, why: &str) {
+        log::warn!("recovery: the copy in {} is not opened, and stays there: {why}", copy.dir.display());
+        self.left.push((record.title.clone(), copy.dir.join(&record.file)));
     }
 
     /// The session of the system is ending: writes a copy of every unsaved workbook that has none like
@@ -169,33 +204,39 @@ impl Recovery {
     pub fn tick(&mut self, app: &mut SheetApp) -> bool {
         self.take_written();
         self.settle(app);
-        if !self.left.is_empty() && app.tell_unopened_copies(&self.left) {
+        // All of them at once: the suspects still to be opened may add to it.
+        if self.suspects.is_empty() && !self.left.is_empty() && app.tell_unopened_copies(&self.left) {
             self.left.clear();
         }
-        if self.frames >= FIRST_FRAMES || !self.copies.values().any(|copy| copy.reopened) {
-            return false;
+        if self.drawing.is_empty() {
+            let Some((copy, record)) = self.suspects.pop_front() else { return false };
+            self.open(app, copy, &record, &open_recovered);
+            if self.drawing.is_empty() {
+                // It was not opened: the next frame says so, and goes on to the next one.
+                return true;
+            }
         }
         // Only now: a start that finds no graphics never gets here, and says nothing about the copies.
         if self.frames == 0 {
-            self.reopened().for_each(|copy| mark(&copy.dir, copy.tries.saturating_add(1)));
+            self.drawn().for_each(|copy| mark(&copy.dir, copy.tries.saturating_add(1)));
         }
         self.frames += 1;
-        if self.frames == FIRST_FRAMES {
-            self.reopened().for_each(|copy| mark(&copy.dir, 0));
+        if self.frames >= FIRST_FRAMES {
+            self.got_past_the_copies();
         }
         true
     }
 
-    fn reopened(&self) -> impl Iterator<Item = &Copy> {
-        self.copies.values().map(|copy| &**copy).filter(|copy| copy.reopened)
+    /// The copies being drawn for the first time.
+    fn drawn(&self) -> impl Iterator<Item = &Copy> {
+        self.drawing.iter().filter_map(|doc| self.copies.get(doc)).map(|copy| &**copy)
     }
 
-    /// The app got here with the copies open: they are harmless.
+    /// The app got here with these copies open: they are harmless.
     fn got_past_the_copies(&mut self) {
-        if self.frames < FIRST_FRAMES {
-            self.frames = FIRST_FRAMES;
-            self.reopened().for_each(|copy| mark(&copy.dir, 0));
-        }
+        self.drawn().for_each(|copy| mark(&copy.dir, 0));
+        self.drawing.clear();
+        self.frames = 0;
     }
 
     fn settle(&mut self, app: &SheetApp) {
@@ -320,6 +361,10 @@ impl Record {
         let saved = record.get("savedAtMs").and_then(Value::as_f64).unwrap_or_default();
         Ok(Self { title: text("title").unwrap_or_default(), path: text("path"), file, saved })
     }
+}
+
+fn open_recovered(app: &mut SheetApp, file: &Path, record: &Record) -> Result<u64, String> {
+    app.open_recovered(&file.to_string_lossy(), &record.title, record.path.as_deref())
 }
 
 /// The copy in `dir`, taken by this process. `None` when there is none, or another process holds it.
