@@ -465,6 +465,30 @@ fn the_grid_takes_no_key_under_the_update_card() {
     assert!(app.editor.is_none() && !app.session.active().unwrap().is_dirty() && app.updates_rt.updater.prompt_open());
 }
 
+/// A field with the keyboard and nothing typed in it holds nothing once the card is there: the person
+/// would click the card's button again and again, with nothing to close.
+#[test]
+fn a_field_left_with_the_keyboard_does_not_hold_the_card() {
+    let mut app = app();
+    run(&mut app, "review.newComment", json!({"cell": "A1", "text": "First"}));
+    saved(&mut app);
+    app.grid.pane = Some("comments".into());
+    let mut h = harness(app);
+    let send = h.get_by_label("Send").rect();
+    let field = egui::pos2(send.left() - 30.0, send.center().y);
+    for pressed in [true, false] {
+        let button = egui::Event::PointerButton { pos: field, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        h.input_mut().events.extend([egui::Event::PointerMoved(field), button]);
+        h.run_steps(1);
+    }
+    h.run_steps(2);
+    assert!(h.ctx.text_edit_focused(), "the reply has the keyboard");
+    h.state_mut().updates_rt.updater.offer(a_release());
+    h.run_steps(3);
+    let ctx = h.ctx.clone();
+    assert!(!h.state_mut().holds_open_work(&ctx, 0.0));
+}
+
 /// The offer is drawn over everything: it goes before the app asks whether to save, whichever way it is
 /// closed.
 #[test]
