@@ -5,11 +5,21 @@
 //! (what it is a copy of), written last, and `owner.lock`. The process that wrote the copy, or that
 //! opened it, holds that lock while it runs, so another copy of the app neither offers nor deletes it.
 //! It goes when the person saves or closes the workbook, and never before.
+//!
+//! A copy that ends the app when it is opened, or in the first frames that draw it, must not do so at
+//! every start: `opening` counts the starts in a row that did not get past it, and after [`TRIES`] of
+//! them the copy is left alone. One interrupted start (the computer lost power) blocks nothing. A copy
+//! that is not opened, for this or any other reason, stays on the disk, and the app says where.
+//!
+//! What can still go wrong: the shutdown is called off, the app is closed right away, and a copy takes
+//! more than [`CLOSE_WAIT`] to be written. That copy stays, and comes back once at the next start.
 
 use std::collections::HashMap;
 use std::fs::File;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, SendError, TryRecvError};
 use std::time::{Duration, Instant};
 
 use localsheets_ui_egui::{SheetApp, Unsaved};
@@ -19,9 +29,18 @@ use crate::prefs::replace;
 
 const RECORD: &str = "record.json";
 const LOCK: &str = "owner.lock";
+/// How many starts in a row ended while they opened the copy, or drew it for the first time.
+const OPENING: &str = "opening";
+/// After this many the copy is no longer opened.
+const TRIES: u32 = 2;
+/// The app has shown what it opened, and goes on.
+const FIRST_FRAMES: u32 = 10;
 /// How long one phase of the end of the session waits for the copies. Windows gives the app about five
 /// seconds for everything; what is not done goes on being written until the system ends the process.
 pub const WAIT: Duration = Duration::from_millis(1500);
+/// How long a normal exit waits for a copy still being written, which it then deletes. That happens only
+/// right after a shutdown was called off.
+const CLOSE_WAIT: Duration = Duration::from_secs(30);
 /// A folder without a record is a copy that was cut short, or one being made right now: only one this
 /// old is cleared.
 const CUT_SHORT: Duration = Duration::from_secs(24 * 60 * 60);
@@ -34,11 +53,15 @@ struct Copy {
     of: Option<Unsaved>,
     /// It was there when the app started: it goes only when its workbook is saved or closed.
     reopened: bool,
+    /// What `opening` said when the app started.
+    tries: u32,
 }
 
 /// What a workbook's thread has to say: the copy, or why there is none, with the one it was to replace.
 type Written = (u64, Result<Box<Copy>, Failed>);
 type Failed = (String, Option<Box<Copy>>);
+/// Writes the copy of a workbook into its folder: [`fill`], or what a test puts in its place.
+type Fill = Arc<dyn Fn(&Path, &Unsaved) -> Result<(), String> + Send + Sync>;
 
 pub struct Recovery {
     root: PathBuf,
@@ -48,33 +71,63 @@ pub struct Recovery {
     writing: Option<Receiver<Written>>,
     /// The end of the session was called off: the copies being written go as they are done.
     cancelled: bool,
+    /// The frames since the start, up to [`FIRST_FRAMES`].
+    frames: u32,
+    /// The folders of the copies that were not opened, until the person is told.
+    left: Vec<PathBuf>,
+    fill: Fill,
 }
 
 impl Recovery {
-    /// The copies in the settings folder `settings`. Nothing is read or made yet.
-    pub fn new(settings: &Path) -> Self {
-        Self { root: settings.join("recovery"), copies: HashMap::new(), writing: None, cancelled: false }
+    /// The copies in the folder `root`. Nothing is read or made yet.
+    pub fn new(root: PathBuf) -> Self {
+        Self { root, copies: HashMap::new(), writing: None, cancelled: false, frames: 0, left: Vec::new(), fill: Arc::new(fill) }
     }
 
-    /// Opens every copy that no running app holds, the oldest first. One that can't be read stays where
+    /// Opens every copy that no running app holds, the oldest first. One that can't be opened stays where
     /// it is.
     pub fn reopen(&mut self, app: &mut SheetApp) {
+        self.reopen_with(app, |app, file, record| app.open_recovered(&file.to_string_lossy(), &record.title, record.path.as_deref()));
+    }
+
+    fn reopen_with(&mut self, app: &mut SheetApp, open: impl Fn(&mut SheetApp, &Path, &Record) -> Result<u64, String>) {
         let entries = match std::fs::read_dir(&self.root) {
             Ok(entries) => entries,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
             Err(e) => return log::warn!("recovery: cannot read {}: {e}", self.root.display()),
         };
-        let mut found: Vec<_> = entries.flatten().map(|entry| entry.path()).filter(|dir| dir.is_dir()).filter_map(|dir| self::found(&dir)).collect();
+        let mut found = Vec::new();
+        for dir in entries.flatten().map(|entry| entry.path()).filter(|dir| dir.is_dir()) {
+            match self::found(&dir) {
+                Ok(copy) => found.extend(copy),
+                Err(e) => self.leave(dir, &e),
+            }
+        }
         found.sort_by(|(_, a), (_, b)| a.saved.total_cmp(&b.saved));
         for (copy, record) in found {
+            if copy.tries >= TRIES {
+                self.leave(copy.dir.clone(), "the app ended each time it was opened");
+                continue;
+            }
+            // Before the workbook is read: what ends the process runs nothing after it.
+            mark(&copy.dir, copy.tries.saturating_add(1));
             let file = copy.dir.join(&record.file);
-            match app.open_recovered(&file.to_string_lossy(), &record.title, record.path.as_deref()) {
+            let opened = catch_unwind(AssertUnwindSafe(|| open(app, &file, &record))).unwrap_or_else(|_| Err("internal error".into()));
+            // Another copy that ends the app is not this one's doing. The frames that draw it count next.
+            mark(&copy.dir, if opened.is_ok() { copy.tries } else { 0 });
+            match opened {
                 Ok(uid) => {
                     self.copies.insert(uid, copy);
                 }
-                Err(e) => log::warn!("recovery: the copy in {} can't be opened, and stays there: {e}", copy.dir.display()),
+                Err(e) => self.leave(copy.dir.clone(), &e),
             }
         }
+    }
+
+    /// The copy in `dir` stays there, for the person to be told of.
+    fn leave(&mut self, dir: PathBuf, why: &str) {
+        log::warn!("recovery: the copy in {} is not opened, and stays there: {why}", dir.display());
+        self.left.push(dir);
     }
 
     /// The session of the system is ending: writes a copy of every unsaved workbook that has none like
@@ -82,6 +135,7 @@ impl Recovery {
     #[allow(clippy::disallowed_methods)] // the desktop app reads the clock here on purpose
     pub fn session_ending(&mut self, app: &SheetApp, deadline: Instant) -> usize {
         self.cancelled = false;
+        self.got_past_the_copies();
         // What the last phase left being written comes first: it may be all there is to write.
         self.wait(deadline);
         if self.writing.is_none() {
@@ -110,10 +164,38 @@ impl Recovery {
         self.remove_if(|_, copy| !copy.reopened);
     }
 
-    /// Called every frame: a copy whose workbook was saved or closed goes.
-    pub fn tick(&mut self, app: &SheetApp) {
+    /// Called every frame, before it is drawn: a copy whose workbook was saved or closed goes. Whether the
+    /// next frame should come by itself.
+    pub fn tick(&mut self, app: &mut SheetApp) -> bool {
         self.take_written();
         self.settle(app);
+        if !self.left.is_empty() && app.tell_unopened_copies(&self.left) {
+            self.left.clear();
+        }
+        if self.frames >= FIRST_FRAMES || !self.copies.values().any(|copy| copy.reopened) {
+            return false;
+        }
+        // Only now: a start that finds no graphics never gets here, and says nothing about the copies.
+        if self.frames == 0 {
+            self.reopened().for_each(|copy| mark(&copy.dir, copy.tries.saturating_add(1)));
+        }
+        self.frames += 1;
+        if self.frames == FIRST_FRAMES {
+            self.reopened().for_each(|copy| mark(&copy.dir, 0));
+        }
+        true
+    }
+
+    fn reopened(&self) -> impl Iterator<Item = &Copy> {
+        self.copies.values().map(|copy| &**copy).filter(|copy| copy.reopened)
+    }
+
+    /// The app got here with the copies open: they are harmless.
+    fn got_past_the_copies(&mut self) {
+        if self.frames < FIRST_FRAMES {
+            self.frames = FIRST_FRAMES;
+            self.reopened().for_each(|copy| mark(&copy.dir, 0));
+        }
     }
 
     fn settle(&mut self, app: &SheetApp) {
@@ -127,8 +209,9 @@ impl Recovery {
     /// one still being written included.
     #[allow(clippy::disallowed_methods)] // the desktop app reads the clock here on purpose
     pub fn close(&mut self, app: &SheetApp) {
-        self.wait(Instant::now() + WAIT);
+        self.wait(Instant::now() + CLOSE_WAIT);
         self.settle(app);
+        self.got_past_the_copies();
     }
 
     fn remove_if(&mut self, gone: impl Fn(&u64, &Copy) -> bool) {
@@ -148,21 +231,32 @@ impl Recovery {
     /// Writes the copies on a thread, one after the other: a big workbook must not hold the answer the
     /// system waits for.
     fn write(&mut self, works: Vec<Unsaved>) {
-        let jobs: Vec<_> = works.into_iter().map(|work| (self.copies.remove(&work.doc), work)).collect();
-        let root = self.root.clone();
+        self.write_on(works, |write| std::thread::Builder::new().name("recovery".into()).spawn(write).map(drop));
+    }
+
+    fn write_on(&mut self, works: Vec<Unsaved>, start: impl FnOnce(Box<dyn FnOnce() + Send>) -> std::io::Result<()>) {
+        let (root, fill) = (self.root.clone(), self.fill.clone());
+        let (give, jobs) = std::sync::mpsc::channel::<(Option<Box<Copy>>, Unsaved)>();
         let (tx, rx) = std::sync::mpsc::channel();
         let write = move || {
             for (old, work) in jobs {
                 let doc = work.doc;
-                if tx.send((doc, copy(&root, old, work))).is_err() {
+                if tx.send((doc, copy(&root, old, work, &*fill))).is_err() {
                     return;
                 }
             }
         };
-        match std::thread::Builder::new().name("recovery".into()).spawn(write) {
-            Ok(_) => self.writing = Some(rx),
-            Err(e) => log::warn!("recovery: no thread to write the copies: {e}"),
+        if let Err(e) = start(Box::new(write)) {
+            return log::warn!("recovery: no thread to write the copies: {e}");
         }
+        // The copies there are leave this side only now that somebody takes them.
+        for work in works {
+            let doc = work.doc;
+            if let Err(SendError((Some(old), _))) = give.send((self.copies.remove(&doc), work)) {
+                self.copies.insert(doc, old);
+            }
+        }
+        self.writing = Some(rx);
     }
 
     /// Waits for the copies being written, until `deadline`.
@@ -228,31 +322,42 @@ impl Record {
     }
 }
 
-/// The copy in `dir`, taken by this process. `None` when another one holds it, or it can't be read.
-fn found(dir: &Path) -> Option<(Box<Copy>, Record)> {
+/// The copy in `dir`, taken by this process. `None` when there is none, or another process holds it.
+fn found(dir: &Path) -> Result<Option<(Box<Copy>, Record)>, String> {
     let recorded = dir.join(RECORD).exists();
     if !recorded && !cut_short(dir) {
-        return None;
+        return Ok(None);
     }
-    let lock = match take(dir) {
-        Ok(lock) => lock?,
-        Err(e) => {
-            log::warn!("recovery: cannot take {}: {e}", dir.display());
-            return None;
-        }
-    };
-    let copy = Box::new(Copy { dir: dir.to_owned(), lock, of: None, reopened: true });
+    let Some(lock) = take(dir).map_err(|e| format!("{LOCK}: {e}"))? else { return Ok(None) };
+    let copy = Box::new(Copy { dir: dir.to_owned(), lock, of: None, reopened: true, tries: tries(dir) });
     if !recorded {
         remove(*copy);
-        return None;
+        return Ok(None);
     }
     // Read under the lock: whoever held it may have deleted the copy meanwhile.
-    match Record::read(dir) {
-        Ok(record) => Some((copy, record)),
-        Err(e) => {
-            log::warn!("recovery: the copy in {} can't be read, and stays there: {e}", dir.display());
-            None
-        }
+    if !dir.join(RECORD).exists() {
+        return Ok(None);
+    }
+    let record = Record::read(dir).map_err(|e| format!("{RECORD}: {e}"))?;
+    Ok(Some((copy, record)))
+}
+
+/// The starts in a row that the copy in `dir` ended.
+fn tries(dir: &Path) -> u32 {
+    match std::fs::read_to_string(dir.join(OPENING)) {
+        // One that says nothing was there all the same.
+        Ok(text) => text.trim().parse().unwrap_or(1),
+        Err(_) => 0,
+    }
+}
+
+/// Notes that `tries` starts did not get past the copy in `dir`.
+fn mark(dir: &Path, tries: u32) {
+    let file = dir.join(OPENING);
+    let marked = if tries == 0 { std::fs::remove_file(&file) } else { replace(&file, tries.to_string().as_bytes()) };
+    match marked {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => log::warn!("recovery: {}: {e}", file.display()),
+        _ => {}
     }
 }
 
@@ -272,12 +377,14 @@ fn take(dir: &Path) -> std::io::Result<Option<File>> {
 }
 
 /// Writes the copy of `work`, over the `old` one of the same workbook if there is one.
-fn copy(root: &Path, old: Option<Box<Copy>>, work: Unsaved) -> Result<Box<Copy>, Failed> {
+fn copy(root: &Path, old: Option<Box<Copy>>, work: Unsaved, fill: &dyn Fn(&Path, &Unsaved) -> Result<(), String>) -> Result<Box<Copy>, Failed> {
     let mut copy = match old {
         Some(old) => old,
         None => new_copy(root).map_err(|e| (e, None))?,
     };
-    match fill(&copy.dir, &work) {
+    // One workbook the writer fails on must not take the others with it.
+    let filled = catch_unwind(AssertUnwindSafe(|| fill(&copy.dir, &work))).unwrap_or_else(|_| Err("internal error".into()));
+    match filled {
         Ok(()) => {
             copy.of = Some(work);
             Ok(copy)
@@ -297,7 +404,7 @@ fn new_copy(root: &Path) -> Result<Box<Copy>, String> {
     let dir = root.join(id.iter().map(|byte| format!("{byte:02x}")).collect::<String>());
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let lock = take(&dir).map_err(|e| format!("{}: {e}", dir.display()))?.ok_or("another process has its lock")?;
-    Ok(Box::new(Copy { dir, lock, of: None, reopened: false }))
+    Ok(Box::new(Copy { dir, lock, of: None, reopened: false, tries: 0 }))
 }
 
 fn fill(dir: &Path, work: &Unsaved) -> Result<(), String> {

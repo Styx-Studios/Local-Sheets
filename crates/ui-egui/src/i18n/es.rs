@@ -614,6 +614,12 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Recuperado: este libro tenía cambios sin guardar cuando se apagó el equipo. Guárdelo para conservarlos."
         }
+        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
+            "No se pudieron abrir copias de libros con cambios sin guardar. Siguen en estas carpetas:"
+        }
+        "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
+            "Este libro contiene macros de VBA. Local Sheets las conserva al guardar como .xlsm, pero no las ejecuta."
+        }
         _ => return None,
     })
 }

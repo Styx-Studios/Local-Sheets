@@ -624,6 +624,12 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Obnoveno: tento sešit měl při vypnutí počítače neuložené změny. Chcete-li je zachovat, uložte ho."
         }
+        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
+            "Kopie sešitů s neuloženými změnami se nepodařilo otevřít. Jsou stále v těchto složkách:"
+        }
+        "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
+            "Tento sešit obsahuje makra VBA. Local Sheets je zachová při uložení jako .xlsm, ale nespouští je."
+        }
         _ => return None,
     })
 }

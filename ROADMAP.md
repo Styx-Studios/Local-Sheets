@@ -25,7 +25,8 @@ path to "ready for real work".
   were never checked in Excel.
 - **Recovery.** Unsaved workbooks are copied only when Windows signs out or shuts down, and come back at
   the next start; there is no copy while you work, so a crash or a power cut loses what was not
-  saved. A workbook opened with a password is never copied.
+  saved. A workbook opened with a password is never copied. A copy that makes the app crash is tried twice and
+  then left on the disk, with a message that says where.
 - **Keyboard.** Ribbon keytips are still partial, with fewer shortcuts than Excel.
 - **New spreadsheet from the file manager on Linux.** The packages install the `.desktop` file and
   the MIME types, but a "New document" template lives in each user's `~/Templates` (XDG), which a

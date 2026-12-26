@@ -478,6 +478,12 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Đã khôi phục: sổ làm việc này có thay đổi chưa lưu khi máy tính tắt. Hãy lưu để giữ lại các thay đổi đó."
         }
+        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
+            "Không thể mở bản sao của các sổ làm việc có thay đổi chưa lưu. Chúng vẫn nằm trong các thư mục này:"
+        }
+        "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
+            "Sổ làm việc này chứa macro VBA. Local Sheets giữ lại chúng khi bạn lưu dưới dạng .xlsm nhưng không chạy chúng."
+        }
         _ => return None,
     })
 }

@@ -517,6 +517,12 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "복구됨: 컴퓨터가 종료될 때 이 통합 문서에 저장되지 않은 변경 내용이 있었습니다. 유지하려면 저장하세요."
         }
+        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
+            "저장하지 않은 변경 내용이 있는 통합 문서의 복사본을 열 수 없습니다. 복사본은 다음 폴더에 그대로 있습니다:"
+        }
+        "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
+            "이 통합 문서에는 VBA 매크로가 있습니다. Local Sheets는 .xlsm으로 저장할 때 매크로를 유지하지만 실행하지는 않습니다."
+        }
         _ => return None,
     })
 }

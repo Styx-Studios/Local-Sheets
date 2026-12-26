@@ -585,6 +585,12 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Hersteld: deze werkmap had niet-opgeslagen wijzigingen toen de computer werd afgesloten. Sla de werkmap op om ze te behouden."
         }
+        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
+            "Kopieën van werkmappen met niet-opgeslagen wijzigingen konden niet worden geopend. Ze staan nog in deze mappen:"
+        }
+        "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
+            "Deze werkmap bevat VBA-macro's. Local Sheets behoudt ze als u opslaat als .xlsm, maar voert ze niet uit."
+        }
         _ => return None,
     })
 }

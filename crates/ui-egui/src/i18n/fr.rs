@@ -513,6 +513,12 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Récupéré : ce classeur contenait des modifications non enregistrées à l'arrêt de l'ordinateur. Enregistrez-le pour les conserver."
         }
+        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:" => {
+            "Des copies de classeurs contenant des modifications non enregistrées n'ont pas pu être ouvertes. Elles se trouvent toujours dans ces dossiers :"
+        }
+        "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
+            "Ce classeur contient des macros VBA. Local Sheets les conserve lors d'un enregistrement au format .xlsm, mais ne les exécute pas."
+        }
         _ => return None,
     })
 }

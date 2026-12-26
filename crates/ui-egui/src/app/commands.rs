@@ -3,6 +3,19 @@ use super::{
     formula_locale, i18n, json, now_ms, printing,
 };
 
+/// The name Save As offers for a workbook. One with VBA macros is offered as `.xlsm`, the type that
+/// keeps them, whatever it is called now.
+fn suggested_name(doc: &localsheets_engine::DocState) -> String {
+    let title = doc.display_title();
+    if doc.wb.vba_project.is_none() {
+        return title;
+    }
+    match localsheets_engine::io::FileKind::from_path(&title) {
+        Some(_) => std::path::Path::new(&title).with_extension("xlsm").to_string_lossy().into_owned(),
+        None => format!("{title}.xlsm"),
+    }
+}
+
 impl SheetApp {
     /// Runs an engine command (or a UI command) and handles UI requests it makes.
     pub fn run(&mut self, id: &str, params: Json) -> Result<Json, String> {
@@ -384,10 +397,15 @@ impl SheetApp {
                 }
             }
             "saveAs" => {
-                let suggested = self.session.active().map(|d| d.display_title()).unwrap_or_else(|| "Book1".into());
+                let suggested = self.session.active().map(suggested_name).unwrap_or_else(|| "Book1".into());
+                let vba = self.session.active().is_some_and(|d| d.wb.vba_project.is_some());
                 if let Some(pick) = &self.services.pick_save {
                     if let Some(path) = pick(&suggested) {
-                        let path = if std::path::Path::new(&path).extension().is_none() { format!("{path}.xlsx") } else { path };
+                        let path = if std::path::Path::new(&path).extension().is_none() {
+                            format!("{path}.{}", if vba { "xlsm" } else { "xlsx" })
+                        } else {
+                            path
+                        };
                         self.run_or_alert("file.save", json!({"path": path}));
                     }
                 } else if self.services.download.is_some()

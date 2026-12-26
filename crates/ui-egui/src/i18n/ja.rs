@@ -1248,6 +1248,14 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them.",
         "復元されました: このブックには、コンピューターの終了時に保存されていない変更がありました。保持するには保存してください。",
     ),
+    (
+        "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:",
+        "保存されていない変更があるブックのコピーを開けませんでした。コピーは次のフォルダーに残っています:",
+    ),
+    (
+        "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them.",
+        "このブックには VBA マクロが含まれています。Local Sheets は .xlsm として保存するとマクロを保持しますが、実行はしません。",
+    ),
 ];
 
 /// Translates an interface label; `None` for a label the catalog does not know, so `i18n.rs` can

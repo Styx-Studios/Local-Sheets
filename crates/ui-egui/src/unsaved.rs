@@ -1,16 +1,21 @@
 //! What would be lost if the app went away now, for the copies the desktop writes when the session of
 //! the system ends, and the way such a copy comes back.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use localsheets_engine::model::{Workbook, python};
 use localsheets_engine::{DocState, Session, Trust, io};
 use serde_json::{Value as Json, json};
 
+use crate::app::vba_notice;
 use crate::{Notice, NoticeKind, SheetApp, editor, formula_locale};
 
 /// The notice over a workbook that came back from a copy.
 const RECOVERED: &str = "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them.";
+
+/// The message about copies that were not opened.
+const UNOPENED: &str = "Copies of workbooks with unsaved changes could not be opened. They are still in these folders:";
 
 /// Engine commands that enter one draft (a cell or a text box) into the copy of its workbook.
 #[derive(Clone, Debug, PartialEq)]
@@ -148,7 +153,7 @@ impl SheetApp {
         if !bytes.starts_with(b"PK") {
             return Err("it is not a workbook".into());
         }
-        let (mut workbook, _) = io::open_bytes(file, &bytes).map_err(|e| e.to_string())?;
+        let (mut workbook, warnings) = io::open_bytes(file, &bytes).map_err(|e| e.to_string())?;
         // Where the relative paths to other workbooks were written for.
         workbook.source_dir = io::source_dir(file);
         workbook.source_path = original.and_then(io::source_path);
@@ -158,8 +163,31 @@ impl SheetApp {
         let uid = doc.uid;
         self.session.add_document(doc);
         self.follow_active_window();
-        self.notice = Some(Notice { text: self.ui.language.tr(RECOVERED).to_owned(), kind: NoticeKind::Info, action: None });
+        let recovered = self.ui.language.tr(RECOVERED);
+        let warnings: Vec<_> = warnings.iter().map(String::as_str).collect();
+        // Saved as .xlsx it would lose its macros: both things are said.
+        self.notice = Some(match vba_notice(&warnings) {
+            Some(vba) => Notice { text: format!("{recovered} {}", self.ui.language.tr(&vba.text)), ..vba },
+            None => Notice { text: recovered.to_owned(), kind: NoticeKind::Info, action: None },
+        });
         Ok(uid)
+    }
+}
+
+impl SheetApp {
+    /// Says in which `folders` there are copies that were not opened. `false` while another message is on
+    /// the screen: to be tried again.
+    pub fn tell_unopened_copies(&mut self, folders: &[PathBuf]) -> bool {
+        if self.message.is_some() {
+            return false;
+        }
+        let mut text = self.ui.language.tr(UNOPENED).to_owned();
+        for folder in folders {
+            text.push('\n');
+            text.push_str(&folder.to_string_lossy());
+        }
+        self.message = Some(("Local Sheets".into(), text));
+        true
     }
 }
 
@@ -261,5 +289,54 @@ mod tests {
         assert_eq!(doc.display_title(), "Budget.xlsx");
         let notice = next.notice.as_ref().unwrap();
         assert!(notice.text != RECOVERED && !notice.text.is_empty(), "translated");
+    }
+
+    #[test]
+    fn what_is_said_of_the_copies_is_translated() {
+        let vba = vba_notice(&["macros (VBA project) were kept but not executed"]).unwrap().text;
+        for language in crate::i18n::Language::ALL.into_iter().filter(|language| *language != crate::i18n::Language::En) {
+            for text in [RECOVERED, UNOPENED, &vba] {
+                assert_ne!(language.tr(text), text, "{language:?}");
+            }
+        }
+    }
+
+    /// A workbook with macros comes back saying both things, and Save As offers the type that keeps them.
+    #[test]
+    fn a_copy_with_macros_says_so_and_is_saved_with_them() {
+        let folder = std::env::temp_dir().join(format!("localsheets-unsaved-vba-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("book.xlsm");
+        let file = file.to_str().unwrap();
+        let mut app = app();
+        app.run("cell.set", json!({"cell": "A1", "input": "12"})).unwrap();
+        let vba = Arc::new(b"carried and never read".to_vec());
+        Arc::make_mut(&mut app.session.active_mut().unwrap().wb).vba_project = Some(vba.clone());
+        let work = app.unsaved().remove(0);
+        assert_eq!(work.file_name(), "book.xlsm");
+        std::fs::write(file, work.bytes(file).unwrap()).unwrap();
+        for (title, suggests) in [("Budget.xlsm", "Budget.xlsm"), ("Book1", "Book1.xlsm"), ("Q1 v1.2", "Q1 v1.2.xlsm"), ("Old.xlsx", "Old.xlsm")] {
+            let asked = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+            let (asks, target) = (asked.clone(), folder.join("Kept"));
+            let target = target.to_string_lossy().into_owned();
+            let pick = move |suggested: &str| {
+                asks.borrow_mut().push(suggested.to_owned());
+                // A name typed without its type.
+                Some(target.clone())
+            };
+            let mut next = SheetApp::new(Session::new(), Services { pick_save: Some(Box::new(pick)), ..Default::default() });
+            next.open_recovered(file, title, None).unwrap();
+            let notice = next.notice.clone().unwrap();
+            assert!(notice.text.contains(RECOVERED) && notice.text.contains("VBA"), "{}", notice.text);
+            assert!(notice.kind == NoticeKind::Warning && notice.action.is_some());
+            next.run_or_alert("file.save", json!({}));
+            next.after_engine();
+            assert_eq!(*asked.borrow(), [suggests]);
+            let kept = folder.join("Kept.xlsm");
+            let back = io::open_bytes("Kept.xlsm", &std::fs::read(&kept).unwrap()).unwrap().0;
+            assert_eq!(back.vba_project.as_ref(), Some(&vba), "{title}");
+            std::fs::remove_file(&kept).unwrap();
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

@@ -91,12 +91,18 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   Comments pane; printing; the button of the mouse down or a text field with the keyboard; an answer of the AI. Everything
   there ends by itself or is on the screen; an answer that says nothing new for 10 minutes stops counting. Not held, and
   lost: a question typed to the assistant whose field no longer has the keyboard, and the chat itself.
+- **Under a modal** (the update's card, a message) the keyboard is the modal's: `widgets::modal_open` keeps what is being typed
+  as it was, with the focus given back when it closes, and `widgets::enter_pressed` is how a dialog reads the Enter that
+  confirms it. A new field or dialog over the sheet uses them.
 - **The question about saving** is opened by `open_dialog` alone, which puts the update's offer away: it is drawn over all.
 - **The end of the Windows session** asks nothing and writes no file of the person's, with AutoSave on or off:
   `apps/localsheets/src/recovery.rs` writes a copy of every unsaved workbook of every window, on a thread, and waits 1.5
   seconds at most in each of the two phases. A cell or text box being typed goes into the copy alone. The next start opens the
   copies as unsaved workbooks with no file, under a notice, and each is deleted when its workbook is saved or closed. A
-  lock tells the copies of a running app from those of one that ended. Not in a copy: what is typed in a dialog, a header or
+  lock tells the copies of a running app from those of one that ended. The copies are in `LocalSheets\recovery` of
+  `%LOCALAPPDATA%`, which does not roam (the settings folder on other systems). One that ends the app while it is opened or
+  first drawn is opened again once, and then no more (`opening` counts the starts in a row); a copy that is not opened stays on
+  the disk, and a message says in which folder. Not in a copy: what is typed in a dialog, a header or
   a comment, the undo history, and **any workbook opened with a password**, which would be written in the clear. There is no copy at
   any other time: a crash still loses what was not saved.
 

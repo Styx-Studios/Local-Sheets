@@ -82,12 +82,12 @@ impl eframe::App for App {
         if let Some(prefs) = &mut self.prefs {
             prefs.tick(&self.app, ctx, Instant::now());
         }
-        if let Some(recovery) = &mut self.recovery {
-            recovery.tick(&self.app);
+        if let Some(recovery) = &mut self.recovery
+            && recovery.tick(&mut self.app)
+        {
+            ctx.request_repaint();
         }
-        if ctx.input(|input| input.viewport().close_requested()) && self.app.printing.busy() {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-        }
+        stay_open_while_printing(&mut self.app, ctx);
     }
     /// Forwards raw input to the shared app, then opens every non-empty dropped file path as a workbook.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
@@ -138,6 +138,14 @@ impl eframe::App for App {
     }
 }
 
+/// Calls off a close of the app while it prints. The next one asks again about what is unsaved by then.
+fn stay_open_while_printing(app: &mut SheetApp, ctx: &egui::Context) {
+    if app.printing.busy() && ctx.input(|input| input.viewport().close_requested()) {
+        ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        app.allow_close = false;
+    }
+}
+
 /// The settings folder: the preferences and, in `logs`, the log files.
 fn config_dir() -> Option<PathBuf> {
     if cfg!(target_os = "macos") {
@@ -150,6 +158,16 @@ fn config_dir() -> Option<PathBuf> {
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
             .map(|c| c.join("localsheets"))
     }
+}
+
+/// Where the copies of the unsaved workbooks go: beside the settings, but on Windows in the part of the
+/// profile that stays on the computer. A roaming one would carry whole workbooks to a server at every
+/// sign-out, and open them on another computer.
+///
+/// `local` is `%LOCALAPPDATA%`, which no other system has.
+fn recovery_dir(settings: &Path, local: Option<std::ffi::OsString>) -> PathBuf {
+    let local = local.filter(|dir| cfg!(windows) && !dir.is_empty());
+    local.map_or_else(|| settings.to_owned(), |dir| PathBuf::from(dir).join("LocalSheets")).join("recovery")
 }
 
 /// Runs without preferences (`LOCALSHEETS_NO_PREFS`, agents' test runs) neither read nor write
@@ -168,6 +186,26 @@ fn read_clipboard<T>(
         *clipboard = arboard::Clipboard::new().ok();
     }
     read(clipboard.as_mut()?).ok()
+}
+
+/// The name and the types (label, extension) the Save dialog offers for `suggested`. The suggested name's
+/// type comes first: an export asks for .pdf, .csv or .html, a workbook with VBA macros for .xlsm, the only
+/// one that keeps them.
+fn save_offer(suggested: &str) -> (String, Vec<(&'static str, &'static str)>) {
+    let mut types = vec![
+        ("Excel Workbook (.xlsx)", "xlsx"),
+        ("Excel Macro-Enabled Workbook (.xlsm)", "xlsm"),
+        ("CSV UTF-8 (.csv)", "csv"),
+        ("Web Page (.html)", "html"),
+        ("PDF (.pdf)", "pdf"),
+    ];
+    let path = Path::new(suggested);
+    let stem = path.file_stem().and_then(std::ffi::OsStr::to_str).unwrap_or("Book1");
+    let ext = path.extension().and_then(std::ffi::OsStr::to_str).unwrap_or_default();
+    // Stable: the others keep their order.
+    types.sort_by_key(|(_, x)| !ext.eq_ignore_ascii_case(x));
+    let ext = types.first().map_or("xlsx", |(_, x)| *x);
+    (format!("{stem}.{ext}"), types)
 }
 
 fn services() -> Services {
@@ -206,16 +244,10 @@ fn services() -> Services {
                 .and_then(|p| p.to_str().map(str::to_string))
         })),
         pick_save: Some(Box::new(|suggested: &str| {
-            let path = Path::new(suggested);
-            let stem = path.file_stem().and_then(std::ffi::OsStr::to_str).unwrap_or("Book1").to_string();
-            // The suggested name's type (an export asks for .pdf, .csv or .html) comes first.
-            const TYPES: [(&str, &str); 4] =
-                [("Excel Workbook (.xlsx)", "xlsx"), ("CSV UTF-8 (.csv)", "csv"), ("Web Page (.html)", "html"), ("PDF (.pdf)", "pdf")];
-            let ext = path.extension().and_then(std::ffi::OsStr::to_str).map(str::to_ascii_lowercase).filter(|e| TYPES.iter().any(|(_, x)| x == e));
-            let ext = ext.unwrap_or_else(|| "xlsx".to_string());
-            let mut dialog = rfd::FileDialog::new().set_file_name(format!("{stem}.{ext}"));
-            for (label, x) in TYPES.iter().filter(|(_, x)| *x == ext).chain(TYPES.iter().filter(|(_, x)| *x != ext)) {
-                dialog = dialog.add_filter(*label, &[*x]);
+            let (name, types) = save_offer(suggested);
+            let mut dialog = rfd::FileDialog::new().set_file_name(name);
+            for (label, ext) in types {
+                dialog = dialog.add_filter(label, &[ext]);
             }
             dialog.save_file().and_then(|p| p.to_str().map(str::to_string))
         })),
@@ -340,9 +372,10 @@ fn open_non_unicode(app: &mut SheetApp, path: &Path) {
     app.after_engine();
 }
 
-/// The app with its preferences and what it was asked to open. Made before there is a window: a start
+/// The app with its preferences (in `settings`), the workbooks that the end of the last session left
+/// unsaved (in `copies`) and what it was asked to open. Made before there is a window: a start
 /// that finds no graphics leaves it for the next one.
-fn create(request: &args::Request, settings: Option<&Path>) -> (SheetApp, Option<Prefs>, Option<Recovery>) {
+fn create(request: &args::Request, settings: Option<&Path>, copies: Option<PathBuf>) -> (SheetApp, Option<Prefs>, Option<Recovery>) {
     let mut session = Session::new();
     if let Some(s) = &request.sample
         && let Err(e) = session.execute("file.new", json!({"sample": s}))
@@ -353,8 +386,8 @@ fn create(request: &args::Request, settings: Option<&Path>) -> (SheetApp, Option
     app.use_system();
     app.start_update_check();
     let prefs = settings.map(|dir| Prefs::load(&mut app, dir));
-    // The workbooks that the end of the last session left unsaved, in the language just loaded.
-    let mut recovery = settings.map(Recovery::new);
+    // In the language just loaded.
+    let mut recovery = copies.map(Recovery::new);
     if let Some(recovery) = &mut recovery {
         recovery.reopen(&mut app);
     }
@@ -420,7 +453,8 @@ fn main() -> ExitCode {
             None => logger.no_file(),
         }
     }
-    let (mut app, prefs, recovery) = create(&request, settings.as_deref());
+    let (mut app, prefs, recovery) =
+        create(&request, settings.as_deref(), settings.as_deref().map(|dir| recovery_dir(dir, std::env::var_os("LOCALAPPDATA"))));
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Local Sheets")
         .with_inner_size([1440.0, 900.0])
@@ -550,6 +584,62 @@ mod start_tests {
         }
     }
 
+    /// A close that was let through and then called off by a print job let every later one through: what
+    /// changed meanwhile was gone without a question.
+    #[test]
+    fn a_close_called_off_by_printing_does_not_let_the_next_one_through() {
+        let mut session = Session::new();
+        session.new_workbook();
+        let (answer, print) = std::sync::mpsc::channel();
+        let print = RefCell::new(Some(print));
+        let submit = move |_, _| print.borrow_mut().take().expect("one job");
+        let mut app = SheetApp::new(session, Services { print_native: Some(Box::new(submit)), ..Default::default() });
+        app.follow_active_window();
+        app.printing.printers = vec![localsheets_ui_egui::printing::Printer { name: "Test".into(), label: String::new(), default: true }];
+        app.run("cell.set", json!({"cell": "A1", "input": "12"})).expect("something to print");
+        app.run("ui.printSettings", json!({"printer": "Test"})).expect("the printer");
+        app.run("ui.printSubmit", json!({"sheets": "active"})).expect("the job");
+        assert!(app.printing.busy());
+        let step = |app: &mut SheetApp, close: bool| {
+            let mut input = egui::RawInput::default();
+            if close {
+                input.viewports.entry(egui::ViewportId::ROOT).or_default().events.push(egui::ViewportEvent::Close);
+            }
+            let mut output = egui::Context::default().run_ui(input, |ui| stay_open_while_printing(app, ui.ctx()));
+            output.textures_delta.clear();
+            let sent = output.viewport_output.into_values().flat_map(|view| view.commands);
+            sent.filter(|command| *command == egui::ViewportCommand::CancelClose).count()
+        };
+        app.allow_close = true;
+        assert_eq!((step(&mut app, false), app.allow_close), (0, true), "nobody closes it");
+        assert_eq!((step(&mut app, true), app.allow_close), (1, false));
+        drop(answer);
+    }
+
+    #[test]
+    fn the_copies_go_where_the_profile_does_not_roam() {
+        let settings = Path::new("Roaming").join("LocalSheets");
+        let beside = settings.join("recovery");
+        let local = Path::new("Local").join("LocalSheets").join("recovery");
+        assert_eq!(recovery_dir(&settings, None), beside);
+        assert_eq!(recovery_dir(&settings, Some("".into())), beside);
+        assert_eq!(recovery_dir(&settings, Some("Local".into())), if cfg!(windows) { local } else { beside });
+    }
+
+    #[test]
+    fn the_save_dialog_offers_the_type_of_the_suggested_name_first() {
+        for (suggested, name, first) in [
+            ("Book1", "Book1.xlsx", "xlsx"),
+            ("Old.xls", "Old.xlsx", "xlsx"),
+            ("Budget.xlsm", "Budget.xlsm", "xlsm"),
+            ("Budget.XLSM", "Budget.xlsm", "xlsm"),
+            ("Report.pdf", "Report.pdf", "pdf"),
+        ] {
+            let (offered, types) = save_offer(suggested);
+            assert_eq!((offered.as_str(), types[0].1, types.len()), (name, first, 5), "{suggested}");
+        }
+    }
+
     /// The desktop app as the system finds it when the session ends: the preferences and the copies are
     /// written at both phases, no window is asked anything, and a session that goes on leaves nothing.
     /// (No macOS: it never says so, and the app there has parts of the running system in it.)
@@ -566,7 +656,7 @@ mod start_tests {
         app.ui.dark = true;
         // AutoSave stops the clock, not this.
         app.ui.autosave = false;
-        let recovery = Some(Recovery::new(dir.path()));
+        let recovery = Some(Recovery::new(dir.path().join("recovery")));
         let mut desktop = App { app, windows, prefs: Some(prefs), recovery };
         let copies = || std::fs::read_dir(dir.path().join("recovery")).map_or(0, |all| all.count());
         for phase in [eframe::SessionEndPhase::Query, eframe::SessionEndPhase::Ending] {

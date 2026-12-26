@@ -26,7 +26,7 @@ const CLI: &str = "apps/localsheets-cli/tests/it/main.rs";
 const CLI_TOKEN: &str = "apps/localsheets-cli/tests/it/control_token.rs";
 
 /// What reaches the system, as whole words of the Rust that says it, and the only files that may.
-const REACHES: [(&str, &[&str]); 40] = [
+const REACHES: [(&str, &[&str]); 41] = [
     // The clipboard and the native file dialogs.
     ("arboard", &[MAIN]),
     ("clipboard_win", &[]),
@@ -60,8 +60,9 @@ const REACHES: [(&str, &[&str]); 40] = [
     // The app's real folders.
     ("storage_dir", &[]),
     ("config_dir", &[MAIN, RUN]),
+    ("recovery_dir", &[MAIN]),
     ("\"APPDATA\"", &[MAIN, RUN, CLI]),
-    ("\"LOCALAPPDATA\"", &[RUN, CLI, "crates/ui-egui/src/fonts.rs"]),
+    ("\"LOCALAPPDATA\"", &[MAIN, RUN, CLI, "crates/ui-egui/src/fonts.rs"]),
     ("Paths::for_app", &[]),
     ("token_path", &[TOKEN]),
     ("write_token_file", &[TOKEN, CONTROL]),
