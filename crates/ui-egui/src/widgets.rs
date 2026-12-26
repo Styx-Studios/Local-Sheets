@@ -585,6 +585,17 @@ pub(crate) fn modal_open(ctx: &egui::Context) -> bool {
     ctx.memory(|m| m.top_modal_layer()).is_some()
 }
 
+/// [`modal_open`] but for the message box, for the cell editors: they look at `SheetApp::message` for
+/// that one. Its layer is still there in the frame after it closes, which is when they take the keyboard
+/// back, and what is typed right after it must not be lost.
+pub(crate) fn modal_open_besides_message(ctx: &egui::Context) -> bool {
+    ctx.memory(|m| m.top_modal_layer()).is_some_and(|layer| layer.id != message_box_id())
+}
+
+fn message_box_id() -> egui::Id {
+    egui::Id::unique("message_box")
+}
+
 /// Enter, for a dialog that it confirms: not under a modal, whose own button it presses.
 pub(crate) fn enter_pressed(ui: &Ui) -> bool {
     ui.memory(|m| m.is_above_modal_layer(ui.layer_id())) && ui.input(|i| i.key_pressed(egui::Key::Enter))
@@ -596,7 +607,7 @@ pub fn message_box(app: &mut SheetApp, ctx: &egui::Context) {
     let title = app.ui.language.tr(&title).to_owned();
     let msg = app.ui.language.tr_error(&msg);
     let mut close = false;
-    egui::Modal::new(egui::Id::unique("message_box")).show(ctx, |ui| {
+    egui::Modal::new(message_box_id()).show(ctx, |ui| {
         ui.set_width(380.0);
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::hover());

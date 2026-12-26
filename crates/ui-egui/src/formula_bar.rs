@@ -9,7 +9,7 @@ use crate::code_editor::{self, FieldOptions, Lang};
 use crate::editor::formula_refs;
 use crate::icons::{self, Icon};
 use crate::theme::{self, Tokens};
-use crate::widgets::modal_open;
+use crate::widgets::modal_open_besides_message;
 
 /// Lines the formula bar (and the in-cell editor) grows to before it scrolls.
 pub const MAX_LINES: usize = 5;
@@ -496,7 +496,7 @@ pub fn editor_widget(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, font: 
     let chars_before = ed.text.chars().count();
     // A dialog opened over the edit (Paste Name), or a modal, takes the keyboard until it closes,
     // and the editor takes it back afterwards.
-    let dialog_open = app.dialog.is_some() || modal_open(ui.ctx());
+    let dialog_open = app.dialog.is_some() || modal_open_besides_message(ui.ctx());
     if dialog_open && mine {
         ed.request_focus = true;
         ed.keep_selection = true;
@@ -632,7 +632,7 @@ fn editor_shortcuts(
 ) -> EditorKeyOutcome {
     let mut outcome = EditorKeyOutcome { action: None, arrow: false, cancel: false, to_python: false };
     // A message, a dialog or another modal owns Enter and Escape until it closes.
-    if !has_focus || !mine || app.message.is_some() || app.dialog.is_some() || modal_open(ui.ctx()) {
+    if !has_focus || !mine || app.message.is_some() || app.dialog.is_some() || modal_open_besides_message(ui.ctx()) {
         return outcome;
     }
     // Ctrl+Alt+Shift+P turns the edit into Python code.
@@ -802,12 +802,13 @@ fn python_editor(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, width: f32
     let Some(mut ed) = app.editor.take() else { return EditorInfo::default() };
     // A message box (the code was refused), a dialog or another modal over the edit has the
     // keyboard; the editor takes it back when it closes.
-    let blocked = app.message.is_some() || app.dialog.is_some() || modal_open(ui.ctx());
+    let blocked = app.message.is_some() || app.dialog.is_some() || modal_open_besides_message(ui.ctx());
     let mut caret = None;
     if blocked {
         ed.request_focus = true;
     } else {
-        // Focus left on nothing (a click on the sheet's chrome) comes back to the code.
+        // Focus left on nothing (a click on the sheet's chrome, a closed message box whose modal
+        // layer held it one more pass) comes back to the code.
         if std::mem::take(&mut ed.request_focus) || ui.memory(|m| m.focused()).is_none() {
             ui.memory_mut(|m| m.request_focus(id));
         }

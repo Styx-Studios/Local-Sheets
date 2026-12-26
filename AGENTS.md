@@ -91,9 +91,10 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   Comments pane; printing; the button of the mouse down or a text field with the keyboard; an answer of the AI. Everything
   there ends by itself or is on the screen; an answer that says nothing new for 10 minutes stops counting. Not held, and
   lost: a question typed to the assistant whose field no longer has the keyboard, and the chat itself.
-- **Under a modal** (the update's card, a message) the keyboard is the modal's: `widgets::modal_open` keeps what is being typed
-  as it was, with the focus given back when it closes, and `widgets::enter_pressed` is how a dialog reads the Enter that
-  confirms it. A new field or dialog over the sheet uses them.
+- **Under a modal** (the update's card, a message) the keyboard is the modal's: `widgets::modal_open` (the cell editors:
+  `modal_open_besides_message`) keeps what is being typed as it was, with the focus given back when it closes, and
+  `widgets::enter_pressed` is how a dialog reads the Enter that confirms it. A new field or dialog over the sheet uses
+  them.
 - **The question about saving** is opened by `open_dialog` alone, which puts the update's offer away: it is drawn over all.
 - **The end of the Windows session** asks nothing and writes no file of the person's, with AutoSave on or off:
   `apps/localsheets/src/recovery.rs` writes a copy of every unsaved workbook of every window, on a thread, and waits 1.5
