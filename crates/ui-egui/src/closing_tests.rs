@@ -523,7 +523,7 @@ fn what_is_being_typed_waits_behind_the_update_card() {
         h.run_steps(2);
         let before = text(h.state()).unwrap_or_else(|| panic!("{what}: nothing is open")).to_owned();
         assert!(before.contains('a'), "{what}: {before}");
-        h.state_mut().updates_rt.updater.offer(a_release());
+        h.state_mut().updates_rt.updater.offer_without_a_pause(a_release());
         h.run_steps(3);
         // Tab last: it walks the card, whose buttons Enter would press.
         for event in [egui::Event::Text("b".into()), key(egui::Key::Enter), key(egui::Key::Tab)] {
@@ -657,7 +657,7 @@ fn a_field_left_with_the_keyboard_does_not_hold_the_card() {
     }
     h.run_steps(2);
     assert!(h.ctx.text_edit_focused(), "the reply has the keyboard");
-    h.state_mut().updates_rt.updater.offer(a_release());
+    h.state_mut().updates_rt.updater.offer_without_a_pause(a_release());
     h.run_steps(3);
     let ctx = h.ctx.clone();
     assert!(!h.state_mut().holds_open_work(&ctx, 0.0));
