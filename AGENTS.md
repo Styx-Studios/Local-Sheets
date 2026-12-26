@@ -67,6 +67,39 @@ loopback only). The suite's shared crate is **`craft-mcp`** (source `local-libs`
 `--automation-read-root`/`--automation-write-root` do not exist in this app yet (see `docs/mcp.md`).
 Docs: `docs/mcp.md` and `docs/cli.md`.
 
+## Opening the window (`apps/localsheets/src/main.rs`)
+- **The first statement of `main` answers the OpenGL probe**, and nothing may come before it: the copy of the app that
+  tries the driver runs `main` down to there. A test checks the source, and `tests/it/opengl_probe_copy.rs` runs the copy.
+  Then the command line (`args.rs`): what only prints or is refused (an unknown option, named without its value, code 2)
+  ends before any folder, log or window; `tests/it/command_line.rs` holds it to that in a profile of its own.
+- **`craft_platform::graphics::Launch`** opens the window: on Windows it chooses the backends (DirectX 12 with the system's
+  own shader compiler; OpenGL only where DirectX 12 has no usable GPU and the driver loads in a copy; `WGPU_BACKEND` decides
+  alone) and starts a second time when the first finds no graphics. When nothing opens it says so in the language of
+  the preferences (on stderr with `--control`), the exit code is not 0, and `logs/graphics.log` in the settings folder has
+  the record. The app's own is `graphics.rs` alone (macOS on Intel) and XWayland.
+- **Preferences** (`prefs.rs`) are merged into `ui.json` and `prefs.json` a moment after they change, when the session of the
+  system ends and at exit, under a lock and through a temporary file: what another copy of the app saved is kept.
+- **No test reaches the system of whoever runs it**: an app is made without the updater's folders and the AI's
+  connections, and only `main` calls `SheetApp::use_system` (`crates/ui-egui/src/system.rs`). `system_tests.rs` reads the
+  sources and lists the files that may name each way to the system.
+
+## Closing the app (`crates/ui-egui/src/closing.rs`)
+- **An update** closes every window through the normal quit, whose question covers workbooks alone, so it waits while
+  `holds_open_work` says so: an unsaved workbook; in any window, a cell, a text box, a sheet's name or a header being typed and a
+  dialog that takes something (`ONLY_SHOW` lists those that don't; a new dialog holds until it is placed there); the AI's
+  dialogs and connections; steps of a macro not saved, recorded or being debugged, and a macro's question; a reply typed in the
+  Comments pane; printing; the button of the mouse down or a text field with the keyboard; an answer of the AI. Everything
+  there ends by itself or is on the screen; an answer that says nothing new for 10 minutes stops counting. Not held, and
+  lost: a question typed to the assistant whose field no longer has the keyboard, and the chat itself.
+- **The question about saving** is opened by `open_dialog` alone, which puts the update's offer away: it is drawn over all.
+- **The end of the Windows session** asks nothing and writes no file of the person's, with AutoSave on or off:
+  `apps/localsheets/src/recovery.rs` writes a copy of every unsaved workbook of every window, on a thread, and waits 1.5
+  seconds at most in each of the two phases. A cell or text box being typed goes into the copy alone. The next start opens the
+  copies as unsaved workbooks with no file, under a notice, and each is deleted when its workbook is saved or closed. A
+  lock tells the copies of a running app from those of one that ended. Not in a copy: what is typed in a dialog, a header or
+  a comment, the undo history, and **any workbook opened with a password**, which would be written in the clear. There is no copy at
+  any other time: a crash still loses what was not saved.
+
 ## Build
 ```
 cargo build --locked          # debug

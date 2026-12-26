@@ -111,8 +111,9 @@ only to the provider you chose; a local server such as llama.cpp or Ollama works
 ## Network and privacy
 
 - Your workbooks never leave the computer through the app.
-- When it starts, the app asks GitHub whether a newer release exists and offers it. There is no
-  setting to turn the check off yet; a check that fails stays in the log and says nothing.
+- When it starts, the app asks GitHub whether a newer release exists and offers it. "Check for
+  updates at startup" in File › Settings turns the check off; a check that fails stays in the log
+  and says nothing.
 - AI does nothing until you add a provider and your own key (see [AI](#ai)); then the text you send
   goes to that provider and nowhere else.
 - The JSON control channel listens on localhost only, and only when you start the app with
@@ -136,8 +137,10 @@ Security notes, all checkable in this repository:
 
 ## Download
 
-Windows (x64): an `.msi` per-machine or per-user installer, or a portable `.zip` with
-`localsheets.exe` and `localsheets-cli.exe`. Linux (x86_64): `.AppImage`, `.deb`, `.rpm`, `.tar.gz`
+Windows 10 version 1709 or later, 64-bit: an `.msi` per-machine or per-user installer, or a portable
+`.zip` with `localsheets.exe` and `localsheets-cli.exe`. Without a graphics card that DirectX 12 or
+OpenGL can use, the processor draws the window, more slowly; if nothing can draw it, the app says so
+and does not open. Linux (x86_64): `.AppImage`, `.deb`, `.rpm`, `.tar.gz`
 or an Arch `.pkg.tar.zst`. All in
 [Releases](https://github.com/Styx-Studios/Local-Sheets/releases/latest). macOS and BSD build from
 source; no artifacts are published for them.

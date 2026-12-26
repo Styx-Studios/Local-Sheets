@@ -48,7 +48,9 @@ including tests, 2026-10-10.
 4. **Rendering**: the egui grid reads display values (number formats applied in `engine/display.rs`)
    for the visible window only; charts render through `crates/chart` primitives.
 5. **Files**: `engine/io.rs` sniffs content (XLSX, XLSB, ODS) before trusting the extension and
-   dispatches to `crates/xlsx`; imports that lose data return warnings shown to the user.
+   dispatches to `crates/xlsx`; imports that lose data return warnings shown to the user. When the
+   Windows session ends, the desktop writes copies of the unsaved workbooks through the same writer
+   (`ui-egui/unsaved.rs`, `apps/localsheets/src/recovery.rs`) and opens them at the next start.
 
 ## UI building blocks
 

@@ -6,6 +6,10 @@ Start the desktop app with a control port:
 localsheets --control 7979            # or LOCALSHEETS_CONTROL_PORT=7979
 ```
 
+The port is a number from 1 to 65535. An option the app doesn't know, a port or a token that is
+missing or can't be one, is refused before anything opens: a line on stderr that names the option and never
+repeats its value, and exit code 2. After `--` everything is a file.
+
 ## Authentication
 
 The control port is reachable by every program on the machine, and by a web page that POSTs
@@ -13,9 +17,10 @@ The control port is reachable by every program on the machine, and by a web page
 (#777). **There is no way to turn this off.**
 
 - The app makes a token at start (256 random bits from the operating system, kept in memory) and
-  writes it to a file only you can read: `$XDG_RUNTIME_DIR/localsheets/control-<port>.token` (else
-  `~/.cache/localsheets/…`; Windows: `%USERPROFILE%\.localsheets\…`; the folder is mode 0700 and the
-  file 0600 on Unix). The path is printed on stderr. The token itself is never printed or logged.
+  writes it to a file in your own profile: `$XDG_RUNTIME_DIR/localsheets/control-<port>.token` (else
+  `~/.cache/localsheets/…`; Windows: `%USERPROFILE%\.localsheets\…`; on Unix the folder is
+  mode 0700 and the file 0600, so only you can read it; on Windows it has the permissions of your user folder, which
+  administrators can read too). The path is printed on stderr. The token itself is never printed or logged.
 - Or choose the token yourself: `LOCALSHEETS_CONTROL_TOKEN=…` (preferred) or `--control-token …`
   (visible in the process list), at least 16 characters. The app then writes no file.
 - The first line of a connection must be
@@ -24,8 +29,7 @@ The control port is reachable by every program on the machine, and by a web page
   token, another method, text that isn't JSON such as an HTTP request, no line within 10 s, or
   one longer than 4 KiB) gets `{"ok":false,"error":"authentication required"}` and the
   connection is closed. At most 16 connections may be waiting to send their token at once; past that a new
-  connection is closed before anything is read, so a client sees it closed before any answer to
-  its token: the app is busy, try again. After that, a line that isn't JSON also closes the connection.
+  connection gets `{"ok":false,"error":"busy: …"}` and is closed, its token never looked at: try again. Once authenticated, a line that isn't JSON also closes the connection.
 - `localsheets-cli send`/`mcp --connect` and `localsheets_mcp::Remote` do this themselves: they use
   `LOCALSHEETS_CONTROL_TOKEN` if set, else the token file of that port (so they work for the same
   user on the same machine without setup). Your own client reads the file or the variable.
