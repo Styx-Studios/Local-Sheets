@@ -28,7 +28,10 @@ pub struct Remote {
     token: String,
     /// How long the app has to answer the token ([`IO_TIMEOUT`]; shorter in tests).
     handshake_timeout: Duration,
-    conn: Option<(BufReader<TcpStream>, TcpStream)>,
+    /// The one handle to the socket, to write on too: on Windows every program started meanwhile
+    /// inherits the second that `TcpStream::try_clone` makes, and the app then doesn't see this side
+    /// close.
+    conn: Option<BufReader<TcpStream>>,
     next_id: u64,
 }
 
@@ -62,30 +65,24 @@ impl Remote {
         s.set_nodelay(true).ok();
         s.set_read_timeout(Some(self.handshake_timeout)).ok();
         s.set_write_timeout(Some(IO_TIMEOUT)).ok();
-        let read = s.try_clone()?;
-        let mut conn = (BufReader::new(read), s);
+        let mut conn = BufReader::new(s);
         Self::authenticate(&mut conn, &self.token, self.handshake_timeout)?;
-        conn.1.set_read_timeout(Some(IO_TIMEOUT)).ok();
+        conn.get_ref().set_read_timeout(Some(IO_TIMEOUT)).ok();
         self.conn = Some(conn);
         Ok(())
     }
 
     /// The handshake every connection starts with: the app closes one that doesn't send the token first.
     ///
-    /// A wrong token is answered `authentication required`. An app with every waiting place
-    /// taken closes the connection before reading anything, so a connection closed or reset
-    /// before any answer means the app is busy, or the port isn't the app's
-    /// ([`std::io::ErrorKind::ResourceBusy`]), as does an answer starting with `busy`. No answer
-    /// within `timeout` is its own error, so it doesn't read as nothing listening.
-    fn authenticate(conn: &mut (BufReader<TcpStream>, TcpStream), token: &str, timeout: Duration) -> std::io::Result<()> {
+    /// A wrong token is answered `authentication required`. An app with every waiting place taken
+    /// answers `busy` before it reads anything ([`std::io::ErrorKind::ResourceBusy`]); a connection
+    /// closed or reset with no answer is taken for the same, or for a port that isn't the app's. No
+    /// answer within `timeout` is its own error, so it doesn't read as nothing listening.
+    fn authenticate(conn: &mut BufReader<TcpStream>, token: &str, timeout: Duration) -> std::io::Result<()> {
         use std::io::ErrorKind::{BrokenPipe, ConnectionAborted, ConnectionReset, TimedOut, WouldBlock};
-        let (reader, writer) = conn;
         let mut reply = String::new();
-        let sent = writer
-            .write_all(crate::control_auth::auth_line(0, token).as_bytes())
-            .and_then(|()| writer.write_all(b"\n"))
-            .and_then(|()| writer.flush())
-            .and_then(|()| std::io::Read::take(reader, 64 * 1024).read_line(&mut reply));
+        let line = format!("{}\n", crate::control_auth::auth_line(0, token));
+        let sent = conn.get_mut().write_all(line.as_bytes()).and_then(|()| std::io::Read::take(conn, 64 * 1024).read_line(&mut reply));
         match sent {
             Ok(0) => return Err(busy("closed the connection")),
             Ok(_) => {}
@@ -118,14 +115,13 @@ impl Remote {
         if self.conn.is_none() {
             self.reconnect()?;
         }
-        let Some((reader, writer)) = self.conn.as_mut() else {
+        let Some(conn) = self.conn.as_mut() else {
             return Err(std::io::Error::new(std::io::ErrorKind::NotConnected, "not connected"));
         };
-        writer.write_all(line.as_bytes())?;
-        writer.write_all(b"\n")?;
-        writer.flush()?;
+        conn.get_mut().write_all(line.as_bytes())?;
+        conn.get_mut().write_all(b"\n")?;
         let mut reply = String::new();
-        let n = std::io::Read::take(reader, MAX_REPLY).read_line(&mut reply)?;
+        let n = std::io::Read::take(conn, MAX_REPLY).read_line(&mut reply)?;
         if n == 0 {
             return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "control channel closed"));
         }

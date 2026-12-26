@@ -3,10 +3,11 @@
 //! Anything on the machine, and a web page that POSTs `text/plain` to `127.0.0.1:<port>`, can
 //! reach a loopback port. So the first line of every connection must be
 //! `{"id":…,"method":"auth","params":{"token":"…"}}`, with the secret the app made at start. The
-//! app keeps it in memory and writes it to a file only the user can read (or the user chooses it
-//! with `LOCALSHEETS_CONTROL_TOKEN`); [`Remote`](crate::Remote) reads it from the same places.
+//! app keeps it in memory and writes it to a file in the user's own folder, readable by the user
+//! alone on Unix; Windows gives it the permissions of that folder (or the user chooses the token
+//! with `LOCALSHEETS_CONTROL_TOKEN`). [`Remote`](crate::Remote) reads it from the same places.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
@@ -68,9 +69,10 @@ pub fn check_first_line(line: &str, token: &str) -> Result<Value, Value> {
     }
 }
 
-/// Where the app writes the token it made for `port`, and where clients look for it: a folder
-/// only the user can open (`$XDG_RUNTIME_DIR/localsheets`, else `~/.cache/localsheets`; on Windows
-/// `%USERPROFILE%\.localsheets`), file `control-<port>.token`. `None` when no such folder is known.
+/// Where the app writes the token it made for `port`, and where clients look for it: file
+/// `control-<port>.token` in a folder of the user's (`$XDG_RUNTIME_DIR/localsheets`, else
+/// `~/.cache/localsheets`, which only the user can open; on Windows `%USERPROFILE%\.localsheets`,
+/// with the permissions the profile gives it). `None` when no such folder is known.
 pub fn token_path(port: u16) -> Option<PathBuf> {
     let dir = if cfg!(windows) {
         PathBuf::from(std::env::var_os("USERPROFILE").filter(|v| !v.is_empty())?).join(".localsheets")
@@ -101,12 +103,18 @@ pub fn client_token(addr: &str) -> Result<String, String> {
     }
 }
 
-/// Write `token` to [`token_path`] for the app: the folder is made private (mode 0700 on Unix),
-/// an older file is replaced, and the new one is created readable by the user only (mode 0600).
-/// Returns the path.
+/// Write `token` to [`token_path`] for the app. Returns the path.
 pub fn write_token_file(port: u16, token: &str) -> std::io::Result<PathBuf> {
-    use std::io::Write;
     let path = token_path(port).ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no user folder for the control token"))?;
+    write_token_to(&path, token)?;
+    Ok(path)
+}
+
+/// Write `token` to the file `path`, replacing an older one. On Unix its folder is made private
+/// (mode 0700) and the file is created readable by the user only (mode 0600); on Windows both have
+/// the permissions they inherit.
+pub(crate) fn write_token_to(path: &Path, token: &str) -> std::io::Result<()> {
+    use std::io::Write;
     let dir = path.parent().ok_or_else(|| std::io::Error::other("token path has no folder"))?;
     std::fs::create_dir_all(dir)?;
     #[cfg(unix)]
@@ -116,7 +124,7 @@ pub fn write_token_file(port: u16, token: &str) -> std::io::Result<PathBuf> {
         std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
     }
     // Replace rather than open: a leftover file may have looser permissions, or be a link.
-    match std::fs::remove_file(&path) {
+    match std::fs::remove_file(path) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(e),
@@ -128,8 +136,7 @@ pub fn write_token_file(port: u16, token: &str) -> std::io::Result<PathBuf> {
         use std::os::unix::fs::OpenOptionsExt;
         opts.mode(0o600);
     }
-    let mut f = opts.open(&path)?;
+    let mut f = opts.open(path)?;
     f.write_all(token.as_bytes())?;
-    f.write_all(b"\n")?;
-    Ok(path)
+    f.write_all(b"\n")
 }

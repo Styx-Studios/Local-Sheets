@@ -16,8 +16,8 @@ const TOKEN: &str = "cli-test-token-0123456789abcdef";
 /// The CLI with no token of the user's and its user folders under `home`, so a test never reads
 /// the real token file.
 fn bin(home: &Path) -> Command {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_localsheets-cli"));
-    c.env_remove("LOCALSHEETS_CONTROL_TOKEN").env("USERPROFILE", home).env("HOME", home).env("XDG_RUNTIME_DIR", home);
+    let mut c = crate::isolated();
+    c.env("USERPROFILE", home).env("HOME", home).env("XDG_RUNTIME_DIR", home);
     c.stdin(Stdio::null());
     c
 }

@@ -24,9 +24,13 @@ const MAX_LINE: usize = 64 * 1024 * 1024;
 /// How long a new connection may take to send its token, in total.
 const AUTH_TIMEOUT: Duration = Duration::from_secs(10);
 /// How many connections may be waiting to authenticate at once. Anyone on the machine can
-/// connect without the token, so past this a new connection is closed before anything is read:
-/// each waiting one holds a thread and a socket.
+/// connect without the token, so past this a new connection is told `busy` and closed before
+/// anything is read: each waiting one holds a thread and a socket.
 const MAX_PENDING_AUTH: usize = 16;
+/// The longest a connection told `busy` is kept, for its client to read that.
+const REFUSED_GRACE: Duration = Duration::from_millis(250);
+/// How many of those are kept at once, each on a thread of its own; past this one is closed at once.
+const MAX_REFUSING: usize = 16;
 
 /// How the server treats connections that haven't authenticated yet.
 #[derive(Clone, Copy)]
@@ -37,11 +41,12 @@ struct AuthLimits {
 
 const AUTH_LIMITS: AuthLimits = AuthLimits { timeout: AUTH_TIMEOUT, max_pending: MAX_PENDING_AUTH };
 
-/// A connection that is still waiting to authenticate; dropping it frees its place.
+/// The place of a connection that is still waiting to authenticate, or being refused; dropping it
+/// frees the place.
 struct Pending(Arc<AtomicUsize>);
 
 impl Pending {
-    /// A place among the `max` waiting connections, or `None` when they are all taken.
+    /// A place among `max`, `waiting` of them taken, or `None` when they are all taken.
     fn claim(waiting: &Arc<AtomicUsize>, max: usize) -> Option<Pending> {
         waiting.try_update(Ordering::AcqRel, Ordering::Acquire, |n| (n < max).then_some(n + 1)).ok()?;
         Some(Pending(Arc::clone(waiting)))
@@ -55,7 +60,8 @@ impl Drop for Pending {
 }
 
 /// The secret of this run: the one the user chose (`--control-token`, `LOCALSHEETS_CONTROL_TOKEN`),
-/// else 256 random bits from the operating system, written to a file only the user can read.
+/// else 256 random bits from the operating system, written to a file in the user's own folder
+/// ([`control_auth::write_token_file`]).
 fn make_token(port: u16, chosen: Option<String>) -> std::io::Result<String> {
     if let Some(t) = chosen.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
         if t.len() < control_auth::MIN_TOKEN_LEN {
@@ -88,6 +94,7 @@ fn serve_listener(listener: TcpListener, token: Arc<str>, ctx: egui::Context) ->
 fn serve_listener_with(listener: TcpListener, token: Arc<str>, ctx: egui::Context, limits: AuthLimits) -> std::io::Result<Receiver<ControlRequest>> {
     let (tx, rx) = channel();
     let waiting = Arc::new(AtomicUsize::new(0));
+    let refusing = Arc::new(AtomicUsize::new(0));
     std::thread::Builder::new().name("control".into()).spawn(move || {
         for stream in listener.incoming() {
             let Ok(stream) = stream else {
@@ -95,8 +102,10 @@ fn serve_listener_with(listener: TcpListener, token: Arc<str>, ctx: egui::Contex
                 std::thread::sleep(Duration::from_millis(50));
                 continue;
             };
-            // Dropping the stream closes it before anything is read.
-            let Some(place) = Pending::claim(&waiting, limits.max_pending) else { continue };
+            let Some(place) = Pending::claim(&waiting, limits.max_pending) else {
+                refuse_as_busy(stream, &refusing);
+                continue;
+            };
             let tx = tx.clone();
             let ctx = ctx.clone();
             let token = Arc::clone(&token);
@@ -107,29 +116,55 @@ fn serve_listener_with(listener: TcpListener, token: Arc<str>, ctx: egui::Contex
     Ok(rx)
 }
 
+/// Tells a connection there is no room for it, and closes it.
+///
+/// Closing a socket with something unread in it resets the connection, and the client would lose the
+/// answer to its token: so what it sends is read and thrown away for up to [`REFUSED_GRACE`], on a
+/// thread of its own, as the accepting one goes straight back to accepting.
+#[allow(clippy::disallowed_methods)] // the desktop app reads the clock here on purpose
+fn refuse_as_busy(mut stream: TcpStream, refusing: &Arc<AtomicUsize>) {
+    let Some(place) = Pending::claim(refusing, MAX_REFUSING) else { return };
+    let refuse = move || {
+        let _place = place;
+        let _ = stream.set_write_timeout(Some(REFUSED_GRACE));
+        let busy = format!("{}\n", json!({"ok": false, "error": "busy: too many connections are waiting to authenticate"}));
+        if stream.write_all(busy.as_bytes()).and_then(|()| stream.shutdown(std::net::Shutdown::Write)).is_err() {
+            return;
+        }
+        let started = Instant::now();
+        let mut unread = [0; 4096];
+        while let Some(left) = REFUSED_GRACE.checked_sub(started.elapsed()).filter(|left| !left.is_zero()) {
+            if stream.set_read_timeout(Some(left)).is_err() || !matches!(stream.read(&mut unread), Ok(1..)) {
+                break;
+            }
+        }
+    };
+    if let Err(e) = std::thread::Builder::new().name("control-refused".into()).spawn(refuse) {
+        log::warn!("control channel: no thread to refuse a connection: {e}");
+    }
+}
+
 /// Read the connection's first line (at most [`control_auth::MAX_AUTH_LINE`] bytes, within
 /// `timeout` in total) and check the token. `true` when the peer may go on.
 #[allow(clippy::disallowed_methods)] // the desktop app reads the clock here on purpose
-fn authenticate(reader: &mut BufReader<TcpStream>, out: &mut TcpStream, token: &str, timeout: Duration) -> bool {
+fn authenticate(conn: &mut BufReader<TcpStream>, token: &str, timeout: Duration) -> bool {
     let deadline = Instant::now().checked_add(timeout).unwrap_or_else(Instant::now);
     let mut first = Vec::new();
-    let read = read_auth_line(reader, &mut first, deadline);
+    let read = read_auth_line(conn, &mut first, deadline);
     let verdict = match (read, std::str::from_utf8(&first)) {
         (Ok(()), Ok(line)) if line.ends_with('\n') => control_auth::check_first_line(line, token),
         _ => Err(json!({"ok": false, "error": "authentication required"})),
     };
     let allowed = verdict.is_ok();
     let reply = verdict.unwrap_or_else(|e| e);
-    let _ = writeln!(out, "{reply}");
-    let _ = reader.get_ref().set_read_timeout(None);
+    let _ = writeln!(conn.get_mut(), "{reply}");
+    let _ = conn.get_ref().set_read_timeout(None);
     allowed
 }
 
 /// Read the first line, at most [`control_auth::MAX_AUTH_LINE`] bytes, by `deadline`.
 ///
-/// The timeout goes on the handle the reader reads: on Windows a `try_clone` of the stream keeps
-/// its own, so one set on the writing half never fired (a silent peer held its thread forever).
-/// It is shortened before every read, so a peer sending one byte at a time can't stretch it.
+/// The timeout is shortened before every read, so a peer sending one byte at a time can't stretch it.
 #[allow(clippy::disallowed_methods)] // the desktop app reads the clock here on purpose
 fn read_auth_line(reader: &mut BufReader<TcpStream>, line: &mut Vec<u8>, deadline: Instant) -> std::io::Result<()> {
     let max = control_auth::MAX_AUTH_LINE;
@@ -219,11 +254,12 @@ fn is_http_request_line(text: &str) -> bool {
         || text.rsplit_once(' ').is_some_and(|(_, version)| version.starts_with("HTTP/"))
 }
 
+/// Answers one connection, through one handle to its socket: on Windows every program started
+/// meanwhile (a web page opened from the app) inherits the second that `TcpStream::try_clone` makes,
+/// and the client then doesn't see the connection close.
 fn serve(stream: TcpStream, token: &str, tx: Sender<ControlRequest>, ctx: egui::Context, auth_timeout: Duration, place: Option<Pending>) {
-    let Ok(read) = stream.try_clone() else { return };
-    let mut out = stream;
-    let mut reader = BufReader::new(read);
-    let allowed = authenticate(&mut reader, &mut out, token, auth_timeout);
+    let mut conn = BufReader::new(stream);
+    let allowed = authenticate(&mut conn, token, auth_timeout);
     // Authenticated or refused, the connection no longer counts as waiting.
     drop(place);
     if !allowed {
@@ -231,7 +267,7 @@ fn serve(stream: TcpStream, token: &str, tx: Sender<ControlRequest>, ctx: egui::
     }
     let mut buf = Vec::new();
     loop {
-        let reject = match read_bounded_line(&mut reader, &mut buf, MAX_LINE) {
+        let reject = match read_bounded_line(&mut conn, &mut buf, MAX_LINE) {
             Ok(false) => break,
             // The peer is gone before sending a line: nobody to tell.
             Err(_) if buf.is_empty() => break,
@@ -261,7 +297,7 @@ fn serve(stream: TcpStream, token: &str, tx: Sender<ControlRequest>, ctx: egui::
                     if let Some(o) = reply.as_object_mut() {
                         o.insert("id".into(), id);
                     }
-                    if writeln!(out, "{reply}").is_err() {
+                    if writeln!(conn.get_mut(), "{reply}").is_err() {
                         break;
                     }
                     continue;
@@ -269,7 +305,7 @@ fn serve(stream: TcpStream, token: &str, tx: Sender<ControlRequest>, ctx: egui::
             },
         };
         // The connection closes either way; a peer that can't read the reason loses nothing.
-        let _ = writeln!(out, "{}", json!({"ok": false, "error": reject}));
+        let _ = writeln!(conn.get_mut(), "{}", json!({"ok": false, "error": reject}));
         break;
     }
 }
@@ -469,6 +505,7 @@ mod tests {
     /// Peers without the token can't pile up threads: past the cap a new connection is closed at
     /// once, and a waiting one that authenticates frees its place.
     #[test]
+    #[allow(clippy::disallowed_methods)] // a native-only test of the desktop app
     fn connections_waiting_to_authenticate_are_capped() {
         let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
         let addr = listener.local_addr().unwrap();
@@ -478,8 +515,12 @@ mod tests {
         let mut first = TcpStream::connect(addr).unwrap();
         let _second = TcpStream::connect(addr).unwrap();
         std::thread::sleep(Duration::from_millis(200));
-        let (closed, took) = closed_within(TcpStream::connect(addr).unwrap(), Duration::from_secs(5));
-        assert!(closed && took < Duration::from_secs(3), "a third waiting connection was kept");
+        // Told why, even when it sent its token first, and closed.
+        let started = Instant::now();
+        let told = lines(addr, &format!("{}\n", control_auth::auth_line(1, TOKEN)));
+        assert!(started.elapsed() < Duration::from_secs(3), "a third waiting connection was kept");
+        assert_eq!(told.len(), 1, "{told:?}");
+        assert!(told[0]["error"].as_str().unwrap().starts_with("busy"), "{told:?}");
 
         first.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         first.write_all(format!("{}\n", control_auth::auth_line(1, TOKEN)).as_bytes()).unwrap();
@@ -496,7 +537,7 @@ mod tests {
     }
 
     /// A client that finds every waiting place taken is told the app is busy, not that its token
-    /// was refused: the server closes such a connection before reading anything.
+    /// was refused.
     #[test]
     fn a_full_server_reads_as_busy_to_the_client() {
         let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
@@ -517,7 +558,63 @@ mod tests {
             })
             .expect("the place was never taken");
         assert_eq!(err.kind(), std::io::ErrorKind::ResourceBusy, "{err}");
-        assert!(!err.to_string().contains("refused the control token"), "{err}");
+        assert!(err.to_string().contains("the app answered: busy"), "{err}");
+    }
+
+    /// A program that a test starts and that lives until its standard input closes: this test, run
+    /// by itself again.
+    #[test]
+    fn a_program_that_waits() {
+        if std::env::var_os(WAITS).is_some() {
+            println!("waiting");
+            let _ = std::io::stdin().read_line(&mut String::new());
+        }
+    }
+
+    const WAITS: &str = "LOCALSHEETS_TEST_PROGRAM_WAITS";
+
+    struct Program(std::process::Child);
+
+    impl Program {
+        fn start() -> Self {
+            let mut program = Self(
+                std::process::Command::new(std::env::current_exe().unwrap())
+                    .args(["--exact", "control_server::tests::a_program_that_waits", "--nocapture"])
+                    .env(WAITS, "1")
+                    .stdin(std::process::Stdio::piped())
+                    .stdout(std::process::Stdio::piped())
+                    .spawn()
+                    .unwrap(),
+            );
+            let mut said = BufReader::new(program.0.stdout.take().unwrap()).lines();
+            assert!(said.any(|line| line.is_ok_and(|line| line.contains("waiting"))), "the program did not start");
+            program
+        }
+    }
+
+    impl Drop for Program {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    /// A program the app starts (the browser, for a link) lives on: a client that authenticated
+    /// still sees its connection close.
+    #[test]
+    fn a_program_started_meanwhile_does_not_keep_the_connection_open() {
+        let mut client = TcpStream::connect(spawn()).unwrap();
+        client.write_all(format!("{}\n", control_auth::auth_line(1, TOKEN)).as_bytes()).unwrap();
+        client.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut client = BufReader::new(client);
+        let mut reply = String::new();
+        client.read_line(&mut reply).unwrap();
+        assert_eq!(serde_json::from_str::<Json>(&reply).unwrap()["ok"], json!(true), "{reply}");
+        let mut program = Program::start();
+        client.get_mut().write_all(b"not a request\n").unwrap();
+        let (closed, took) = closed_within(client.into_inner(), Duration::from_secs(5));
+        assert!(closed, "the program holds the connection ({took:?})");
+        assert!(program.0.try_wait().unwrap().is_none(), "the program ended before the connection was looked at");
     }
 
     #[test]

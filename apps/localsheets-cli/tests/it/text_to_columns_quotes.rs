@@ -1,5 +1,3 @@
-use std::process::Command;
-
 #[test]
 fn text_to_columns_preserves_doubled_quotes() {
     let dir = std::env::temp_dir().join(format!("localsheets-t2c-{}", std::process::id()));
@@ -13,7 +11,7 @@ fn text_to_columns_preserves_doubled_quotes() {
         ),
     )
     .expect("write commands");
-    let output = Command::new(env!("CARGO_BIN_EXE_localsheets-cli"))
+    let output = crate::isolated()
         .args(["run", "--script"])
         .arg(&script)
         .args(["--print", "A1:B1", "--csv", "--quiet"])

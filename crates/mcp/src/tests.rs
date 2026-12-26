@@ -444,21 +444,30 @@ fn control_auth_handshake_and_compare() {
     assert_eq!(hex(&[0x00, 0xab, 0xff]), "00abff");
 }
 
+/// Never `write_token_file`, whose folder is the user's own: a client would read this token there.
+#[test]
+fn a_new_control_token_replaces_the_file() {
+    let path = tmp("token-replaced").join("control-7979.token");
+    for token in ["tok-0123456789abcdef", "tok-1123456789abcdef"] {
+        crate::control_auth::write_token_to(&path, token).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), format!("{token}\n"));
+    }
+    std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+}
+
 #[cfg(unix)]
 #[test]
 fn control_token_file_is_private() {
     use std::os::unix::fs::PermissionsExt;
-    // Unique port per run so parallel tests don't share a file; the folder is the real one.
-    let port = 40_000 + (std::process::id() % 20_000) as u16;
-    let path = crate::control_auth::write_token_file(port, "tok-0123456789abcdef").unwrap();
+    let path = tmp("token-private").join("control-7979.token");
+    crate::control_auth::write_token_to(&path, "tok-0123456789abcdef").unwrap();
     assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
     assert_eq!(std::fs::metadata(path.parent().unwrap()).unwrap().permissions().mode() & 0o777, 0o700);
     // A looser leftover is replaced, not reused.
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o666)).unwrap();
-    crate::control_auth::write_token_file(port, "tok-1123456789abcdef").unwrap();
+    crate::control_auth::write_token_to(&path, "tok-1123456789abcdef").unwrap();
     assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
-    assert_eq!(std::fs::read_to_string(&path).unwrap().trim(), "tok-1123456789abcdef");
-    std::fs::remove_file(&path).unwrap();
+    std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
 
 #[test]
@@ -743,4 +752,52 @@ fn a_skipped_address_does_not_hide_the_real_error() {
     // Only hosts off the machine: the refusal says why.
     let err = crate::backend::connect_first::<()>("x:7979", ["192.0.2.5:7979".parse().unwrap()], |_| Err(refused())).unwrap_err();
     assert!(err.to_string().contains("loopback only"), "{err}");
+}
+
+/// A program that a test starts and that lives until its standard input closes: this test, run by
+/// itself again.
+#[test]
+fn a_program_that_waits() {
+    if std::env::var_os(WAITS).is_some() {
+        println!("waiting");
+        let _ = std::io::stdin().read_line(&mut String::new());
+    }
+}
+
+const WAITS: &str = "LOCALSHEETS_TEST_PROGRAM_WAITS";
+
+struct Program(std::process::Child);
+
+impl Drop for Program {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// The app sees an authenticated client leave, whatever program started while it was connected.
+#[test]
+fn a_program_started_meanwhile_does_not_keep_the_connection_open() {
+    let app = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let addr = app.local_addr().unwrap().to_string();
+    let client = std::thread::spawn(move || Remote::connect_with_token(&addr, TEST_TOKEN.into()).unwrap());
+    let mut seen = BufReader::new(app.accept().unwrap().0);
+    seen.get_ref().set_read_timeout(Some(std::time::Duration::from_secs(5))).unwrap();
+    seen.read_line(&mut String::new()).unwrap();
+    seen.get_mut().write_all(b"{\"ok\":true}\n").unwrap();
+    let client = client.join().unwrap();
+    let mut program = Program(
+        std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "tests::a_program_that_waits", "--nocapture"])
+            .env(WAITS, "1")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let mut said = BufReader::new(program.0.stdout.take().unwrap()).lines();
+    assert!(said.any(|line| line.is_ok_and(|line| line.contains("waiting"))), "the program did not start");
+    drop(client);
+    assert_eq!(seen.read_line(&mut String::new()).expect("the program holds the connection"), 0);
+    assert!(program.0.try_wait().unwrap().is_none(), "the program ended before the connection was looked at");
 }

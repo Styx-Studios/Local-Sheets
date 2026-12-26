@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
 fn bin() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_localsheets-cli"))
+    crate::isolated()
 }
 
 fn run(args: &[&str]) -> Output {

@@ -2,10 +2,10 @@
 //! `mcp --connect` taking a bare loopback port while refusing any other host.
 
 use std::path::PathBuf;
-use std::process::{Command, Output, Stdio};
+use std::process::{Output, Stdio};
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_localsheets-cli")).args(args).output().expect("run localsheets-cli")
+    crate::isolated().args(args).output().expect("run localsheets-cli")
 }
 
 fn tmpdir(name: &str) -> PathBuf {
@@ -41,14 +41,9 @@ fn an_array_names_a_bad_step_by_its_index() {
 
 #[test]
 fn connect_takes_a_bare_port_and_refuses_a_public_host() {
-    // A bare port means loopback: the failure names 127.0.0.1, not the bare port. A test token
-    // and user folders under a temporary one, so the user's real token file is never read.
-    let home = tmpdir("connect");
-    let out = Command::new(env!("CARGO_BIN_EXE_localsheets-cli"))
+    // A bare port means loopback: the failure names 127.0.0.1, not the bare port.
+    let out = crate::isolated()
         .env("LOCALSHEETS_CONTROL_TOKEN", "mould-test-token-0123456789")
-        .env("USERPROFILE", &home)
-        .env("HOME", &home)
-        .env("XDG_RUNTIME_DIR", &home)
         .args(["mcp", "--connect", "1"])
         .stdin(Stdio::null())
         .output()
@@ -56,8 +51,12 @@ fn connect_takes_a_bare_port_and_refuses_a_public_host() {
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("127.0.0.1:1"), "{}", String::from_utf8_lossy(&out.stderr));
     // A host that isn't loopback never receives the control token, so it is refused outright.
-    let out =
-        Command::new(env!("CARGO_BIN_EXE_localsheets-cli")).args(["mcp", "--connect", "192.168.1.5:7979"]).stdin(Stdio::null()).output().unwrap();
+    let out = crate::isolated()
+        .env("LOCALSHEETS_CONTROL_TOKEN", "mould-test-token-0123456789")
+        .args(["mcp", "--connect", "192.168.1.5:7979"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("loopback only"));
 }
