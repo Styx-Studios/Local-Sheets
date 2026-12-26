@@ -2,14 +2,18 @@ use super::geo::Geo;
 use super::menus::is_checkbox;
 use super::{CellRef, Drag, Sheet, SheetApp, json};
 
+/// Under a modal of the shared libraries (the offer of an update) no key is the grid's: Tab walks the
+/// card, and typing must not change a cell nobody sees.
+fn under_a_modal(ctx: &egui::Context, resp: &egui::Response) -> bool {
+    let modal = ctx.memory(|m| m.top_modal_layer()).is_some();
+    if modal {
+        resp.surrender_focus();
+    }
+    modal
+}
+
 /// Grid keyboard handling when no text field has focus.
 pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Response, geo: &Geo, sh: &Sheet) {
-    // Under a modal of the shared libraries (the offer of an update) no key is the grid's: Tab walks the
-    // card, and typing must not change a cell nobody sees.
-    if ctx.memory(|m| m.top_modal_layer()).is_some() {
-        resp.surrender_focus();
-        return;
-    }
     // Focus left on an editor that no longer exists goes back to the grid.
     let stale = [egui::Id::unique("localsheets.cell_editor"), egui::Id::unique("localsheets.formula_bar"), crate::text_box::editor_id()];
     let editing = app.editor.is_some() || app.text_box_editor.is_some();
@@ -20,7 +24,8 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
     // An open filter menu owns the keyboard even when a click inside it left focus on nothing (#1516).
     // So do the fill menu (its Esc closes it, not the copy) and the right-drag that opens it (an
     // arrow key would move the selection the menu fills from), and a macro's question.
-    if editing
+    if under_a_modal(ctx, resp)
+        || editing
         || app.dialog.is_some()
         || other_focus
         || app.message.is_some()
