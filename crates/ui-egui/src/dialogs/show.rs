@@ -417,7 +417,8 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     window_shown(ctx, &mut d, collapsed.is_some(), shown.map(|r| r.response.rect));
     forward_open_urls(app, ctx);
     // Under a message, Escape closes the message alone.
-    if (ctx.input(|i| i.key_pressed(Key::Escape)) && !crate::widgets::modal_open(ctx)) || !win_open {
+    let covered = app.message.is_some() || crate::widgets::modal_open_besides_message(ctx);
+    if (!covered && ctx.input(|i| i.key_pressed(Key::Escape))) || !win_open {
         // In Solver Options, Escape (or closing the window) cancels the options only.
         if in_solver_options(&d) {
             cancel_solver_options(&mut d);
