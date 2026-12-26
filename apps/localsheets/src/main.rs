@@ -1,6 +1,7 @@
 //! Local Sheets desktop app.
 //!
-//! Usage: `localsheets [--control <port> [--control-token <token>]] [--sample <name>] [files…]`
+//! Usage: `localsheets [--control <port> [--control-token <token>]] [--sample [name]] [--] [files…]`;
+//! `--help` prints `USAGE`.
 //!
 //! `--control <port>` (or `LOCALSHEETS_CONTROL_PORT`) starts a localhost JSON-lines control
 //! server: `{"id":1,"method":"ui.inspect","params":{}}` → `{"id":1,"ok":true,"result":…}`.
@@ -11,59 +12,119 @@
 
 #[cfg(target_os = "macos")]
 mod apple_events;
+mod args;
 mod control_server;
-#[cfg(any(target_os = "windows", target_os = "macos", test))]
+#[cfg(any(target_os = "macos", test))]
 mod graphics;
 mod logging;
 #[cfg(target_os = "macos")]
 mod native_menu;
+mod prefs;
 mod print;
+mod recovery;
+#[cfg(test)]
+mod test_temp;
 
 use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 use std::rc::Rc;
+use std::time::Instant;
 
+use craft_platform::graphics::{FailureText, Launch, OpenGlProbe};
 use localsheets_engine::Session;
 use localsheets_ui_egui::doc_windows::DocWindows;
+use localsheets_ui_egui::i18n::Language;
 use localsheets_ui_egui::{Services, SheetApp};
+use prefs::Prefs;
+use recovery::Recovery;
 use serde_json::json;
 
-/// The app, its native window per workbook window, and (macOS) the menu bar and Finder events.
-struct App(SheetApp, DocWindows, #[cfg(target_os = "macos")] Option<native_menu::NativeMenu>, #[cfg(target_os = "macos")] fmv_macos_events::Inbox);
+/// The app and what the desktop keeps around it.
+struct App {
+    app: SheetApp,
+    /// A native window per workbook window.
+    windows: DocWindows,
+    /// `None` in a run without preferences.
+    prefs: Option<Prefs>,
+    /// The copies of the unsaved workbooks for the end of the system's session; the same.
+    recovery: Option<Recovery>,
+    #[cfg(target_os = "macos")]
+    menu: Option<native_menu::NativeMenu>,
+    /// The files Finder hands over.
+    #[cfg(target_os = "macos")]
+    finder: fmv_macos_events::Inbox,
+}
+
+impl App {
+    fn save_prefs(&mut self, wait: std::time::Duration) {
+        if let Some(prefs) = &mut self.prefs {
+            prefs.save(&self.app, wait);
+        }
+    }
+}
 
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         #[cfg(target_os = "macos")]
         {
-            if self.2.is_none() && std::env::var_os("LOCALSHEETS_NO_NATIVE_MENU").is_none() {
-                self.2 = Some(native_menu::NativeMenu::install(ctx));
+            if self.menu.is_none() && std::env::var_os("LOCALSHEETS_NO_NATIVE_MENU").is_none() {
+                self.menu = Some(native_menu::NativeMenu::install(ctx));
             }
-            if let Some(m) = &mut self.2 {
-                m.poll(&mut self.0, ctx, self.1.focused_viewport());
+            if let Some(m) = &mut self.menu {
+                m.poll(&mut self.app, ctx, self.windows.focused_viewport());
             }
-            apple_events::poll(&self.3, &mut self.0, ctx);
+            apple_events::poll(&self.finder, &mut self.app, ctx);
         }
-        self.0.logic(ctx);
-        self.1.logic(&mut self.0, ctx);
-        if ctx.input(|input| input.viewport().close_requested()) && self.0.printing.busy() {
+        self.app.logic(ctx);
+        self.windows.logic(&mut self.app, ctx);
+        #[allow(clippy::disallowed_methods)] // the desktop app reads the clock here on purpose
+        if let Some(prefs) = &mut self.prefs {
+            prefs.tick(&self.app, ctx, Instant::now());
+        }
+        if let Some(recovery) = &mut self.recovery {
+            recovery.tick(&self.app);
+        }
+        if ctx.input(|input| input.viewport().close_requested()) && self.app.printing.busy() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }
     }
     /// Forwards raw input to the shared app, then opens every non-empty dropped file path as a workbook.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
-        self.0.raw_input_hook(ctx, raw);
+        self.app.raw_input_hook(ctx, raw);
         // Files dropped on the window open as workbooks.
         for f in std::mem::take(&mut raw.dropped_files) {
             if let Some(p) = f.path().to_str().map(str::to_string).filter(|p| !p.is_empty()) {
-                self.0.open_path(&p);
+                self.app.open_path(&p);
             }
         }
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        self.1.show(&mut self.0, ui);
+        self.windows.show(&mut self.app, ui);
+    }
+    /// The user signs out or the system shuts down (Windows alone says so). Nothing is asked and no file of
+    /// the person's is written, with AutoSave on or off: the copies come back at the next start, and
+    /// `on_exit` does not run.
+    fn on_session_end(&mut self, ending: &eframe::SessionEnding) {
+        #[allow(clippy::disallowed_methods)] // the desktop app reads the clock here on purpose
+        let deadline = Instant::now() + recovery::WAIT;
+        if ending.phase == eframe::SessionEndPhase::Cancelled {
+            if let Some(recovery) = &mut self.recovery {
+                recovery.session_goes_on();
+            }
+            return;
+        }
+        self.save_prefs(prefs::LOCK_WAIT_AT_SESSION_END);
+        if let Some(recovery) = &mut self.recovery {
+            recovery.session_ending(&self.app, deadline);
+        }
     }
     fn on_exit(&mut self) {
         print::finish_pending_jobs();
-        save_prefs(&self.0);
+        self.save_prefs(prefs::LOCK_WAIT);
+        if let Some(recovery) = &mut self.recovery {
+            recovery.close(&self.app);
+        }
         // macOS (#117): end the process here, before eframe tears the window down. AccessKit's
         // macOS adapter subclasses the window's content view and restores its class on teardown;
         // AppKit's Touch Bar support observes that view (KVO), so in the next display cycle
@@ -77,15 +138,16 @@ impl eframe::App for App {
     }
 }
 
-fn config_dir() -> Option<std::path::PathBuf> {
+/// The settings folder: the preferences and, in `logs`, the log files.
+fn config_dir() -> Option<PathBuf> {
     if cfg!(target_os = "macos") {
-        std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join("Library/Application Support/LocalSheets"))
+        std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/LocalSheets"))
     } else if cfg!(windows) {
-        std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("LocalSheets"))
+        std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("LocalSheets"))
     } else {
         std::env::var_os("XDG_CONFIG_HOME")
-            .map(std::path::PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
             .map(|c| c.join("localsheets"))
     }
 }
@@ -94,49 +156,6 @@ fn config_dir() -> Option<std::path::PathBuf> {
 /// them, and keep no log file.
 fn prefs_enabled() -> bool {
     std::env::var_os("LOCALSHEETS_NO_PREFS").is_none()
-}
-
-/// Where the log files live: `logs` in the settings folder, next to `ui.json` (see `logging`).
-fn log_dir() -> Option<std::path::PathBuf> {
-    Some(config_dir()?.join("logs"))
-}
-
-fn load_prefs(app: &mut SheetApp) {
-    if !prefs_enabled() {
-        return;
-    }
-    // First run (or a ui.json without a usable language): follow the desktop's language.
-    app.ui.language = localsheets_ui_egui::i18n::Language::system();
-    // ...and its light or dark appearance (#239), until a theme is chosen and saved in ui.json.
-    app.ui.system_theme = true;
-    let Some(dir) = config_dir() else { return };
-    if let Ok(b) = std::fs::read(dir.join("ui.json"))
-        && let Ok(ui) = serde_json::from_slice::<localsheets_ui_egui::UiState>(&b)
-    {
-        let saved = serde_json::from_slice(&b).ok().and_then(|v| localsheets_ui_egui::i18n::saved_language(&v));
-        let language = saved.unwrap_or(app.ui.language);
-        app.ui = ui.at_startup();
-        app.ui.language = language;
-    }
-    if let Ok(b) = std::fs::read(dir.join("prefs.json"))
-        && let Ok(p) = serde_json::from_slice(&b)
-    {
-        app.session.prefs = p;
-    }
-}
-
-fn save_prefs(app: &SheetApp) {
-    if !prefs_enabled() {
-        return;
-    }
-    let Some(dir) = config_dir() else { return };
-    let _ = std::fs::create_dir_all(&dir);
-    if let Ok(b) = serde_json::to_vec_pretty(&app.ui) {
-        let _ = std::fs::write(dir.join("ui.json"), b);
-    }
-    if let Ok(b) = serde_json::to_vec_pretty(&app.session.prefs) {
-        let _ = std::fs::write(dir.join("prefs.json"), b);
-    }
 }
 
 /// Read the system clipboard through the shared handle, creating it on first use.
@@ -187,7 +206,7 @@ fn services() -> Services {
                 .and_then(|p| p.to_str().map(str::to_string))
         })),
         pick_save: Some(Box::new(|suggested: &str| {
-            let path = std::path::Path::new(suggested);
+            let path = Path::new(suggested);
             let stem = path.file_stem().and_then(std::ffi::OsStr::to_str).unwrap_or("Book1").to_string();
             // The suggested name's type (an export asks for .pdf, .csv or .html) comes first.
             const TYPES: [(&str, &str); 4] =
@@ -237,12 +256,43 @@ fn icon() -> Option<egui::IconData> {
     Some(egui::IconData { width: img.width(), height: img.height(), rgba: img.into_raw() })
 }
 
-fn main() -> eframe::Result<()> {
-    // First, so the panic hook and every start-up warning are recorded (`logging`).
-    let logger = logging::install();
-    // Commands catch their panics (`Session::execute`), but the default hook only prints to
-    // standard error; this one sends every panic, caught or not, to the log file too, with a
-    // backtrace when RUST_BACKTRACE is set.
+const USAGE: &str = "\
+localsheets — the Local Sheets desktop app
+
+USAGE:
+  localsheets [--sample [NAME]] [--control PORT [--control-token TOKEN]] [--] [FILE…]
+
+OPTIONS:
+  --sample [NAME]         open a sample workbook (sales when no name is given)
+  --control PORT          start the localhost control server on PORT, for agents and scripts
+                          (or set LOCALSHEETS_CONTROL_PORT); see docs/control-protocol.md
+  --control-token TOKEN   the token its clients must send, instead of a new one in a file
+                          (or set LOCALSHEETS_CONTROL_TOKEN)
+  --                      everything after it is a file, a name that begins with - too
+  -V, --version           print the version
+  -h, --help              print this help
+";
+
+/// Prints `text` and ends well. Unlike `print!`, a closed standard output can't panic.
+fn print_and_exit(text: &str) -> ExitCode {
+    match std::io::Write::write_all(&mut std::io::stdout(), text.as_bytes()) {
+        Ok(()) => ExitCode::SUCCESS,
+        // Whoever read it has gone: `localsheets --help | head -1`.
+        Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
+        Err(_) => ExitCode::FAILURE,
+    }
+}
+
+/// Says on standard error why the app ends here. The exit code tells it when nobody reads that.
+fn fail(why: &str, code: u8) -> ExitCode {
+    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("localsheets: {why}\n"));
+    ExitCode::from(code)
+}
+
+/// Commands catch their panics (`Session::execute`), but the default hook only prints to standard
+/// error; this one sends every panic, caught or not, to the log file too, with a backtrace when
+/// `RUST_BACKTRACE` is set.
+fn install_panic_hook() {
     std::panic::set_hook(Box::new(|info| {
         let trace = std::backtrace::Backtrace::capture();
         let report = if trace.status() == std::backtrace::BacktraceStatus::Captured {
@@ -258,69 +308,56 @@ fn main() -> eframe::Result<()> {
             let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("localsheets: {report}\n"));
         }
     }));
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    // The restart helper a self-update spawns: it finishes the swap and relaunches, then exits.
-    if let Some(done) = craft_update::self_update::finish(&localsheets_ui_egui::UPDATE_APP, &std::env::args_os().skip(1).collect::<Vec<_>>()) {
-        if let Err(e) = done {
-            eprintln!("Local Sheets update helper failed: {e}");
-            std::process::exit(1);
-        }
-        return Ok(());
+}
+
+/// How the window opens (`craft_platform::graphics`): on Windows never Vulkan, whose enumeration
+/// crashes inside some Intel drivers (#120), OpenGL only where DirectX 12 has no usable GPU and its
+/// driver loads in a copy of the app, shaders compiled with FXC, which needs no DLL of ours (#339,
+/// #354), and a second start when the first finds no graphics.
+///
+/// When nothing opens, a message says so in `language`, unless a program drives the app (`automated`).
+/// The record of the start goes to `graphics.log` in `logs`.
+fn graphics(opengl: OpenGlProbe, automated: bool, logs: Option<&Path>, language: Language) -> Launch {
+    let text = FailureText::default().translated(|source| language.tr(source).to_owned());
+    Launch::new("Local Sheets").probe_opengl(opengl).automated(automated).record_in(logs.map(|dir| dir.join("graphics.log"))).failure_text(text)
+}
+
+/// Opens a file whose name isn't valid Unicode. The engine keeps paths as text, so the workbook has
+/// the file's name but no file: Save asks where to put it.
+fn open_non_unicode(app: &mut SheetApp, path: &Path) {
+    let name = path.to_string_lossy().into_owned();
+    let read = std::fs::metadata(path).and_then(|found| {
+        // Not a pipe or a device, whose read may never end.
+        if found.is_file() { std::fs::read(path) } else { Err(std::io::Error::other("only regular files can be opened")) }
+    });
+    let opened = read
+        .map_err(|e| format!("{name}: {e}"))
+        .and_then(|bytes| app.run("file.open", json!({"name": name, "base64": localsheets_engine::io::base64_encode(&bytes)})));
+    match opened {
+        Ok(opened) => app.after_open(None, &opened),
+        Err(e) => app.message = Some(("Local Sheets".into(), e)),
     }
-    if args.iter().any(|a| a == "--version" || a == "-V") {
-        println!("Local Sheets {}", env!("CARGO_PKG_VERSION"));
-        return Ok(());
-    }
-    let mut control_port: Option<u16> = std::env::var("LOCALSHEETS_CONTROL_PORT").ok().and_then(|p| p.parse().ok());
-    let mut control_token: Option<String> = std::env::var("LOCALSHEETS_CONTROL_TOKEN").ok();
-    let mut sample: Option<String> = None;
-    let mut files: Vec<String> = Vec::new();
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--control" => {
-                i += 1;
-                control_port = args.get(i).and_then(|p| p.parse().ok());
-            }
-            "--control-token" => {
-                i += 1;
-                control_token = args.get(i).cloned();
-            }
-            "--sample" => {
-                i += 1;
-                sample = Some(args.get(i).cloned().unwrap_or_else(|| "sales".into()));
-            }
-            a if a.starts_with("-psn_") => {}
-            a => files.push(a.to_string()),
-        }
-        i += 1;
-    }
-    // The log file lives in the settings folder, next to the preferences; opened after the
-    // arguments, so `--version` leaves no file behind. Records logged until now are written to it
-    // first. Runs without preferences (agents' test runs) log to standard error only, so they
-    // don't rotate away the user's own logs.
-    if let Some(logger) = logger {
-        match log_dir().filter(|_| prefs_enabled()) {
-            Some(dir) => match logger.attach_dir(&dir) {
-                Ok(path) => log::info!("Local Sheets {}, log file {}", env!("CARGO_PKG_VERSION"), path.display()),
-                // Standard error only by now (`attach_dir` gave up on the file); unlike `eprintln!`, never panics.
-                Err(e) => log::warn!("no log file: {e}"),
-            },
-            None => logger.no_file(),
-        }
-    }
+    app.after_engine();
+}
+
+/// The app with its preferences and what it was asked to open. Made before there is a window: a start
+/// that finds no graphics leaves it for the next one.
+fn create(request: &args::Request, settings: Option<&Path>) -> (SheetApp, Option<Prefs>, Option<Recovery>) {
     let mut session = Session::new();
-    if let Some(s) = &sample
+    if let Some(s) = &request.sample
         && let Err(e) = session.execute("file.new", json!({"sample": s}))
     {
         log::warn!("sample {s}: {e}");
     }
     let mut app = SheetApp::new(session, services());
-    // The user's AI connection: read here, at the app's start, so an app built in a test never does.
-    app.ai.load();
+    app.use_system();
     app.start_update_check();
-    let control_port = control_port;
-    load_prefs(&mut app);
+    let prefs = settings.map(|dir| Prefs::load(&mut app, dir));
+    // The workbooks that the end of the last session left unsaved, in the language just loaded.
+    let mut recovery = settings.map(Recovery::new);
+    if let Some(recovery) = &mut recovery {
+        recovery.reopen(&mut app);
+    }
     // Stamp the startup workbook's author from the persisted user name.
     if app.session.documents().is_empty() {
         app.session.new_workbook();
@@ -329,9 +366,61 @@ fn main() -> eframe::Result<()> {
     // Files named on the command line (a double-click on Windows and Linux) open as File › Open
     // opens them: a password-protected one asks for its password, and errors are shown, not
     // only logged. Each replaces the untouched blank Book1, as a file opened from Finder does.
-    for f in &files {
+    for f in &request.files {
         app.open_path(f);
     }
+    for f in &request.other_files {
+        open_non_unicode(&mut app, f);
+    }
+    (app, prefs, recovery)
+}
+
+fn main() -> ExitCode {
+    // First of all. Windows: `Launch` may start a copy of this program just to see whether the OpenGL
+    // driver loads; in that copy this ends the process. Whatever came before would run in the copy
+    // too: the update helper's arguments, the log.
+    let opengl = craft_platform::graphics::answer_opengl_probe();
+
+    // The restart helper a self-update spawns: it finishes the swap and relaunches, then exits.
+    if let Some(done) = craft_update::self_update::finish(&localsheets_ui_egui::UPDATE_APP, &std::env::args_os().skip(1).collect::<Vec<_>>()) {
+        return done.map_or_else(|e| fail(&format!("the update helper failed: {e}"), 1), |_| ExitCode::SUCCESS);
+    }
+    // Before anything with an effect: what only prints, and a command line with something wrong in it,
+    // leave no folder, file or window behind.
+    let mut request = match args::read(std::env::args_os().skip(1)) {
+        args::Asked::Open(request) => request,
+        args::Asked::Version => return print_and_exit(&format!("Local Sheets {}\n", env!("CARGO_PKG_VERSION"))),
+        args::Asked::Help => return print_and_exit(USAGE),
+        args::Asked::Refused(why) => return fail(&why, 2),
+    };
+    // So the panic hook and every start-up warning are recorded (`logging`): kept until the file opens.
+    let logger = logging::install();
+    install_panic_hook();
+    if request.control_port.is_none()
+        && let Ok(port) = std::env::var("LOCALSHEETS_CONTROL_PORT")
+    {
+        request.control_port = port.trim().parse::<std::num::NonZeroU16>().ok().map(std::num::NonZeroU16::get);
+        if request.control_port.is_none() {
+            log::warn!("LOCALSHEETS_CONTROL_PORT is not a port number from 1 to 65535: no control channel");
+        }
+    }
+    let control_token = request.control_token.take().or_else(|| std::env::var("LOCALSHEETS_CONTROL_TOKEN").ok());
+    // Runs without preferences (agents' test runs) have no settings folder. The log file lives in it,
+    // next to the preferences; records logged until now are written to it first. Runs without
+    // preferences log to standard error only, so they don't rotate away the user's own logs.
+    let settings = config_dir().filter(|_| prefs_enabled());
+    let logs = settings.as_deref().map(|dir| dir.join("logs"));
+    if let Some(logger) = logger {
+        match &logs {
+            Some(dir) => match logger.attach_dir(dir) {
+                Ok(path) => log::info!("Local Sheets {}, log file {}", env!("CARGO_PKG_VERSION"), path.display()),
+                // Standard error only by now (`attach_dir` gave up on the file); unlike `eprintln!`, never panics.
+                Err(e) => log::warn!("no log file: {e}"),
+            },
+            None => logger.no_file(),
+        }
+    }
+    let (mut app, prefs, recovery) = create(&request, settings.as_deref());
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Local Sheets")
         .with_inner_size([1440.0, 900.0])
@@ -361,71 +450,39 @@ fn main() -> eframe::Result<()> {
             b.with_x11();
         }));
     }
-    // Before eframe creates the wgpu instance: Windows starts on DirectX 12, or OpenGL when
-    // DirectX 12 has no GPU driver, and never touches Vulkan unless asked (see graphics.rs).
-    #[cfg(target_os = "windows")]
-    let backend_override = eframe::wgpu::Backends::from_env();
-    #[cfg(target_os = "windows")]
-    let (options, first_backends) = {
-        let mut options = options;
-        let backends = graphics::configure(&mut options, backend_override);
-        (options, backends)
-    };
-    #[cfg(target_os = "windows")]
-    let retry_options = options.clone();
     // Registered before the event loop starts, so it catches the Finder event that launched us as
     // well as later ones. Lives until the event loop returns; the app creator only borrows it.
     #[cfg(target_os = "macos")]
     let apple_events = apple_events::AppleEvents::install();
     #[cfg(target_os = "macos")]
     let apple_events = &apple_events;
-    // The app waits here until a start gets as far as creating it; a start that fails before
-    // (no graphics adapter, device or surface) leaves it here for the next attempt.
-    let pending = std::cell::Cell::new(Some(app));
-    let run = |options: eframe::NativeOptions| {
-        eframe::run_native(
-            "Local Sheets",
-            options,
-            Box::new(|cc| {
-                let Some(mut app) = pending.take() else {
-                    return Err("the app was already created".into());
-                };
-                SheetApp::setup_context_for_language(&cc.egui_ctx, app.ui.dark, app.ui.language);
-                // Linux: the desktop's light/dark choice, which winit does not report.
-                craft_desktop_theme::follow(&cc.egui_ctx);
-                if let Some(port) = control_port {
-                    match control_server::start(port, control_token.clone(), cc.egui_ctx.clone()) {
-                        Ok(rx) => app.control_rx = Some(rx),
-                        Err(e) => log::error!("control channel on port {port}: {e}"),
-                    }
+    let control_port = request.control_port;
+    let launch = graphics(opengl, control_port.is_some(), logs.as_deref(), app.ui.language);
+    launch.run_to_exit_code(
+        options,
+        Box::new(move |cc| {
+            SheetApp::setup_context_for_language(&cc.egui_ctx, app.ui.dark, app.ui.language);
+            // Linux: the desktop's light/dark choice, which winit does not report.
+            craft_desktop_theme::follow(&cc.egui_ctx);
+            if let Some(port) = control_port {
+                match control_server::start(port, control_token, cc.egui_ctx.clone()) {
+                    Ok(rx) => app.control_rx = Some(rx),
+                    Err(e) => log::error!("control channel on port {port}: {e}"),
                 }
-                let windows = DocWindows::new(&mut app, window_builder.clone(), DocWindows::platform_quits_with_last_window());
-                Ok(Box::new(App(
-                    app,
-                    windows,
-                    #[cfg(target_os = "macos")]
-                    None,
-                    #[cfg(target_os = "macos")]
-                    apple_events.connect(&cc.egui_ctx),
-                )))
-            }),
-        )
-    };
-    let result = run(options);
-    // A graphics error before the app existed: start once more with the other backend (eframe
-    // reuses its event loop for the second run). Errors after that, or from winit, are returned.
-    #[cfg(target_os = "windows")]
-    if let Err(eframe::Error::Wgpu(e)) = &result
-        && let Some(app) = pending.take()
-        && let Some(backends) = graphics::fallback_backends(backend_override, first_backends)
-    {
-        log::error!("graphics: the renderer didn't start on {first_backends:?} ({e}); trying {backends:?}");
-        pending.set(Some(app));
-        let mut options = retry_options;
-        graphics::configure_backends(&mut options, backends);
-        return run(options);
-    }
-    result
+            }
+            let windows = DocWindows::new(&mut app, window_builder, DocWindows::platform_quits_with_last_window());
+            Ok(Box::new(App {
+                app,
+                windows,
+                prefs,
+                recovery,
+                #[cfg(target_os = "macos")]
+                menu: None,
+                #[cfg(target_os = "macos")]
+                finder: apple_events.connect(&cc.egui_ctx),
+            }))
+        }),
+    )
 }
 
 #[cfg(test)]
@@ -460,5 +517,67 @@ mod packaging_tests {
         for ext in &mac {
             assert!(FileKind::from_path(&format!("book.{ext}")).is_some(), "Local Sheets doesn't open .{ext}");
         }
+    }
+}
+
+#[cfg(test)]
+mod start_tests {
+    use super::*;
+
+    /// The copy of the app that tries the OpenGL driver runs `main` down to the probe, and no further.
+    #[test]
+    fn main_answers_the_opengl_probe_before_anything_else() {
+        if let Err(why) = craft_platform::graphics::main_answers_first(include_str!("main.rs")) {
+            panic!("{why}");
+        }
+    }
+
+    /// The message that nothing opens is the only one the person gets.
+    #[test]
+    fn every_line_of_the_message_that_nothing_opens_is_translated() {
+        for language in Language::ALL.into_iter().filter(|language| *language != Language::En) {
+            let lines = std::cell::Cell::new(0);
+            let _text = FailureText::default().translated(|source| {
+                lines.set(lines.get() + 1);
+                let line = language.tr(source);
+                assert_ne!(line, source, "{language:?}");
+                for name in ["{app}", "{backends}", "WGPU_BACKEND"] {
+                    assert_eq!(line.contains(name), source.contains(name), "{language:?}: {name} in {line}");
+                }
+                line.to_owned()
+            });
+            assert_eq!(lines.get(), 9, "{language:?}");
+        }
+    }
+
+    /// The desktop app as the system finds it when the session ends: the preferences and the copies are
+    /// written at both phases, no window is asked anything, and a session that goes on leaves nothing.
+    /// (No macOS: it never says so, and the app there has parts of the running system in it.)
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn the_end_of_the_session_writes_preferences_and_copies_and_asks_nothing() {
+        use eframe::App as _;
+        let dir = test_temp::Folder::new("session-end");
+        let mut app = SheetApp::new(Session::new(), Services::default());
+        let prefs = Prefs::load(&mut app, dir.path());
+        app.session.new_workbook();
+        let windows = DocWindows::new(&mut app, egui::ViewportBuilder::default(), false);
+        app.run("cell.set", json!({"cell": "A1", "input": "12"})).expect("a change");
+        app.ui.dark = true;
+        // AutoSave stops the clock, not this.
+        app.ui.autosave = false;
+        let recovery = Some(Recovery::new(dir.path()));
+        let mut desktop = App { app, windows, prefs: Some(prefs), recovery };
+        let copies = || std::fs::read_dir(dir.path().join("recovery")).map_or(0, |all| all.count());
+        for phase in [eframe::SessionEndPhase::Query, eframe::SessionEndPhase::Ending] {
+            desktop.on_session_end(&eframe::SessionEnding::new(phase));
+            assert_eq!(copies(), 1, "{phase:?}");
+        }
+        let ui = std::fs::read_to_string(dir.path().join("ui.json")).expect("the preferences");
+        assert!(ui.contains("\"dark\": true"), "{ui}");
+        assert!(desktop.app.dialog.is_none() && !desktop.app.allow_close);
+        assert!(desktop.app.session.active().is_some_and(|doc| doc.is_dirty() && doc.path.is_none()));
+        desktop.on_session_end(&eframe::SessionEnding::new(eframe::SessionEndPhase::Cancelled));
+        assert_eq!(copies(), 0);
     }
 }

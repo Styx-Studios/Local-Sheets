@@ -22,13 +22,18 @@ chrono = { workspace = true }
 # Same vendored craft-libs tree as the workspace's craft-update and craft-window (see the root
 # Cargo.toml).
 craft-print = { path = "../../libs/craft-libs/crates/print/" }
+# How the window opens, and what is said when it doesn't.
+craft-platform = { path = "../../libs/craft-libs/crates/platform/", features = ["eframe"] }
 craft-update = { workspace = true }
 craft-desktop-theme = { workspace = true }
 rfd = { workspace = true }
 arboard = { workspace = true, features = ["image-data"] }
 localsheets-mcp = { workspace = true }
+# The name of an option the command line doesn't have, without what is stuck to it (`args.rs`).
+craft-mcp = { workspace = true }
 # The control channel's token (OS random numbers); already in the tree.
 getrandom = "0.4"
+serde = { workspace = true }
 
 [build-dependencies]
 # Icon + VERSIONINFO for localsheets.exe; build.rs only uses it when the target is Windows.
@@ -43,10 +48,6 @@ winit = { version = "0.30", default-features = false, features = ["x11", "waylan
 
 [target.'cfg(any(target_os = "linux", target_os = "freebsd"))'.dependencies]
 arboard = { workspace = true, features = ["image-data", "wayland-data-control"] }
-
-[target.'cfg(target_os = "windows")'.dependencies]
-# Blocks on the start-up DirectX 12 adapter probe (`graphics.rs`); already in the tree via eframe.
-pollster = "1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 muda = { version = "0.21", default-features = false }
