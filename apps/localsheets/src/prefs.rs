@@ -299,8 +299,11 @@ fn lock(dir: &Path, wait: Duration) -> Lock {
 }
 
 /// Writes `bytes` to a file beside `path` and renames it over `path`, so a failed or interrupted
-/// write leaves what was there.
+/// write leaves what was there. A `path` that is a symbolic link (preferences kept with other dotfiles)
+/// stays one: what it points at is replaced.
 pub fn replace(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let target = if cfg!(unix) { std::fs::canonicalize(path).ok() } else { None };
+    let path = target.as_deref().unwrap_or(path);
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let tmp = path.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
     let written = std::fs::write(&tmp, bytes).and_then(|()| std::fs::rename(&tmp, path));
@@ -336,6 +339,18 @@ mod tests {
 
     fn saved(dir: &Folder, file: &str) -> Value {
         serde_json::from_slice(&std::fs::read(dir.path().join(file)).unwrap()).unwrap()
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_stays_a_link() {
+        let dir = Folder::new("prefs-link");
+        let (link, file) = (dir.path().join("ui.json"), dir.path().join("kept.json"));
+        std::fs::write(&file, "old").unwrap();
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        replace(&link, b"new").unwrap();
+        assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink());
+        assert_eq!(std::fs::read(&file).unwrap(), b"new");
     }
 
     #[test]
