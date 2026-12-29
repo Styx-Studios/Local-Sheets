@@ -193,7 +193,7 @@ pub(super) fn sort(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confir
         .active()
         .and_then(|d| {
             let sh = d.wb.active()?;
-            let region = localsheets_engine::selection::current_region(sh, d.selection.active);
+            let region = localsheets_engine::selection::sort_region(sh, d.selection.active);
             Some(
                 (region.start.col..=region.end.col)
                     .map(|c| {

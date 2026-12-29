@@ -1,7 +1,8 @@
 use super::{
     Anchor, AnchorMode, Arc, Cell, CellRef, Comment, EngineError, Formula, Hyperlink, Json, LineInfo, Ordering, RangeRef, Result, Session, Sheet,
-    Value, bad, bool_param, col_param, data_range, edit, guess_header, json, ok, sort_compare, split_sheet, str_param, target_sheet,
+    Value, Workbook, bad, bool_param, col_param, data_range, edit, guess_header, json, ok, sort_compare, split_sheet, str_param, target_sheet,
 };
+use crate::selection::sort_region;
 
 #[derive(Clone)]
 struct SortKey {
@@ -25,7 +26,20 @@ fn sort_target(s: &Session, p: &Json) -> Result<(usize, RangeRef)> {
     if sheet != d.wb.active_sheet() && p.get("range").is_none() {
         return Err(bad("data.sort", "missing `range`: the selection is on the active sheet"));
     }
-    Ok((sheet, data_range(s, p)?))
+    let range = data_range(s, p)?;
+    // The active cell alone, in no table: the filter around it says what the list is.
+    let at = d.selection.active;
+    let alone = p.get("range").is_none() && d.selection.current().is_single();
+    let range = match d.wb.sheet(sheet) {
+        Some(sh) if alone && sh.table_at(at).is_none() => sort_region(sh, at),
+        _ => range,
+    };
+    Ok((sheet, range))
+}
+
+/// Whether the first row of `r` names the columns: always in a filter, else by the look of it.
+fn has_header(wb: &Workbook, sh: &Sheet, r: RangeRef) -> bool {
+    sh.autofilter.as_ref().is_some_and(|filter| filter.range == r) || guess_header(wb, sh, r)
 }
 
 pub(super) fn quick_sort(s: &mut Session, p: &Json, asc: bool) -> Result<Json> {
@@ -33,7 +47,7 @@ pub(super) fn quick_sort(s: &mut Session, p: &Json, asc: bool) -> Result<Json> {
     let col = col_param(p.get("column"), r.start.col).unwrap_or(s.doc()?.selection.active.col).clamp(r.start.col, r.end.col);
     let d = s.doc()?;
     let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
-    let header = guess_header(&d.wb, sh, r);
+    let header = has_header(&d.wb, sh, r);
     do_sort(s, sheet, r, header, vec![SortKey { col, desc: !asc, by: "values".into(), list: None }], false, false)
 }
 
@@ -41,7 +55,7 @@ pub(super) fn sort(s: &mut Session, p: &Json) -> Result<Json> {
     let (sheet, r) = sort_target(s, p)?;
     let d = s.doc()?;
     let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;
-    let header = bool_param(p, "header").unwrap_or_else(|| guess_header(&d.wb, sh, r));
+    let header = bool_param(p, "header").unwrap_or_else(|| has_header(&d.wb, sh, r));
     let by_cols = str_param(p, "orientation") == Some("columns");
     let case = bool_param(p, "matchCase").unwrap_or(false);
     let mut keys: Vec<SortKey> = Vec::new();

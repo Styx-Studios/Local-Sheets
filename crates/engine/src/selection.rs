@@ -214,6 +214,15 @@ pub fn jump(sheet: &Sheet, from: CellRef, dr: i64, dc: i64) -> CellRef {
     }
 }
 
+/// What a sort with only the cell `c` chosen works on: the sheet's filter when `c` is in it, whatever
+/// data touches it (sorting that too would tear it from its own rows), else [`current_region`].
+pub fn sort_region(sheet: &Sheet, c: CellRef) -> RangeRef {
+    match &sheet.autofilter {
+        Some(filter) if filter.range.contains(c) => filter.range,
+        _ => current_region(sheet, c),
+    }
+}
+
 /// The contiguous data region around `c` (Ctrl+A / Ctrl+Shift+8, AutoSum, sort, tables).
 pub fn current_region(sheet: &Sheet, c: CellRef) -> RangeRef {
     let filled = |c: CellRef| sheet.cell(c).is_some_and(localsheets_model::Cell::has_content) || sheet.spill.contains_key(&c);

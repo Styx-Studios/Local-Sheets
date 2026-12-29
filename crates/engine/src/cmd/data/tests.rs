@@ -546,3 +546,62 @@ fn a_rule_with_an_unknown_type_operator_or_error_style_is_refused() {
     assert_eq!(sh.validations.len(), 3);
     assert!(check_validation(&s.doc().unwrap().wb, 0, CellRef::parse("A2").unwrap(), "0").is_some());
 }
+
+/// A list in A1:F4 under a filter, and in G3 a number of its own, which a formula reads by `$G$3`.
+fn filter_with_a_neighbour() -> Session {
+    let mut s = Session::new();
+    s.new_workbook();
+    let rows = json!([
+        ["Item", "a", "b", "c", "d", "Total", "Rate"],
+        ["Pear", 1, 1, 1, 1, "=B2*$G$3", null],
+        ["Apple", 2, 2, 2, 2, "=B3*$G$3", 0.1],
+        ["Fig", 3, 3, 3, 3, "=B4*$G$3", null],
+    ]);
+    s.execute("range.setValues", json!({"range": "A1", "values": rows})).unwrap();
+    s.execute("data.filter", json!({"range": "A1:F4"})).unwrap();
+    s
+}
+
+#[test]
+fn a_sort_in_a_filter_leaves_the_column_beside_it() {
+    for (command, params, names) in [
+        ("data.sortAscending", json!({"column": "A"}), ["Apple", "Fig", "Pear"]),
+        ("data.sortDescending", json!({}), ["Pear", "Fig", "Apple"]),
+        ("data.sort", json!({"header": true, "keys": [{"column": "A"}]}), ["Apple", "Fig", "Pear"]),
+        ("data.sort", json!({"keys": [{"column": "A"}]}), ["Apple", "Fig", "Pear"]),
+    ] {
+        let mut s = filter_with_a_neighbour();
+        // The cell alone: the header, or one of the list.
+        s.execute("selection.set", json!({"cell": if params == json!({}) { "A3" } else { "A1" }})).unwrap();
+        s.execute(command, params.clone()).unwrap();
+        let mut value = |cell: &str| s.execute("cell.get", json!({"cell": cell})).unwrap()["value"].clone();
+        assert_eq!([value("A1"), value("A2"), value("A3"), value("A4")], ["Item", names[0], names[1], names[2]].map(|name| json!(name)), "{command}");
+        assert_eq!([value("G1"), value("G2"), value("G3"), value("G4")], [json!("Rate"), Json::Null, json!(0.1), Json::Null], "{command} {params}");
+        let apple = names.iter().position(|name| *name == "Apple").unwrap() + 2;
+        assert_eq!(value(&format!("F{apple}")), json!(0.2), "{command}: the formulas still read G3");
+    }
+}
+
+/// Text under text gives the look of the rows nothing to go by, but a filter's first row is its header.
+#[test]
+fn the_header_of_a_filter_stays_on_top_of_the_sort() {
+    let mut s = Session::new();
+    s.new_workbook();
+    s.execute("range.setValues", json!({"range": "A1", "values": [["Name"], ["Zoe"], ["Ana"]]})).unwrap();
+    s.execute("data.filter", json!({"range": "A1:A3"})).unwrap();
+    s.execute("selection.set", json!({"cell": "A2"})).unwrap();
+    s.execute("data.sortAscending", json!({})).unwrap();
+    let mut value = |cell: &str| s.execute("cell.get", json!({"cell": cell})).unwrap()["value"].clone();
+    assert_eq!([value("A1"), value("A2"), value("A3")], [json!("Name"), json!("Ana"), json!("Zoe")]);
+}
+
+/// Outside of the filter, and with a block chosen, the sort is what it was.
+#[test]
+fn a_filter_says_nothing_of_a_sort_elsewhere() {
+    let mut s = filter_with_a_neighbour();
+    s.execute("range.setValues", json!({"range": "J1", "values": [[3], [1], [2]]})).unwrap();
+    s.execute("selection.set", json!({"cell": "J1"})).unwrap();
+    assert_eq!(s.execute("data.sortAscending", json!({})).unwrap()["sorted"], json!("J1:J3"));
+    s.execute("selection.set", json!({"range": "A2:B4"})).unwrap();
+    assert_eq!(s.execute("data.sortAscending", json!({})).unwrap()["sorted"], json!("A2:B4"));
+}

@@ -85,3 +85,25 @@ fn enter_with_nothing_checked_keeps_the_menu_open() {
     assert!(h.state().grid.filter_menu.is_some(), "the menu stays open");
     assert_eq!(active(&h), "A1");
 }
+
+/// The menu sorts its own list, wherever the active cell is, and not the column that touches it.
+#[test]
+fn the_menu_sorts_its_list_alone_with_the_active_cell_elsewhere() {
+    let mut session = Session::new();
+    session.new_workbook();
+    let rows = json!([["Fruit", "Qty", "Rate"], ["Pear", 1, null], ["Apple", 2, 0.1], ["Fig", 3, null]]);
+    session.execute("range.setValues", json!({"range": "A1", "values": rows})).unwrap();
+    session.execute("range.setValues", json!({"range": "H10", "values": [[3], [1]]})).unwrap();
+    session.execute("data.filter", json!({"range": "A1:B4"})).unwrap();
+    session.execute("selection.set", json!({"cell": "H10"})).unwrap();
+    let mut h = crate::support::harness(session, 4);
+    h.state_mut().grid.filter_menu = Some((0, 0, egui::pos2(300.0, 300.0)));
+    h.run_steps(2);
+    h.get_by_label_contains("Sort Ascending").click();
+    h.run_steps(3);
+    assert!(h.state().grid.filter_menu.is_none());
+    let mut value = |cell: &str| h.state_mut().run("cell.get", json!({"cell": cell})).unwrap()["value"].clone();
+    assert_eq!([value("A1"), value("A2"), value("A3"), value("A4")], ["Fruit", "Apple", "Fig", "Pear"].map(|name| json!(name)));
+    assert_eq!([value("C2"), value("C3"), value("C4")], [json!(null), json!(0.1), json!(null)]);
+    assert_eq!([value("H10"), value("H11")], [json!(3.0), json!(1.0)]);
+}

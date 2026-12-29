@@ -1,6 +1,6 @@
 use super::editor::popup_dismissed;
 use super::geo::Geo;
-use super::tables::filter_table_range;
+use super::tables::{filter_table_range, filtered_list};
 use super::{Arc, Drag, FillTag, RangeRef, Rect, Sense, Sheet, SheetApp, Stroke, Tokens, col_to_letters, json, pos2, vec2};
 
 /// Draws the filter-header popup: sort, search/select-all, apply/clear, a lazily installed table autofilter, new-open search focus and dismissal.
@@ -31,6 +31,10 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
         }
     }
     let wb = app.session.active().map(|d| d.wb.clone()).unwrap_or(wb);
+    let mut sort = json!({"column": col_to_letters(col)});
+    if let Some(list) = wb.sheet(si).and_then(|sh| filtered_list(sh, col, row)) {
+        sort["range"] = json!(list.a1());
+    }
     let values = localsheets_engine::cmd::data::filter_values(&wb, si, col);
     let key = egui::Id::unique(("filter_sel", col));
     let search_key = egui::Id::unique(("filter_search", col));
@@ -47,12 +51,12 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
             ui.set_width(230.0);
             let ascending = ui.button("↑  Sort Ascending");
             if ascending.clicked() {
-                let _ = app.run("data.sortAscending", json!({"column": col_to_letters(col)}));
+                let _ = app.run("data.sortAscending", sort.clone());
                 close = true;
             }
             let descending = ui.button("↓  Sort Descending");
             if descending.clicked() {
-                let _ = app.run("data.sortDescending", json!({"column": col_to_letters(col)}));
+                let _ = app.run("data.sortDescending", sort.clone());
                 close = true;
             }
             ui.separator();

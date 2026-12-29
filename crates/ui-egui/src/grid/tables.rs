@@ -82,6 +82,17 @@ pub(super) fn is_filter_button(sh: &Sheet, geo: &Geo, p: Pos2) -> bool {
 }
 
 /// The table whose header cell (`row`, `col`) was clicked, not just the first table in the column.
+/// The list under the filter button at `col`, `row`, its header included and a table's totals not: what the
+/// button's menu sorts, wherever the active cell is.
+pub(super) fn filtered_list(sh: &Sheet, col: u32, row: u32) -> Option<RangeRef> {
+    let at = CellRef::new(row, col);
+    let table = sh.tables.iter().find(|t| t.range.start.row == row && t.range.contains(at));
+    match table {
+        Some(t) => Some(t.data_range().map_or(t.range, |data| RangeRef::new(t.range.start, data.end))),
+        None => sh.autofilter.as_ref().map(|filter| filter.range).filter(|range| range.contains(at)),
+    }
+}
+
 pub(super) fn filter_table_range(sh: &Sheet, col: u32, row: u32) -> Option<RangeRef> {
     sh.tables.iter().find(|t| t.range.start.row == row && col >= t.range.start.col && col <= t.range.end.col).map(|t| t.range)
 }
