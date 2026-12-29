@@ -1156,7 +1156,7 @@ pub(crate) fn status_strip(app: &mut SheetApp, ui: &mut Ui) {
     let mut dismiss = false;
     if let Some(error) = app.ai.error.clone() {
         ui.horizontal_wrapped(|ui| {
-            ui.colored_label(ui.visuals().error_fg_color, error);
+            ui.colored_label(ui.visuals().error_fg_color, app.ui.language.tr_error(&error));
             if ui.button(app.ui.language.tr("Dismiss")).clicked() {
                 dismiss = true;
             }
@@ -1433,7 +1433,7 @@ fn dialog_window(app: &mut SheetApp, ctx: &Context) {
                 });
                 preset_picker(ui, preset, language);
                 if let Some(message) = dialog_error.as_ref() {
-                    ui.colored_label(ui.visuals().error_fg_color, message);
+                    ui.colored_label(ui.visuals().error_fg_color, language.tr_error(message));
                 }
                 ui.horizontal(|ui| {
                     if ui.button(language.tr("Generate")).clicked() {
@@ -1457,7 +1457,7 @@ fn dialog_window(app: &mut SheetApp, ctx: &Context) {
                 ui.label(RichText::new(sample.trim_end().to_string()).monospace().weak().small());
                 preset_picker(ui, preset, language);
                 if let Some(message) = dialog_error.as_ref() {
-                    ui.colored_label(ui.visuals().error_fg_color, message);
+                    ui.colored_label(ui.visuals().error_fg_color, language.tr_error(message));
                 }
                 ui.horizontal(|ui| {
                     if ui.button(language.tr("Apply")).clicked() {
@@ -1491,7 +1491,7 @@ fn dialog_window(app: &mut SheetApp, ctx: &Context) {
                 }
                 ui.label(RichText::new(context.clone()).monospace().weak().small());
                 if let Some(message) = dialog_error.as_ref() {
-                    ui.colored_label(ui.visuals().error_fg_color, message);
+                    ui.colored_label(ui.visuals().error_fg_color, language.tr_error(message));
                 }
                 ui.horizontal(|ui| {
                     if ui.button(language.tr("Fill")).clicked() {
@@ -1518,7 +1518,7 @@ fn dialog_window(app: &mut SheetApp, ctx: &Context) {
                     ui.label(RichText::new(formula.clone()).monospace());
                 }
                 if let Some(message) = dialog_error.as_ref() {
-                    ui.colored_label(ui.visuals().error_fg_color, message);
+                    ui.colored_label(ui.visuals().error_fg_color, language.tr_error(message));
                 }
                 ui.horizontal(|ui| {
                     if ui.button(language.tr("Write formula")).clicked() {

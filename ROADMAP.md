@@ -30,9 +30,11 @@ path to "ready for real work".
 - **New spreadsheet from the file manager on Linux.** The packages install the `.desktop` file and
   the MIME types, but a "New document" template lives in each user's `~/Templates` (XDG), which a
   system package does not write; not done.
-- **Localization.** The interface offers 19 languages, but strings are missing in all of them —
-  from 78 in Japanese to more than 800 in Turkish; `cargo xtask i18n-report` lists what is missing
-  per language.
+- **Localization.** The interface offers 19 languages. Brazilian Portuguese has every string, and
+  `cargo xtask i18n-report` fails when a new one lacks it; the others show English where a string is
+  missing (the report lists them per language). Still in English everywhere: the command names in
+  the command search and the sentences the macro step editor builds from them, some engine error
+  messages, and About › Contributors and Models.
 
 ## Formats
 

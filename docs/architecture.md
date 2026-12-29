@@ -231,7 +231,7 @@ rpm, tarball), FreeBSD. Release workflows in
 
 - No threading in calc: recalculation runs in one thread.
 - No text shaping (Arabic, Devanagari, Thai); the UI catalogs cover 19 languages, with strings still
-  missing in each (`cargo xtask i18n-report`).
+  missing in each but Brazilian Portuguese, which `cargo xtask i18n-report` keeps complete.
 - XLSX reader builds the whole workbook in memory; no streaming.
 - Unmodelled XLSX parts are carried through a save only by the pass-through list, and were never
   checked in Excel.

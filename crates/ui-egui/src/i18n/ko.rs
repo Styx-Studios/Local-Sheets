@@ -556,6 +556,549 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "이 통합 문서에는 VBA 매크로가 있습니다. Local Sheets는 .xlsm으로 저장할 때 매크로를 유지하지만 실행하지는 않습니다."
         }
+        "Edited" => "편집됨",
+        "Exporting needs a file picker, which this window doesn't have." => "내보내려면 파일 선택기가 필요하지만 이 창에는 없습니다.",
+        "Preview" => "미리 보기",
+        "Border preview" => "테두리 미리 보기",
+        "Code Editor" => "코드 편집기",
+        "Arrange Windows" => "창 정렬",
+        "Arrange" => "정렬",
+        "Tiled" => "바둑판식",
+        "Cascade" => "계단식",
+        "Windows of active workbook" => "현재 통합 문서 창",
+        "Row height (points):" => "행 높이(포인트):",
+        "Select locked cells" => "잠긴 셀 선택",
+        "Select unlocked cells" => "잠기지 않은 셀 선택",
+        "Insert columns" => "열 삽입",
+        "Delete columns" => "열 삭제",
+        "This workbook is protected." => "이 통합 문서는 보호되어 있습니다.",
+        "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook." => {
+            "이 통합 문서에서 아래 주소를 열려고 합니다. 링크는 유해한 사이트로 연결되거나 다른 프로그램을 시작할 수 있습니다. 통합 문서를 신뢰하는 경우에만 여세요."
+        }
+        "Range:" => "범위:",
+        "Advanced Filter" => "고급 필터",
+        "Summary rows below detail" => "세부 정보 아래에 요약 행 표시",
+        "Summary columns to right of detail" => "세부 정보 오른쪽에 요약 열 표시",
+        "Resize Table" => "표 크기 조정",
+        "New range for the table:" => "표의 새 범위:",
+        "Paste Name" => "이름 붙여넣기",
+        "Square root" => "제곱근",
+        "Summation" => "합",
+        "Integral" => "적분",
+        "Limit" => "극한",
+        "Brackets that grow" => "크기가 늘어나는 괄호",
+        "Matrix" => "행렬",
+        "Delta" => "델타",
+        "Plus or minus" => "플러스마이너스",
+        "Times" => "곱하기",
+        "Divided by" => "나누기",
+        "Less than or equal to" => "작거나 같음",
+        "Greater than or equal to" => "크거나 같음",
+        "Not equal to" => "같지 않음",
+        "Infinity" => "무한대",
+        "Tends to" => "다가감",
+        "Edit Equation" => "수식 편집",
+        "Insert Equation" => "수식 삽입",
+        "Error at character {n}: {error}" => "{n}번째 문자에서 오류: {error}",
+        "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "LaTeX로 수식을 입력하세요(예: x^2 + y^2 = r^2)",
+        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter로 적용",
+        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter로 삽입",
+        "Picture in cell" => "셀 안의 그림",
+        "Picture: {name}" => "그림: {name}",
+        "Most Recently Used" => "최근 사용 항목",
+        "Insert Function…" => "함수 삽입…",
+        "Count Numbers" => "숫자 개수",
+        "Then" => "참일 때",
+        "Else" => "거짓일 때",
+        "Save Macro" => "매크로 저장",
+        "Check Macro" => "매크로 검사",
+        "Run Macro" => "매크로 실행",
+        "Debug Macro" => "매크로 디버그",
+        "Macro" => "매크로",
+        "This macro is in “{workbook}”. Switch back to it to edit, check or run the macro." => {
+            "이 매크로는 “{workbook}”에 있습니다. 매크로를 편집, 검사 또는 실행하려면 해당 통합 문서로 전환하세요."
+        }
+        "The window that was closing has closed already; nothing else was closed." => "닫으려던 창은 이미 닫혔습니다. 다른 창은 닫지 않았습니다.",
+        "Expand the editor" => "편집기 확장",
+        "Collapse the editor to this box" => "편집기를 이 상자로 축소",
+        "Stop debugging" => "디버깅 중지",
+        "Keep the changes the macro has made so far? They are one undo step either way." => {
+            "매크로가 지금까지 변경한 내용을 유지할까요? 어느 쪽이든 실행 취소 한 번으로 되돌릴 수 있습니다."
+        }
+        "Undo Changes" => "변경 취소",
+        "Keep Changes" => "변경 유지",
+        "Save changes to macro “{name}”?" => "“{name}” 매크로의 변경 내용을 저장하시겠습니까?",
+        "Description:" => "설명:",
+        "Add Step" => "단계 추가",
+        "Add a step after the selected one" => "선택한 단계 뒤에 단계 추가",
+        "Duplicate the selected step" => "선택한 단계 복제",
+        "Delete the selected step" => "선택한 단계 삭제",
+        "Check" => "검사",
+        "Check the inputs and show on the grid what the macro would change" => "입력을 검사하고 매크로가 변경할 내용을 눈금에 표시합니다",
+        "Run" => "실행",
+        "Run the macro as one undo step" => "매크로를 실행 취소 한 단계로 실행합니다",
+        "Step" => "단계",
+        "Run the current step" => "현재 단계 실행",
+        "Start debugging: stop before the first step" => "디버깅 시작: 첫 단계 전에 중지합니다",
+        "Continue" => "계속",
+        "Run to the next breakpoint or the end" => "다음 중단점 또는 끝까지 실행",
+        "Run to Here" => "여기까지 실행",
+        "Run until the selected step" => "선택한 단계까지 실행",
+        "Paused before step {step}" => "{step}단계 전에 일시 중지됨",
+        "pass {n} of {total}" => "{n}번째 반복(총 {total}회)",
+        "at a breakpoint" => "중단점",
+        "Runs with:" => "실행 대상:",
+        "Nothing changed so far" => "아직 변경된 내용 없음",
+        "Changed so far: {cells}" => "지금까지 변경됨: {cells}",
+        "Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint." => {
+            "[검사]는 매크로가 읽고 쓰는 셀을 눈금에 표시합니다. 단계의 왼쪽 여백을 클릭하면 중단점이 설정됩니다."
+        }
+        "Inputs" => "입력",
+        "Writes" => "쓰기",
+        "Writes over data" => "데이터 덮어쓰기",
+        "Current step" => "현재 단계",
+        "No steps yet. Add Step picks a command, or record one with Automate › Record Macro." => {
+            "아직 단계가 없습니다. [단계 추가]로 명령을 선택하거나 [자동화] › [매크로 기록]으로 기록하세요."
+        }
+        "Breakpoint" => "중단점",
+        "Breakpoint: the debugger stops before this step" => "중단점: 디버거가 이 단계 전에 중지합니다",
+        "Run this step (a disabled step is skipped)" => "이 단계 실행(사용하지 않는 단계는 건너뜁니다)",
+        "Repeat for each row" => "각 행에 대해 반복",
+        "Control: run steps once per row of a range" => "제어: 범위의 행마다 한 번씩 단계를 실행합니다",
+        "If" => "조건",
+        "Control: run steps when a cell meets a condition" => "제어: 셀이 조건을 충족하면 단계를 실행합니다",
+        "Stop with message" => "메시지를 표시하고 중지",
+        "Control: end the run with a message" => "제어: 메시지를 표시하고 실행을 끝냅니다",
+        "Change the command" => "명령 변경",
+        "Add a step" => "단계 추가",
+        "Search commands, e.g. bold, sort, set…" => "명령 검색(예: 굵게, 정렬, 설정)…",
+        "No command matches." => "일치하는 명령이 없습니다.",
+        "Rel" => "상대",
+        "Relative: a token that follows the input the macro runs on" => "상대: 매크로가 실행되는 입력을 따라가는 토큰",
+        "Abs" => "절대",
+        "Absolute: always these cells" => "절대: 항상 이 셀",
+        "Tokens" => "토큰",
+        "= {cells} on the example" => "= 예제에서 {cells}",
+        "Select a step to see its settings." => "설정을 보려면 단계를 선택하세요.",
+        "Steps here run when the If is true. Add Step puts a step in this branch." => {
+            "여기 있는 단계는 [조건]이 참일 때 실행됩니다. [단계 추가]를 사용하면 이 분기에 단계가 추가됩니다."
+        }
+        "Steps here run when the If is false. Add Step puts a step in this branch." => {
+            "여기 있는 단계는 [조건]이 거짓일 때 실행됩니다. [단계 추가]를 사용하면 이 분기에 단계가 추가됩니다."
+        }
+        "Repeat" => "반복",
+        "Change…" => "변경…",
+        "Enabled" => "사용",
+        "For each" => "반복 단위",
+        "At most" => "최대",
+        "Inside, Row (or Column) stands for the current one, e.g. Row.right." => {
+            "이 안에서 Row(또는 Column)는 현재 행(또는 열)을 나타냅니다(예: Row.right)."
+        }
+        "If cell" => "조건 셀",
+        "doesn't equal" => "같지 않음",
+        "is greater than" => "보다 큼",
+        "is at least" => "크거나 같음",
+        "is less than" => "보다 작음",
+        "is at most" => "작거나 같음",
+        "is empty" => "비어 있음",
+        "isn't empty" => "비어 있지 않음",
+        "Message:" => "메시지:",
+        "Undo what the macro did before stopping" => "중지하기 전에 매크로가 한 작업 실행 취소",
+        "Remove this parameter" => "이 매개 변수 제거",
+        "The ranges the macro works on. Each is checked before the macro runs." => {
+            "매크로가 작업하는 범위입니다. 매크로를 실행하기 전에 각 범위를 검사합니다."
+        }
+        "No inputs: the macro works on fixed cells only." => "입력 없음: 매크로가 고정된 셀에서만 작업합니다.",
+        "Shape:" => "모양:",
+        "single cell" => "단일 셀",
+        "Data rows:" => "데이터 행:",
+        "at least" => "최소",
+        "at most" => "최대",
+        "Columns:" => "열:",
+        "First row holds column names" => "첫 행에 열 이름이 있음",
+        "Every cell must hold something" => "모든 셀에 값이 있어야 함",
+        "Each column must hold:" => "각 열에 있어야 하는 값:",
+        "Example (what Check, Run and Debug use here):" => "예제(여기서 [검사], [실행], [디버그]에 사용):",
+        "Use current selection as example" => "현재 선택 영역을 예제로 사용",
+        "Always run on this range" => "항상 이 범위에서 실행",
+        "Otherwise the macro runs on the selection" => "그렇지 않으면 매크로가 선택 영역에서 실행됩니다",
+        "TRUE or FALSE" => "TRUE 또는 FALSE",
+        "Output anchor (what the Output token stands for):" => "출력 기준 위치(Output 토큰이 나타내는 위치):",
+        "When results would land on cells that hold data:" => "데이터가 있는 셀에 결과가 놓일 때:",
+        "Ask (overwrite, shift down or shift right)" => "묻기(덮어쓰기, 아래로 이동 또는 오른쪽으로 이동)",
+        "Don't run" => "실행 안 함",
+        "Overwrite the data" => "데이터 덮어쓰기",
+        "Shift the data down" => "데이터를 아래로 이동",
+        "Shift the data right" => "데이터를 오른쪽으로 이동",
+        "Agents and other programs that run the macro get an error instead of the question." => {
+            "매크로를 실행하는 에이전트와 다른 프로그램에는 질문 대신 오류가 반환됩니다."
+        }
+        "May use files through: {commands}" => "파일을 사용할 수 있는 명령: {commands}",
+        "{n} step" => "{n}단계",
+        "{n} steps" => "{n}단계",
+        "Saved macro “{name}”" => "“{name}” 매크로를 저장했습니다",
+        "without {keys}: another macro took it while recording" => "{keys} 없이 저장됨: 기록하는 동안 다른 매크로에 지정되었습니다",
+        "Recording stopped" => "기록이 중지되었습니다",
+        "Overwrite them, or move the data out of the way?" => "덮어쓸까요, 아니면 데이터를 옮겨 자리를 비울까요?",
+        "Overwrite" => "덮어쓰기",
+        "Shift Down" => "아래로 이동",
+        "Shift Right" => "오른쪽으로 이동",
+        "Macro “{name}” stopped: {error}" => "“{name}” 매크로가 중지되었습니다: {error}",
+        "Ran macro “{name}”" => "“{name}” 매크로를 실행했습니다",
+        "The question was about “{workbook}”, which is no longer the active workbook, so nothing was done." => {
+            "이 질문은 “{workbook}”에 대한 것이었지만 더 이상 활성 통합 문서가 아니므로 아무 작업도 하지 않았습니다."
+        }
+        "Debugging “{name}”" => "“{name}” 디버깅 중",
+        "Open the macro in the step editor" => "단계 편집기에서 매크로 열기",
+        "Stop recording and save the macro" => "기록을 중지하고 매크로 저장",
+        "Scripts in this workbook came from a file and are disabled." => {
+            "이 통합 문서의 스크립트는 파일에서 온 것이므로 사용할 수 없도록 설정되었습니다."
+        }
+        "Trust Scripts" => "스크립트 신뢰",
+        "Let this workbook's scripts run for the rest of this session" => "이 세션이 끝날 때까지 이 통합 문서의 스크립트 실행을 허용합니다",
+        "Macro name:" => "매크로 이름:",
+        "Step Into" => "한 단계씩 실행",
+        "Open the macro in the step editor and stop before its first step" => "단계 편집기에서 매크로를 열고 첫 단계 전에 중지합니다",
+        "Create" => "만들기",
+        "Write a new macro with this name" => "이 이름으로 새 매크로를 작성합니다",
+        "Delete Macro" => "매크로 삭제",
+        "Do you want to delete macro “{name}”?" => "“{name}” 매크로를 삭제하시겠습니까?",
+        "Delete Script" => "스크립트 삭제",
+        "Do you want to delete script “{name}”?" => "“{name}” 스크립트를 삭제하시겠습니까?",
+        "Options…" => "옵션…",
+        "This workbook also has a VBA project. Local Sheets keeps it when you save but does not run it." => {
+            "이 통합 문서에는 VBA 프로젝트도 있습니다. Local Sheets는 저장할 때 이를 유지하지만 실행하지는 않습니다."
+        }
+        "Run Script" => "스크립트 실행",
+        "Shortcut key:" => "바로 가기 키:",
+        "Use a letter from A to Z." => "A에서 Z 사이의 문자를 사용하세요.",
+        "Macro Options" => "매크로 옵션",
+        "Use a letter from A to Z for the shortcut." => "바로 가기 키로 A에서 Z 사이의 문자를 사용하세요.",
+        "Selection" => "선택",
+        "Format Chart Area" => "차트 영역 서식",
+        "No comments on this sheet yet. Select a cell and choose New Comment." => {
+            "이 시트에는 아직 댓글이 없습니다. 셀을 선택하고 [새 댓글]을 선택하세요."
+        }
+        "Resolved" => "해결됨",
+        "Reopen" => "다시 열기",
+        "Resolve" => "해결",
+        "Reply…" => "회신…",
+        "Add Watch (active cell)" => "조사식 추가(활성 셀)",
+        "There are no shapes, pictures or charts on this sheet." => "이 시트에는 도형, 그림 또는 차트가 없습니다.",
+        "Bring Forward" => "앞으로 가져오기",
+        "Send Backward" => "뒤로 보내기",
+        "Select a chart to format it." => "서식을 지정할 차트를 선택하세요.",
+        "The chart no longer exists." => "차트가 더 이상 없습니다.",
+        "Chart Type" => "차트 종류",
+        "Legend" => "범례",
+        "Elements" => "요소",
+        "Data Labels" => "데이터 레이블",
+        "Data Table" => "데이터 표",
+        "Show Data Table" => "데이터 표 표시",
+        "Available for column, bar, line, area and compatible combo charts." => {
+            "세로 막대형, 가로 막대형, 꺾은선형, 영역형 및 호환되는 혼합 차트에서 사용할 수 있습니다."
+        }
+        "Show Legend Keys" => "범례 표지 표시",
+        "Horizontal Borders" => "가로 테두리",
+        "Vertical Borders" => "세로 테두리",
+        "Fill…" => "채우기…",
+        "Colors & Layout" => "색 및 레이아웃",
+        "Colorful" => "색상형",
+        "Monochrome" => "단색형",
+        "Layout {n}" => "레이아웃 {n}",
+        "Width" => "너비",
+        "Height" => "높이",
+        "Σ Values" => "Σ 값",
+        "Scroll ribbon left" => "리본 왼쪽으로 스크롤",
+        "Scroll ribbon right" => "리본 오른쪽으로 스크롤",
+        "Split tabs" => "탭 분할",
+        "Macros preserved (not executed)" => "매크로 유지됨(실행 안 함)",
+        "Click to copy" => "클릭하여 복사",
+        "Numerical Count" => "숫자 셀 수",
+        "Minimum" => "최소값",
+        "Maximum" => "최대값",
+        "The cell or chart you're trying to change is on a protected sheet." => "변경하려는 셀 또는 차트가 보호된 시트에 있습니다.",
+        "The text box's worksheet is no longer active." => "텍스트 상자의 워크시트가 더 이상 활성 상태가 아닙니다.",
+        "{name} options" => "{name} 옵션",
+        "The picture on the clipboard can't be read." => "클립보드의 그림을 읽을 수 없습니다.",
+        "The picture on the clipboard is empty." => "클립보드의 그림이 비어 있습니다.",
+        "The picture on the clipboard is too large to paste." => "클립보드의 그림이 너무 커서 붙여넣을 수 없습니다.",
+        "The sheet of the cell being edited was deleted, so the entry was discarded." => "편집 중인 셀의 시트가 삭제되어 입력 내용을 버렸습니다.",
+        "Sheet protection now hides the code of the cell being edited, so the entry was discarded." => {
+            "시트 보호로 편집 중인 셀의 코드가 숨겨져 입력 내용을 버렸습니다."
+        }
+        "The cell being edited can't be entered." => "편집 중인 셀을 입력할 수 없습니다.",
+        "Python mode doesn't start on a cell inside another cell's spill." => "다른 셀의 분산 범위에 있는 셀에서는 Python 모드를 시작할 수 없습니다.",
+        "Python mode can't start on this cell: its code is hidden on a protected sheet." => {
+            "이 셀에서는 Python 모드를 시작할 수 없습니다. 보호된 시트에서 코드가 숨겨져 있습니다."
+        }
+        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => {
+            "이 통합 문서의 VBA 매크로를 불러올 수 없어 제거했습니다. 저장한 파일에는 매크로가 포함되지 않으므로 원본 파일을 보관하세요."
+        }
+        "What this means" => "의미",
+        "{count} items in this file were handled differently. First: {message}" => {
+            "이 파일의 항목 {count}개가 다르게 처리되었습니다. 첫 번째: {message}"
+        }
+        "Select an available printer in File > Print before submitting." => "인쇄하기 전에 [파일] > [인쇄]에서 사용 가능한 프린터를 선택하세요.",
+        "The print command did not produce a PDF." => "인쇄 명령이 PDF를 만들지 못했습니다.",
+        "Couldn't decode the generated PDF." => "생성된 PDF를 디코딩할 수 없습니다.",
+        "A print job is already being submitted." => "이미 인쇄 작업을 보내는 중입니다.",
+        "Printing is unavailable here; export a PDF instead." => "여기서는 인쇄할 수 없습니다. 대신 PDF로 내보내세요.",
+        "A clean-room, open-source, Rust-native spreadsheet. Not affiliated with Microsoft." => {
+            "클린룸 방식으로 만든 오픈 소스 Rust 네이티브 스프레드시트입니다. Microsoft와 관련이 없습니다."
+        }
+        "Report an issue" => "문제 신고",
+        "Labels in first row and first column" => "첫째 행과 첫째 열에 이름표 있음",
+        "The input range holds column labels in its first row and sample labels in its first column." => {
+            "입력 범위의 첫째 행에는 열 이름표가, 첫째 열에는 표본 이름표가 있습니다."
+        }
+        "Rows per sample:" => "표본당 행 수:",
+        "Number of Variables:" => "변수의 개수:",
+        "Number of Random Numbers:" => "난수의 개수:",
+        "Distribution:" => "분포:",
+        "Uniform" => "일양",
+        "Binomial" => "이항",
+        "Patterned" => "패턴",
+        "Discrete" => "이산",
+        "Mean:" => "평균:",
+        "Standard deviation:" => "표준 편차:",
+        "p Value:" => "p 값:",
+        "Number of trials:" => "시행 횟수:",
+        "Lambda:" => "람다:",
+        "Each number is repeated, then the whole sequence; together they set how many values are written." => {
+            "각 숫자를 반복한 다음 전체 수열을 반복합니다. 이 두 값에 따라 기록되는 값의 개수가 정해집니다."
+        }
+        "From:" => "시작:",
+        "In steps of:" => "간격:",
+        "Repeating each number (times):" => "각 숫자 반복(횟수):",
+        "Repeating each sequence (times):" => "각 수열 반복(횟수):",
+        "Value and Probability Input Range:" => "값과 확률 입력 범위:",
+        "Between:" => "하한:",
+        "And:" => "상한:",
+        "Random Seed (blank for a new sequence):" => "난수 시드(비워 두면 새 수열):",
+        "Sampling Method:" => "표본 추출 방법:",
+        "Periodic" => "주기적",
+        "Random" => "임의",
+        "Number of Samples:" => "표본의 개수:",
+        "Period:" => "주기:",
+        "Inverse" => "역변환",
+        "Variable 1 Variance (known):" => "변수 1의 분산(기지값):",
+        "Variable 2 Variance (known):" => "변수 2의 분산(기지값):",
+        "Max Evaluations:" => "최대 평가 횟수:",
+        "Integer Optimality (%):" => "정수 최적성(%):",
+        "Convergence:" => "수렴:",
+        "Mutation Rate:" => "변이율:",
+        "Population Size:" => "모집단 크기:",
+        "Random Seed:" => "난수 시드:",
+        "Maximum Generations without Improvement:" => "개선이 없는 최대 세대 수:",
+        "All Methods" => "모든 방법",
+        "Evolutionary" => "진화",
+        "Require Bounds on Variables" => "변수에 상하한 필요",
+        "Solver Options" => "해 찾기 옵션",
+        "The model was saved to {range}." => "모델을 {range}에 저장했습니다.",
+        "Constraint Cell Reference" => "제한 조건 셀 참조",
+        "Constraint Operator" => "제한 조건 연산자",
+        "Constraint Value" => "제한 조건 값",
+        "Simplex LP: for linear models; integer and binary constraints by branch and bound." => {
+            "Simplex LP: 선형 모델용입니다. 정수 및 이진 제한 조건은 분기 한정법으로 처리합니다."
+        }
+        "Evolutionary: a genetic search for models that aren't smooth; every variable cell needs bounds." => {
+            "진화: 매끄럽지 않은 모델을 위한 유전 탐색입니다. 모든 변수 셀에 상하한이 필요합니다."
+        }
+        "GRG Nonlinear: a local optimum of a smooth model, from the current values." => {
+            "GRG Nonlinear: 현재 값에서 시작하여 매끄러운 모델의 국소 최적해를 찾습니다."
+        }
+        "Reset All" => "모두 다시 설정",
+        "Load/Save" => "읽기/저장",
+        "Model Range:" => "모델 범위:",
+        "Load" => "읽기",
+        "The model was loaded." => "모델을 읽었습니다.",
+        "{range} already holds data. Replace it with the model?" => "{range}에 이미 데이터가 있습니다. 모델로 바꾸시겠습니까?",
+        "Don't Replace" => "바꾸지 않음",
+        "Needs an optimal or converged solution: Solver stopped before reaching one." => {
+            "최적해 또는 수렴된 해가 필요합니다. 해 찾기가 그 전에 중지되었습니다."
+        }
+        "Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints." => {
+            "Simplex LP 또는 GRG Nonlinear, 최대값 또는 최소값 목표가 필요하며 정수 제한 조건이 없어야 합니다."
+        }
+        "Reports:" => "보고서:",
+        "Answer" => "해답",
+        "Sensitivity" => "민감도",
+        "Limits" => "한계값",
+        "{kind}  applies to {ranges}" => "{kind}  적용 대상: {ranges}",
+        "Start date:" => "시작 날짜:",
+        "Date:" => "날짜:",
+        "Start time:" => "시작 시간:",
+        "End time:" => "종료 시간:",
+        "Time:" => "시간:",
+        "Minimum:" => "최소값:",
+        "Value:" => "값:",
+        "Show matching rows in place" => "일치하는 행을 현재 위치에 표시",
+        "Copy matching rows elsewhere" => "일치하는 행을 다른 위치에 복사",
+        "List range:" => "목록 범위:",
+        "Criteria range (optional):" => "조건 범위(선택 사항):",
+        "Copy to:" => "복사 위치:",
+        "Unique rows only" => "고유한 행만",
+        "Sort On" => "정렬 기준",
+        "Remove level" => "기준 삭제",
+        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => {
+            "셀 잠금이나 수식 숨기기는 워크시트를 보호해야 적용됩니다([검토] › [시트 보호])."
+        }
+        "Or select a category:" => "또는 범주 선택:",
+        "No functions match." => "일치하는 함수가 없습니다.",
+        "Paste name" => "이름 붙여넣기",
+        "Paste List" => "목록 붙여넣기",
+        "The sheet this dialog was opened on was deleted. Cancel, then open the dialog again on the sheet it should use." => {
+            "이 대화 상자를 연 시트가 삭제되었습니다. 취소한 다음 사용할 시트에서 대화 상자를 다시 여세요."
+        }
+        "Local Sheets is fully drivable by agents. Every menu item, button and gesture is a command:" => {
+            "Local Sheets는 에이전트가 모두 제어할 수 있습니다. 모든 메뉴 항목, 단추 및 제스처가 명령입니다:"
+        }
+        "{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md." => {
+            "엔진 명령 {count}개를 사용할 수 있습니다. docs/mcp.md 및 docs/control-protocol.md를 참조하세요."
+        }
+        "Do you want to save the changes you made to this workbook?" => "이 통합 문서의 변경 내용을 저장하시겠습니까?",
+        "Return to the original worksheet to insert this picture, or cancel and choose another cell." => {
+            "이 그림을 삽입하려면 원래 워크시트로 돌아가거나, 취소하고 다른 셀을 선택하세요."
+        }
+        "Synthetic input from the control channel can't open a link: press OK yourself to open it." => {
+            "제어 채널의 가상 입력으로는 링크를 열 수 없습니다. 열려면 직접 [확인]을 누르세요."
+        }
+        "Width: {size} ({pixels} pixels)" => "너비: {size}({pixels}픽셀)",
+        "Height: {size} ({pixels} pixels)" => "높이: {size}({pixels}픽셀)",
+        "Hyperlink" => "하이퍼링크",
+        "(Select All)" => "(모두 선택)",
+        "(Select All Search Results)" => "(모든 검색 결과 선택)",
+        "(Blanks)" => "(필드 값 없음)",
+        "Show Details" => "세부 정보 표시",
+        "Copy Cells" => "셀 복사",
+        "Fill Series" => "연속 데이터 채우기",
+        "Fill Formatting Only" => "서식만 채우기",
+        "Fill Without Formatting" => "서식 없이 채우기",
+        "Fill Days" => "일 단위 채우기",
+        "Fill Weekdays" => "평일 단위 채우기",
+        "Fill Months" => "월 단위 채우기",
+        "Fill Years" => "연 단위 채우기",
+        "Auto Fill Options" => "자동 채우기 옵션",
+        "Click once to follow. Click and hold to select this cell." => {
+            "링크를 열려면 한 번 클릭하세요. 이 셀을 선택하려면 클릭한 채로 누르고 계세요."
+        }
+        "Page {n}" => "{n}페이지",
+        "Record your actions as a macro" => "작업을 매크로로 기록합니다",
+        "Record steps relative to the cells selected when recording starts, so the macro works on other data" => {
+            "기록을 시작할 때 선택한 셀을 기준으로 단계를 기록하여 매크로를 다른 데이터에도 사용할 수 있게 합니다"
+        }
+        "Write a macro step by step" => "매크로를 단계별로 작성합니다",
+        "Run a macro on the selection" => "선택 영역에서 매크로를 실행합니다",
+        "No macros in this workbook" => "이 통합 문서에 매크로가 없습니다",
+        "Table Name:" => "표 이름:",
+        "Table name" => "표 이름",
+        "Resize\nTable" => "표 크기\n조정",
+        "Header Row" => "머리글 행",
+        "Total Row" => "요약 행",
+        "Banded Rows" => "줄무늬 행",
+        "First Column" => "첫째 열",
+        "Last Column" => "마지막 열",
+        "Banded Columns" => "줄무늬 열",
+        "More Table Styles" => "표 스타일 더 보기",
+        "Data Table: With Legend Keys" => "데이터 표: 범례 표지 포함",
+        "Data Table: No Legend Keys" => "데이터 표: 범례 표지 없음",
+        "Data Table: None" => "데이터 표: 없음",
+        "Advanced" => "고급",
+        "Outline Settings" => "윤곽 설정",
+        "Paste Names…" => "이름 붙여넣기…",
+        "Medium" => "보통",
+        "Table Style Light {n}" => "표 스타일 밝게 {n}",
+        "Table Style Medium {n}" => "표 스타일 보통 {n}",
+        "Table Style Dark {n}" => "표 스타일 어둡게 {n}",
+        "¥ Chinese (PRC)" => "¥ 중국어(중국)",
+        "₹ English (India)" => "₹ 영어(인도)",
+        "CHF German (Switzerland)" => "CHF 독일어(스위스)",
+        "Rp Indonesian" => "Rp 인도네시아어",
+        "₩ Korean" => "₩ 한국어",
+        "R$ Portuguese (Brazil)" => "R$ 포르투갈어(브라질)",
+        "₽ Russian" => "₽ 러시아어",
+        "Format Painter" => "서식 복사",
+        "Border presets" => "테두리 미리 설정",
+        "Text that Contains" => "텍스트 포함",
+        "A Date Occurring" => "발생 날짜",
+        "New Formatting Rule" => "새 서식 규칙",
+        "Insert an equation, or pick one from the gallery" => "수식을 삽입하거나 갤러리에서 선택합니다",
+        "Insert {symbol}" => "{symbol} 삽입",
+        "Letter" => "Letter",
+        "Legal" => "Legal",
+        "Tabloid" => "Tabloid",
+        "Executive" => "Executive",
+        "Japanese Postcard" => "일본 엽서",
+        "Japanese Double Postcard" => "일본 왕복 엽서",
+        "Japanese Envelope #3" => "일본 봉투 3호",
+        "Japanese Envelope #4" => "일본 봉투 4호",
+        "Japanese Envelope Kaku #2" => "일본 봉투 가쿠 2호",
+        "Japanese Envelope Kaku #3" => "일본 봉투 가쿠 3호",
+        "B4 (ISO)" => "B4(ISO)",
+        "B5 (ISO)" => "B5(ISO)",
+        "B6 (ISO)" => "B6(ISO)",
+        "Sheet" => "시트",
+        "Can't Undo" => "실행 취소할 수 없음",
+        "Undo {action}" => "실행 취소: {action}",
+        "Theme" => "테마",
+        "New\nWindow" => "새\n창",
+        "New Window" => "새 창",
+        "Arrange\nAll" => "모두\n정렬",
+        "Arrange All" => "모두 정렬",
+        "Switch\nWindows" => "창\n전환",
+        "Switch Windows" => "창 전환",
+        "row" => "행",
+        "column" => "열",
+        "range" => "범위",
+        "value" => "값",
+        "parameter" => "매개 변수",
+        "times" => "회",
+        "any" => "제한 없음",
+        "anything" => "모든 값",
+        "numbers" => "숫자",
+        "text" => "텍스트",
+        "dates" => "날짜",
+        "equals" => "같음",
+        "contains" => "포함",
+        "script" => "스크립트",
+        "Quadratic formula" => "근의 공식",
+        "Binomial theorem" => "이항 정리",
+        "Area of a circle" => "원의 넓이",
+        "Euler's identity" => "오일러 항등식",
+        "2×2 matrix" => "2×2 행렬",
+        "Pie chart" => "원형 차트",
+        "Plus" => "더하기",
+        "Minus" => "빼기",
+        "Lock" => "잠금",
+        "Picture" => "그림",
+        "Book" => "책",
+        "Folder" => "폴더",
+        "Calculator" => "계산기",
+        "Pen" => "펜",
+        "Trace" => "추적",
+        "Scroll up" => "위로 스크롤",
+        "Scroll down" => "아래로 스크롤",
+        "Scroll left" => "왼쪽으로 스크롤",
+        "Scroll right" => "오른쪽으로 스크롤",
+        "Anova: Two-Factor With Replication" => "분산 분석: 반복 있는 이원 배치법",
+        "Anova: Two-Factor Without Replication" => "분산 분석: 반복 없는 이원 배치법",
+        "Fourier Analysis" => "푸리에 분석",
+        "Random Number Generation" => "난수 생성",
+        "Sampling" => "표본 추출",
+        "z-Test: Two Sample for Means" => "z-검정: 평균에 대한 두 집단",
+        "of:" => "대상 범위:",
+        "Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data." => {
+            "Output을 사용하는 단계가 없으면 비워 두세요. Input.right 같은 토큰을 사용하면 데이터 옆에 출력됩니다."
+        }
+        "Cancel" => "취소",
+        "Don't Save" => "저장 안 함",
+        "Do you want to save the changes you made to {title}?" => "{title}의 변경 내용을 저장하시겠습니까?",
+        "Open a workbook first." => "먼저 통합 문서를 여세요.",
+        "Select the table to format first." => "먼저 서식을 지정할 표를 선택하세요.",
+        "Close the macro step editor first: it keeps its window until it closes itself, so its steps and debug run are not lost." => {
+            "먼저 매크로 단계 편집기를 닫으세요. 단계와 디버그 실행을 잃지 않도록 편집기가 스스로 닫힐 때까지 창이 열려 있습니다."
+        }
         _ => return None,
     })
 }

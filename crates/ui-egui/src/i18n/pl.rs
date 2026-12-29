@@ -1071,6 +1071,552 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Ten skoroszyt zawiera makra VBA. Local Sheets zachowuje je przy zapisie jako .xlsm, ale ich nie uruchamia."
         }
+        "Edited" => "Edytowano",
+        "Exporting needs a file picker, which this window doesn't have." => "Eksport wymaga okna wyboru pliku, którego tutaj nie ma.",
+        "Preview" => "Podgląd",
+        "Border preview" => "Podgląd obramowania",
+        "Code Editor" => "Edytor kodu",
+        "Arrange Windows" => "Rozmieszczanie okien",
+        "Arrange" => "Rozmieść",
+        "Tiled" => "Sąsiadująco",
+        "Cascade" => "Kaskadowo",
+        "Windows of active workbook" => "Okna aktywnego skoroszytu",
+        "Row height (points):" => "Wysokość wiersza (punkty):",
+        "Select locked cells" => "Zaznaczanie zablokowanych komórek",
+        "Select unlocked cells" => "Zaznaczanie odblokowanych komórek",
+        "Insert columns" => "Wstawianie kolumn",
+        "Delete columns" => "Usuwanie kolumn",
+        "This workbook is protected." => "Ten skoroszyt jest chroniony.",
+        "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook." => {
+            "Ten skoroszyt chce otworzyć poniższy adres. Łącza mogą prowadzić do szkodliwych witryn lub uruchamiać inne programy: otwórz go tylko wtedy, gdy ufasz temu skoroszytowi."
+        }
+        "Range:" => "Zakres:",
+        "Advanced Filter" => "Filtr zaawansowany",
+        "Summary rows below detail" => "Wiersze podsumowania pod szczegółami",
+        "Summary columns to right of detail" => "Kolumny podsumowania na prawo od szczegółów",
+        "Resize Table" => "Zmienianie rozmiaru tabeli",
+        "New range for the table:" => "Nowy zakres tabeli:",
+        "Paste Name" => "Wklejanie nazwy",
+        "Square root" => "Pierwiastek kwadratowy",
+        "Summation" => "Sumowanie",
+        "Integral" => "Całka",
+        "Limit" => "Granica",
+        "Brackets that grow" => "Skalowane nawiasy",
+        "Matrix" => "Macierz",
+        "Delta" => "Delta",
+        "Plus or minus" => "Plus minus",
+        "Times" => "Razy",
+        "Divided by" => "Podzielić przez",
+        "Less than or equal to" => "Mniejsze lub równe",
+        "Greater than or equal to" => "Większe lub równe",
+        "Not equal to" => "Nie równa się",
+        "Infinity" => "Nieskończoność",
+        "Tends to" => "Dąży do",
+        "Edit Equation" => "Edytowanie równania",
+        "Insert Equation" => "Wstawianie równania",
+        "Error at character {n}: {error}" => "Błąd przy znaku {n}: {error}",
+        "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Wpisz równanie w LaTeX, na przykład x^2 + y^2 = r^2",
+        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter, aby zastosować",
+        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter, aby wstawić",
+        "Picture in cell" => "Obraz w komórce",
+        "Picture: {name}" => "Obraz: {name}",
+        "Most Recently Used" => "Ostatnio używane",
+        "Insert Function…" => "Wstaw funkcję…",
+        "Count Numbers" => "Zliczanie liczb",
+        "Then" => "Wtedy",
+        "Else" => "W przeciwnym razie",
+        "Save Macro" => "Zapisz makro",
+        "Check Macro" => "Sprawdź makro",
+        "Run Macro" => "Uruchom makro",
+        "Debug Macro" => "Debuguj makro",
+        "Macro" => "Makro",
+        "This macro is in “{workbook}”. Switch back to it to edit, check or run the macro." => {
+            "To makro jest w skoroszycie „{workbook}”. Wróć do niego, aby edytować, sprawdzić lub uruchomić makro."
+        }
+        "The window that was closing has closed already; nothing else was closed." => {
+            "Zamykane okno zostało już zamknięte; nic innego nie zamknięto."
+        }
+        "Expand the editor" => "Rozwiń edytor",
+        "Collapse the editor to this box" => "Zwiń edytor do tego pola",
+        "Stop debugging" => "Zatrzymaj debugowanie",
+        "Keep the changes the macro has made so far? They are one undo step either way." => {
+            "Zachować zmiany wprowadzone dotąd przez makro? W obu przypadkach to jeden krok cofania."
+        }
+        "Undo Changes" => "Cofnij zmiany",
+        "Keep Changes" => "Zachowaj zmiany",
+        "Save changes to macro “{name}”?" => "Zapisać zmiany w makrze „{name}”?",
+        "Description:" => "Opis:",
+        "Add Step" => "Dodaj krok",
+        "Add a step after the selected one" => "Dodaj krok po zaznaczonym",
+        "Duplicate the selected step" => "Duplikuj zaznaczony krok",
+        "Delete the selected step" => "Usuń zaznaczony krok",
+        "Check" => "Sprawdź",
+        "Check the inputs and show on the grid what the macro would change" => "Sprawdź dane wejściowe i pokaż na siatce, co makro by zmieniło",
+        "Run" => "Uruchom",
+        "Run the macro as one undo step" => "Uruchom makro jako jeden krok cofania",
+        "Step" => "Krok",
+        "Run the current step" => "Uruchom bieżący krok",
+        "Start debugging: stop before the first step" => "Rozpocznij debugowanie: zatrzymaj przed pierwszym krokiem",
+        "Continue" => "Kontynuuj",
+        "Run to the next breakpoint or the end" => "Uruchom do następnego punktu przerwania lub do końca",
+        "Run to Here" => "Uruchom do tego miejsca",
+        "Run until the selected step" => "Uruchom do zaznaczonego kroku",
+        "Paused before step {step}" => "Wstrzymano przed krokiem {step}",
+        "pass {n} of {total}" => "przebieg {n} z {total}",
+        "at a breakpoint" => "w punkcie przerwania",
+        "Runs with:" => "Działa na:",
+        "Nothing changed so far" => "Na razie nic nie zmieniono",
+        "Changed so far: {cells}" => "Zmieniono dotąd: {cells}",
+        "Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint." => {
+            "Polecenie Sprawdź pokazuje na siatce, co makro odczytuje i zapisuje. Kliknij margines kroku, aby ustawić punkt przerwania."
+        }
+        "Inputs" => "Dane wejściowe",
+        "Writes" => "Zapisy",
+        "Writes over data" => "Nadpisuje dane",
+        "Current step" => "Bieżący krok",
+        "No steps yet. Add Step picks a command, or record one with Automate › Record Macro." => {
+            "Nie ma jeszcze kroków. Dodaj krok pozwala wybrać polecenie; możesz też je zarejestrować: Automatyzacja › Zarejestruj makro."
+        }
+        "Breakpoint" => "Punkt przerwania",
+        "Breakpoint: the debugger stops before this step" => "Punkt przerwania: debuger zatrzymuje się przed tym krokiem",
+        "Run this step (a disabled step is skipped)" => "Uruchamiaj ten krok (wyłączony krok jest pomijany)",
+        "Repeat for each row" => "Powtórz dla każdego wiersza",
+        "Control: run steps once per row of a range" => "Sterowanie: uruchamia kroki raz dla każdego wiersza zakresu",
+        "If" => "Jeżeli",
+        "Control: run steps when a cell meets a condition" => "Sterowanie: uruchamia kroki, gdy komórka spełnia warunek",
+        "Stop with message" => "Zatrzymaj z komunikatem",
+        "Control: end the run with a message" => "Sterowanie: kończy działanie z komunikatem",
+        "Change the command" => "Zmień polecenie",
+        "Add a step" => "Dodaj krok",
+        "Search commands, e.g. bold, sort, set…" => "Szukaj poleceń, np. pogrubienie, sortuj, ustaw…",
+        "No command matches." => "Brak pasujących poleceń.",
+        "Rel" => "Wzgl.",
+        "Relative: a token that follows the input the macro runs on" => "Względne: token podążający za danymi wejściowymi, na których działa makro",
+        "Abs" => "Bezwzgl.",
+        "Absolute: always these cells" => "Bezwzględne: zawsze te komórki",
+        "Tokens" => "Tokeny",
+        "= {cells} on the example" => "= {cells} w przykładzie",
+        "Select a step to see its settings." => "Zaznacz krok, aby zobaczyć jego ustawienia.",
+        "Steps here run when the If is true. Add Step puts a step in this branch." => {
+            "Te kroki są uruchamiane, gdy warunek Jeżeli jest spełniony. Dodaj krok umieszcza krok w tej gałęzi."
+        }
+        "Steps here run when the If is false. Add Step puts a step in this branch." => {
+            "Te kroki są uruchamiane, gdy warunek Jeżeli nie jest spełniony. Dodaj krok umieszcza krok w tej gałęzi."
+        }
+        "Repeat" => "Powtórz",
+        "Change…" => "Zmień…",
+        "Enabled" => "Włączone",
+        "For each" => "Dla każdego elementu",
+        "At most" => "Co najwyżej",
+        "Inside, Row (or Column) stands for the current one, e.g. Row.right." => {
+            "Wewnątrz Row (lub Column) oznacza bieżący wiersz lub kolumnę, np. Row.right."
+        }
+        "If cell" => "Jeżeli komórka",
+        "doesn't equal" => "nie jest równa",
+        "is greater than" => "jest większa niż",
+        "is at least" => "wynosi co najmniej",
+        "is less than" => "jest mniejsza niż",
+        "is at most" => "wynosi co najwyżej",
+        "is empty" => "jest pusta",
+        "isn't empty" => "nie jest pusta",
+        "Message:" => "Komunikat:",
+        "Undo what the macro did before stopping" => "Cofnij to, co makro zrobiło przed zatrzymaniem",
+        "Remove this parameter" => "Usuń ten parametr",
+        "The ranges the macro works on. Each is checked before the macro runs." => {
+            "Zakresy, na których działa makro. Każdy jest sprawdzany przed uruchomieniem makra."
+        }
+        "No inputs: the macro works on fixed cells only." => "Brak danych wejściowych: makro działa tylko na stałych komórkach.",
+        "Shape:" => "Kształt:",
+        "single cell" => "jedna komórka",
+        "Data rows:" => "Wiersze danych:",
+        "at least" => "co najmniej",
+        "at most" => "co najwyżej",
+        "Columns:" => "Kolumny:",
+        "First row holds column names" => "Pierwszy wiersz zawiera nazwy kolumn",
+        "Every cell must hold something" => "Każda komórka musi coś zawierać",
+        "Each column must hold:" => "Każda kolumna musi zawierać:",
+        "Example (what Check, Run and Debug use here):" => "Przykład (używany tutaj przez polecenia Sprawdź, Uruchom i Debuguj):",
+        "Use current selection as example" => "Użyj bieżącego zaznaczenia jako przykładu",
+        "Always run on this range" => "Zawsze uruchamiaj na tym zakresie",
+        "Otherwise the macro runs on the selection" => "W przeciwnym razie makro działa na zaznaczeniu",
+        "TRUE or FALSE" => "TRUE lub FALSE",
+        "Output anchor (what the Output token stands for):" => "Miejsce wyników (co oznacza token Output):",
+        "When results would land on cells that hold data:" => "Gdy wyniki trafiłyby do komórek zawierających dane:",
+        "Ask (overwrite, shift down or shift right)" => "Pytaj (nadpisać, przesunąć w dół lub w prawo)",
+        "Don't run" => "Nie uruchamiaj",
+        "Overwrite the data" => "Nadpisz dane",
+        "Shift the data down" => "Przesuń dane w dół",
+        "Shift the data right" => "Przesuń dane w prawo",
+        "Agents and other programs that run the macro get an error instead of the question." => {
+            "Agenci i inne programy uruchamiające makro otrzymują błąd zamiast pytania."
+        }
+        "May use files through: {commands}" => "Może używać plików przez: {commands}",
+        "{n} step" => "{n} krok",
+        "{n} steps" => "Liczba kroków: {n}",
+        "Saved macro “{name}”" => "Zapisano makro „{name}”",
+        "without {keys}: another macro took it while recording" => "bez {keys}: inne makro zajęło ten skrót podczas rejestrowania",
+        "Recording stopped" => "Zatrzymano rejestrowanie",
+        "Overwrite them, or move the data out of the way?" => "Nadpisać je czy odsunąć dane?",
+        "Overwrite" => "Nadpisz",
+        "Shift Down" => "Przesuń w dół",
+        "Shift Right" => "Przesuń w prawo",
+        "Macro “{name}” stopped: {error}" => "Makro „{name}” zatrzymało się: {error}",
+        "Ran macro “{name}”" => "Uruchomiono makro „{name}”",
+        "The question was about “{workbook}”, which is no longer the active workbook, so nothing was done." => {
+            "Pytanie dotyczyło skoroszytu „{workbook}”, który nie jest już aktywny, więc nic nie zrobiono."
+        }
+        "Debugging “{name}”" => "Debugowanie „{name}”",
+        "Open the macro in the step editor" => "Otwórz makro w edytorze kroków",
+        "Stop recording and save the macro" => "Zatrzymaj rejestrowanie i zapisz makro",
+        "Scripts in this workbook came from a file and are disabled." => "Skrypty w tym skoroszycie pochodzą z pliku i są wyłączone.",
+        "Trust Scripts" => "Ufaj skryptom",
+        "Let this workbook's scripts run for the rest of this session" => "Zezwól na uruchamianie skryptów tego skoroszytu do końca tej sesji",
+        "Macro name:" => "Nazwa makra:",
+        "Step Into" => "Wkrocz",
+        "Open the macro in the step editor and stop before its first step" => "Otwórz makro w edytorze kroków i zatrzymaj przed pierwszym krokiem",
+        "Create" => "Utwórz",
+        "Write a new macro with this name" => "Napisz nowe makro o tej nazwie",
+        "Delete Macro" => "Usuń makro",
+        "Do you want to delete macro “{name}”?" => "Czy chcesz usunąć makro „{name}”?",
+        "Delete Script" => "Usuń skrypt",
+        "Do you want to delete script “{name}”?" => "Czy chcesz usunąć skrypt „{name}”?",
+        "Options…" => "Opcje…",
+        "This workbook also has a VBA project. Local Sheets keeps it when you save but does not run it." => {
+            "Ten skoroszyt zawiera też projekt VBA. Local Sheets zachowuje go przy zapisie, ale go nie uruchamia."
+        }
+        "Run Script" => "Uruchom skrypt",
+        "Shortcut key:" => "Klawisz skrótu:",
+        "Use a letter from A to Z." => "Użyj litery od A do Z.",
+        "Macro Options" => "Opcje makra",
+        "Use a letter from A to Z for the shortcut." => "Jako skrótu użyj litery od A do Z.",
+        "Selection" => "Zaznaczenie",
+        "Format Chart Area" => "Formatowanie obszaru wykresu",
+        "No comments on this sheet yet. Select a cell and choose New Comment." => {
+            "W tym arkuszu nie ma jeszcze komentarzy. Zaznacz komórkę i wybierz polecenie Nowy komentarz."
+        }
+        "Resolved" => "Rozwiązane",
+        "Reopen" => "Otwórz ponownie",
+        "Resolve" => "Rozwiąż",
+        "Reply…" => "Odpowiedz…",
+        "Add Watch (active cell)" => "Dodaj czujkę (aktywna komórka)",
+        "There are no shapes, pictures or charts on this sheet." => "W tym arkuszu nie ma kształtów, obrazów ani wykresów.",
+        "Bring Forward" => "Przesuń do przodu",
+        "Send Backward" => "Przesuń do tyłu",
+        "Select a chart to format it." => "Zaznacz wykres, aby go sformatować.",
+        "The chart no longer exists." => "Ten wykres już nie istnieje.",
+        "Chart Type" => "Typ wykresu",
+        "Legend" => "Legenda",
+        "Elements" => "Elementy",
+        "Data Labels" => "Etykiety danych",
+        "Data Table" => "Tabela danych",
+        "Show Data Table" => "Pokaż tabelę danych",
+        "Available for column, bar, line, area and compatible combo charts." => {
+            "Dostępne dla wykresów kolumnowych, słupkowych, liniowych, warstwowych i zgodnych wykresów kombi."
+        }
+        "Show Legend Keys" => "Pokaż klucze legendy",
+        "Horizontal Borders" => "Obramowania poziome",
+        "Vertical Borders" => "Obramowania pionowe",
+        "Fill…" => "Wypełnienie…",
+        "Colors & Layout" => "Kolory i układ",
+        "Colorful" => "Kolorowe",
+        "Monochrome" => "Monochromatyczne",
+        "Layout {n}" => "Układ {n}",
+        "Width" => "Szerokość",
+        "Height" => "Wysokość",
+        "Σ Values" => "Σ Wartości",
+        "Scroll ribbon left" => "Przewiń wstążkę w lewo",
+        "Scroll ribbon right" => "Przewiń wstążkę w prawo",
+        "Split tabs" => "Podział kart arkuszy",
+        "Macros preserved (not executed)" => "Makra zachowane (nieuruchamiane)",
+        "Click to copy" => "Kliknij, aby skopiować",
+        "Numerical Count" => "Licznik num.",
+        "Minimum" => "Minimum",
+        "Maximum" => "Maksimum",
+        "The cell or chart you're trying to change is on a protected sheet." => {
+            "Komórka lub wykres, który próbujesz zmienić, znajduje się w chronionym arkuszu."
+        }
+        "The text box's worksheet is no longer active." => "Arkusz z tym polem tekstowym nie jest już aktywny.",
+        "{name} options" => "{name} – opcje",
+        "The picture on the clipboard can't be read." => "Nie można odczytać obrazu ze schowka.",
+        "The picture on the clipboard is empty." => "Obraz w schowku jest pusty.",
+        "The picture on the clipboard is too large to paste." => "Obraz w schowku jest za duży, aby go wkleić.",
+        "The sheet of the cell being edited was deleted, so the entry was discarded." => {
+            "Arkusz z edytowaną komórką został usunięty, więc wpis odrzucono."
+        }
+        "Sheet protection now hides the code of the cell being edited, so the entry was discarded." => {
+            "Ochrona arkusza ukrywa teraz kod edytowanej komórki, więc wpis odrzucono."
+        }
+        "The cell being edited can't be entered." => "Nie można wprowadzić zawartości edytowanej komórki.",
+        "Python mode doesn't start on a cell inside another cell's spill." => {
+            "Trybu Python nie można uruchomić w komórce, na którą rozlewa się inna komórka."
+        }
+        "Python mode can't start on this cell: its code is hidden on a protected sheet." => {
+            "Nie można uruchomić trybu Python w tej komórce: jej kod jest ukryty w chronionym arkuszu."
+        }
+        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => {
+            "Nie udało się wczytać makr VBA tego skoroszytu i zostały pominięte, więc nie będzie ich w zapisanym pliku. Zachowaj oryginalny plik."
+        }
+        "What this means" => "Co to oznacza",
+        "{count} items in this file were handled differently. First: {message}" => {
+            "Elementy tego pliku potraktowane inaczej: {count}. Pierwszy: {message}"
+        }
+        "Select an available printer in File > Print before submitting." => "Przed wysłaniem wybierz dostępną drukarkę w obszarze Plik > Drukuj.",
+        "The print command did not produce a PDF." => "Polecenie drukowania nie utworzyło pliku PDF.",
+        "Couldn't decode the generated PDF." => "Nie udało się zdekodować utworzonego pliku PDF.",
+        "A print job is already being submitted." => "Zadanie drukowania jest już wysyłane.",
+        "Printing is unavailable here; export a PDF instead." => "Drukowanie jest tu niedostępne; zamiast tego wyeksportuj plik PDF.",
+        "A clean-room, open-source, Rust-native spreadsheet. Not affiliated with Microsoft." => {
+            "Arkusz kalkulacyjny open source, napisany niezależnie od podstaw w języku Rust. Niezwiązany z firmą Microsoft."
+        }
+        "Report an issue" => "Zgłoś problem",
+        "Labels in first row and first column" => "Etykiety w pierwszym wierszu i pierwszej kolumnie",
+        "The input range holds column labels in its first row and sample labels in its first column." => {
+            "Zakres wejściowy zawiera etykiety kolumn w pierwszym wierszu i etykiety prób w pierwszej kolumnie."
+        }
+        "Rows per sample:" => "Wierszy na próbę:",
+        "Number of Variables:" => "Liczba zmiennych:",
+        "Number of Random Numbers:" => "Liczba liczb losowych:",
+        "Distribution:" => "Rozkład:",
+        "Uniform" => "Równomierny",
+        "Binomial" => "Dwumianowy",
+        "Patterned" => "Według wzorca",
+        "Discrete" => "Dyskretny",
+        "Mean:" => "Średnia:",
+        "Standard deviation:" => "Odchylenie standardowe:",
+        "p Value:" => "Wartość p:",
+        "Number of trials:" => "Liczba prób:",
+        "Lambda:" => "Lambda:",
+        "Each number is repeated, then the whole sequence; together they set how many values are written." => {
+            "Powtarzana jest każda liczba, a potem cała sekwencja; razem określają, ile wartości zostanie zapisanych."
+        }
+        "From:" => "Od:",
+        "In steps of:" => "Z krokiem:",
+        "Repeating each number (times):" => "Powtórzenia każdej liczby:",
+        "Repeating each sequence (times):" => "Powtórzenia całej sekwencji:",
+        "Value and Probability Input Range:" => "Zakres wejściowy wartości i prawdopodobieństw:",
+        "Between:" => "Między:",
+        "And:" => "a:",
+        "Random Seed (blank for a new sequence):" => "Ziarno losowe (puste = nowa sekwencja):",
+        "Sampling Method:" => "Metoda próbkowania:",
+        "Periodic" => "Okresowa",
+        "Random" => "Losowa",
+        "Number of Samples:" => "Liczba próbek:",
+        "Period:" => "Okres:",
+        "Inverse" => "Odwrotna",
+        "Variable 1 Variance (known):" => "Wariancja zmiennej 1 (znana):",
+        "Variable 2 Variance (known):" => "Wariancja zmiennej 2 (znana):",
+        "Max Evaluations:" => "Maksymalna liczba obliczeń:",
+        "Integer Optimality (%):" => "Optymalność całkowitoliczbowa (%):",
+        "Convergence:" => "Zbieżność:",
+        "Mutation Rate:" => "Współczynnik mutacji:",
+        "Population Size:" => "Rozmiar populacji:",
+        "Random Seed:" => "Ziarno losowe:",
+        "Maximum Generations without Improvement:" => "Maksymalna liczba pokoleń bez poprawy:",
+        "All Methods" => "Wszystkie metody",
+        "Evolutionary" => "Ewolucyjna",
+        "Require Bounds on Variables" => "Wymagaj ograniczeń dla zmiennych",
+        "Solver Options" => "Opcje dodatku Solver",
+        "The model was saved to {range}." => "Model zapisano w {range}.",
+        "Constraint Cell Reference" => "Odwołanie do komórki ograniczenia",
+        "Constraint Operator" => "Operator ograniczenia",
+        "Constraint Value" => "Wartość ograniczenia",
+        "Simplex LP: for linear models; integer and binary constraints by branch and bound." => {
+            "Simplex LP: do modeli liniowych; ograniczenia całkowite i binarne metodą podziału i ograniczeń."
+        }
+        "Evolutionary: a genetic search for models that aren't smooth; every variable cell needs bounds." => {
+            "Ewolucyjna: wyszukiwanie genetyczne dla modeli, które nie są gładkie; każda komórka zmiennej wymaga ograniczeń."
+        }
+        "GRG Nonlinear: a local optimum of a smooth model, from the current values." => {
+            "Nieliniowa GRG: lokalne optimum gładkiego modelu, od bieżących wartości."
+        }
+        "Reset All" => "Resetuj wszystko",
+        "Load/Save" => "Załaduj/zapisz",
+        "Model Range:" => "Zakres modelu:",
+        "Load" => "Załaduj",
+        "The model was loaded." => "Model został załadowany.",
+        "{range} already holds data. Replace it with the model?" => "{range} zawiera już dane. Zastąpić je modelem?",
+        "Don't Replace" => "Nie zastępuj",
+        "Needs an optimal or converged solution: Solver stopped before reaching one." => {
+            "Wymaga optymalnego lub zbieżnego rozwiązania: Solver zatrzymał się, zanim je osiągnął."
+        }
+        "Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints." => {
+            "Wymaga metody Simplex LP lub Nieliniowa GRG, celu Maksimum lub Minimum i braku ograniczeń całkowitych."
+        }
+        "Reports:" => "Raporty:",
+        "Answer" => "Wyników",
+        "Sensitivity" => "Wrażliwości",
+        "Limits" => "Granic",
+        "{kind}  applies to {ranges}" => "{kind}  dotyczy {ranges}",
+        "Start date:" => "Data początkowa:",
+        "Date:" => "Data:",
+        "Start time:" => "Godzina początkowa:",
+        "End time:" => "Godzina końcowa:",
+        "Time:" => "Godzina:",
+        "Minimum:" => "Minimum:",
+        "Value:" => "Wartość:",
+        "Show matching rows in place" => "Pokaż pasujące wiersze na miejscu",
+        "Copy matching rows elsewhere" => "Kopiuj pasujące wiersze w inne miejsce",
+        "List range:" => "Zakres listy:",
+        "Criteria range (optional):" => "Zakres kryteriów (opcjonalnie):",
+        "Copy to:" => "Kopiuj do:",
+        "Unique rows only" => "Tylko unikatowe wiersze",
+        "Sort On" => "Sortowanie na podstawie",
+        "Remove level" => "Usuń poziom",
+        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => {
+            "Blokowanie komórek lub ukrywanie formuł nie działa, dopóki arkusz nie jest chroniony (Recenzja › Chroń arkusz)."
+        }
+        "Or select a category:" => "Lub wybierz kategorię:",
+        "No functions match." => "Brak pasujących funkcji.",
+        "Paste name" => "Wklej nazwę",
+        "Paste List" => "Wklej listę",
+        "The sheet this dialog was opened on was deleted. Cancel, then open the dialog again on the sheet it should use." => {
+            "Arkusz, w którym otwarto to okno dialogowe, został usunięty. Wybierz Anuluj, a potem otwórz okno ponownie we właściwym arkuszu."
+        }
+        "Local Sheets is fully drivable by agents. Every menu item, button and gesture is a command:" => {
+            "Agenci mogą w pełni sterować programem Local Sheets. Każdy element menu, przycisk i gest to polecenie:"
+        }
+        "{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md." => {
+            "Dostępne polecenia silnika: {count}. Zobacz docs/mcp.md i docs/control-protocol.md."
+        }
+        "Do you want to save the changes you made to this workbook?" => "Czy chcesz zapisać zmiany wprowadzone w tym skoroszycie?",
+        "Return to the original worksheet to insert this picture, or cancel and choose another cell." => {
+            "Wróć do pierwotnego arkusza, aby wstawić ten obraz, lub anuluj i wybierz inną komórkę."
+        }
+        "Synthetic input from the control channel can't open a link: press OK yourself to open it." => {
+            "Sztuczne dane wejściowe z kanału sterowania nie mogą otworzyć łącza: aby je otworzyć, naciśnij OK samodzielnie."
+        }
+        "Width: {size} ({pixels} pixels)" => "Szerokość: {size} (piksele: {pixels})",
+        "Height: {size} ({pixels} pixels)" => "Wysokość: {size} (piksele: {pixels})",
+        "Hyperlink" => "Hiperlink",
+        "(Select All)" => "(Zaznacz wszystko)",
+        "(Select All Search Results)" => "(Zaznacz wszystkie wyniki wyszukiwania)",
+        "(Blanks)" => "(Puste)",
+        "Show Details" => "Pokaż szczegóły",
+        "Copy Cells" => "Kopiuj komórki",
+        "Fill Series" => "Wypełnij serią",
+        "Fill Formatting Only" => "Wypełnij tylko formatowaniem",
+        "Fill Without Formatting" => "Wypełnij bez formatowania",
+        "Fill Days" => "Wypełnij dniami",
+        "Fill Weekdays" => "Wypełnij dniami powszednimi",
+        "Fill Months" => "Wypełnij miesiącami",
+        "Fill Years" => "Wypełnij latami",
+        "Auto Fill Options" => "Opcje Autowypełniania",
+        "Click once to follow. Click and hold to select this cell." => {
+            "Kliknij raz, aby przejść do łącza. Kliknij i przytrzymaj, aby zaznaczyć tę komórkę."
+        }
+        "Page {n}" => "Strona {n}",
+        "Record your actions as a macro" => "Zarejestruj swoje czynności jako makro",
+        "Record steps relative to the cells selected when recording starts, so the macro works on other data" => {
+            "Rejestruj kroki względem komórek zaznaczonych na początku rejestrowania, aby makro działało też na innych danych"
+        }
+        "Write a macro step by step" => "Napisz makro krok po kroku",
+        "Run a macro on the selection" => "Uruchom makro na zaznaczeniu",
+        "No macros in this workbook" => "Brak makr w tym skoroszycie",
+        "Table Name:" => "Nazwa tabeli:",
+        "Table name" => "Nazwa tabeli",
+        "Resize\nTable" => "Zmień rozmiar\ntabeli",
+        "Header Row" => "Wiersz nagłówka",
+        "Total Row" => "Wiersz sumy",
+        "Banded Rows" => "Wiersze naprzemienne",
+        "First Column" => "Pierwsza kolumna",
+        "Last Column" => "Ostatnia kolumna",
+        "Banded Columns" => "Kolumny naprzemienne",
+        "More Table Styles" => "Więcej stylów tabeli",
+        "Data Table: With Legend Keys" => "Tabela danych: z kluczami legendy",
+        "Data Table: No Legend Keys" => "Tabela danych: bez kluczy legendy",
+        "Data Table: None" => "Tabela danych: brak",
+        "Advanced" => "Zaawansowane",
+        "Outline Settings" => "Ustawienia konspektu",
+        "Paste Names…" => "Wklej nazwy…",
+        "Medium" => "Pośredni",
+        "Table Style Light {n}" => "Styl tabeli jasny {n}",
+        "Table Style Medium {n}" => "Styl tabeli pośredni {n}",
+        "Table Style Dark {n}" => "Styl tabeli ciemny {n}",
+        "¥ Chinese (PRC)" => "¥ Chiński (ChRL)",
+        "₹ English (India)" => "₹ Angielski (Indie)",
+        "CHF German (Switzerland)" => "CHF Niemiecki (Szwajcaria)",
+        "Rp Indonesian" => "Rp Indonezyjski",
+        "₩ Korean" => "₩ Koreański",
+        "R$ Portuguese (Brazil)" => "R$ Portugalski (Brazylia)",
+        "₽ Russian" => "₽ Rosyjski",
+        "Format Painter" => "Malarz formatów",
+        "Border presets" => "Gotowe obramowania",
+        "Text that Contains" => "Tekst zawierający",
+        "A Date Occurring" => "Data występująca",
+        "New Formatting Rule" => "Nowa reguła formatowania",
+        "Insert an equation, or pick one from the gallery" => "Wstaw równanie lub wybierz je z galerii",
+        "Insert {symbol}" => "Wstaw {symbol}",
+        "Letter" => "Letter",
+        "Legal" => "Legal",
+        "Tabloid" => "Tabloid",
+        "Executive" => "Executive",
+        "Japanese Postcard" => "Pocztówka japońska",
+        "Japanese Double Postcard" => "Podwójna pocztówka japońska",
+        "Japanese Envelope #3" => "Koperta japońska nr 3",
+        "Japanese Envelope #4" => "Koperta japońska nr 4",
+        "Japanese Envelope Kaku #2" => "Koperta japońska Kaku nr 2",
+        "Japanese Envelope Kaku #3" => "Koperta japońska Kaku nr 3",
+        "B4 (ISO)" => "B4 (ISO)",
+        "B5 (ISO)" => "B5 (ISO)",
+        "B6 (ISO)" => "B6 (ISO)",
+        "Sheet" => "Arkusz",
+        "Can't Undo" => "Nie można cofnąć",
+        "Undo {action}" => "Cofnij: {action}",
+        "Theme" => "Motyw",
+        "New\nWindow" => "Nowe\nokno",
+        "New Window" => "Nowe okno",
+        "Arrange\nAll" => "Rozmieść\nwszystko",
+        "Arrange All" => "Rozmieść wszystko",
+        "Switch\nWindows" => "Przełącz\nokna",
+        "Switch Windows" => "Przełącz okna",
+        "row" => "wiersz",
+        "column" => "kolumna",
+        "range" => "zakres",
+        "value" => "wartość",
+        "parameter" => "parametr",
+        "times" => "razy",
+        "any" => "dowolny",
+        "anything" => "cokolwiek",
+        "numbers" => "liczby",
+        "text" => "tekst",
+        "dates" => "daty",
+        "equals" => "jest równa",
+        "contains" => "zawiera",
+        "script" => "skrypt",
+        "Quadratic formula" => "Wzór kwadratowy",
+        "Binomial theorem" => "Dwumian Newtona",
+        "Area of a circle" => "Pole koła",
+        "Euler's identity" => "Tożsamość Eulera",
+        "2×2 matrix" => "Macierz 2×2",
+        "Pie chart" => "Wykres kołowy",
+        "Plus" => "Plus",
+        "Minus" => "Minus",
+        "Lock" => "Kłódka",
+        "Picture" => "Obraz",
+        "Book" => "Książka",
+        "Folder" => "Folder",
+        "Calculator" => "Kalkulator",
+        "Pen" => "Pióro",
+        "Trace" => "Śledzenie",
+        "Scroll up" => "Przewiń w górę",
+        "Scroll down" => "Przewiń w dół",
+        "Scroll left" => "Przewiń w lewo",
+        "Scroll right" => "Przewiń w prawo",
+        "Anova: Two-Factor With Replication" => "Analiza wariancji: dwuczynnikowa z powtórzeniami",
+        "Anova: Two-Factor Without Replication" => "Analiza wariancji: dwuczynnikowa bez powtórzeń",
+        "Fourier Analysis" => "Analiza Fouriera",
+        "Random Number Generation" => "Generowanie liczb losowych",
+        "Sampling" => "Próbkowanie",
+        "z-Test: Two Sample for Means" => "Test z: z dwiema próbami dla średnich",
+        "of:" => "zakresu:",
+        "Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data." => {
+            "Pozostaw puste, gdy żaden krok nie używa Output. Token taki jak Input.right umieszcza wyniki obok danych."
+        }
+        "Open a workbook first." => "Najpierw otwórz skoroszyt.",
+        "Select the table to format first." => "Najpierw zaznacz tabelę do sformatowania.",
+        "Close the macro step editor first: it keeps its window until it closes itself, so its steps and debug run are not lost." => {
+            "Najpierw zamknij edytor kroków makra: jego okno pozostaje otwarte, dopóki sam się nie zamknie, aby nie utracić kroków ani debugowania."
+        }
         _ => return None,
     })
 }

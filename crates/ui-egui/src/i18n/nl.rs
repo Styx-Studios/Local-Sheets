@@ -624,6 +624,562 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Deze werkmap bevat VBA-macro's. Local Sheets behoudt ze als u opslaat als .xlsm, maar voert ze niet uit."
         }
+        "Edited" => "Bewerkt",
+        "Exporting needs a file picker, which this window doesn't have." => {
+            "Voor exporteren is een bestandskiezer nodig, en die heeft dit venster niet."
+        }
+        "Preview" => "Voorbeeld",
+        "Border preview" => "Voorbeeld van randen",
+        "Code Editor" => "Code-editor",
+        "Arrange Windows" => "Vensters rangschikken",
+        "Arrange" => "Rangschikken",
+        "Tiled" => "Naast elkaar",
+        "Cascade" => "Trapsgewijs",
+        "Windows of active workbook" => "Vensters van actieve werkmap",
+        "Row height (points):" => "Rijhoogte (punten):",
+        "Select locked cells" => "Vergrendelde cellen selecteren",
+        "Select unlocked cells" => "Ontgrendelde cellen selecteren",
+        "Insert columns" => "Kolommen invoegen",
+        "Delete columns" => "Kolommen verwijderen",
+        "This workbook is protected." => "Deze werkmap is beveiligd.",
+        "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook." => {
+            "Deze werkmap wil het onderstaande adres openen. Links kunnen naar schadelijke sites leiden of andere programma's starten: open het adres alleen als u de werkmap vertrouwt."
+        }
+        "Range:" => "Bereik:",
+        "Advanced Filter" => "Uitgebreid filter",
+        "Summary rows below detail" => "Totaalrijen onder details",
+        "Summary columns to right of detail" => "Totaalkolommen rechts van details",
+        "Resize Table" => "Tabelformaat wijzigen",
+        "New range for the table:" => "Nieuw bereik voor de tabel:",
+        "Paste Name" => "Naam plakken",
+        "Square root" => "Vierkantswortel",
+        "Summation" => "Sommatie",
+        "Integral" => "Integraal",
+        "Limit" => "Limiet",
+        "Brackets that grow" => "Haakjes die meegroeien",
+        "Matrix" => "Matrix",
+        "Delta" => "Delta",
+        "Plus or minus" => "Plusminus",
+        "Times" => "Maal",
+        "Divided by" => "Gedeeld door",
+        "Less than or equal to" => "Kleiner dan of gelijk aan",
+        "Greater than or equal to" => "Groter dan of gelijk aan",
+        "Not equal to" => "Niet gelijk aan",
+        "Infinity" => "Oneindig",
+        "Tends to" => "Nadert tot",
+        "Edit Equation" => "Vergelijking bewerken",
+        "Insert Equation" => "Vergelijking invoegen",
+        "Error at character {n}: {error}" => "Fout bij teken {n}: {error}",
+        "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Typ een vergelijking in LaTeX, bijvoorbeeld x^2 + y^2 = r^2",
+        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter om toe te passen",
+        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter om in te voegen",
+        "Picture in cell" => "Afbeelding in cel",
+        "Picture: {name}" => "Afbeelding: {name}",
+        "Most Recently Used" => "Laatst gebruikt",
+        "Insert Function…" => "Functie invoegen…",
+        "Count Numbers" => "Aantal getallen",
+        "Then" => "Dan",
+        "Else" => "Anders",
+        "Save Macro" => "Macro opslaan",
+        "Check Macro" => "Macro controleren",
+        "Run Macro" => "Macro uitvoeren",
+        "Debug Macro" => "Fouten in macro opsporen",
+        "Macro" => "Macro",
+        "This macro is in “{workbook}”. Switch back to it to edit, check or run the macro." => {
+            "Deze macro staat in “{workbook}”. Ga terug naar die werkmap om de macro te bewerken, te controleren of uit te voeren."
+        }
+        "The window that was closing has closed already; nothing else was closed." => {
+            "Het venster dat werd gesloten, is al dicht; er is niets anders gesloten."
+        }
+        "Expand the editor" => "De editor uitvouwen",
+        "Collapse the editor to this box" => "De editor tot dit vak samenvouwen",
+        "Stop debugging" => "Foutopsporing stoppen",
+        "Keep the changes the macro has made so far? They are one undo step either way." => {
+            "De wijzigingen behouden die de macro tot nu toe heeft aangebracht? Ze vormen hoe dan ook één stap bij Ongedaan maken."
+        }
+        "Undo Changes" => "Wijzigingen ongedaan maken",
+        "Keep Changes" => "Wijzigingen behouden",
+        "Save changes to macro “{name}”?" => "Wijzigingen in macro “{name}” opslaan?",
+        "Description:" => "Beschrijving:",
+        "Add Step" => "Stap toevoegen",
+        "Add a step after the selected one" => "Een stap toevoegen na de geselecteerde stap",
+        "Duplicate the selected step" => "De geselecteerde stap dupliceren",
+        "Delete the selected step" => "De geselecteerde stap verwijderen",
+        "Check" => "Controleren",
+        "Check the inputs and show on the grid what the macro would change" => {
+            "De invoer controleren en in het raster tonen wat de macro zou wijzigen"
+        }
+        "Run" => "Uitvoeren",
+        "Run the macro as one undo step" => "De macro uitvoeren als één stap bij Ongedaan maken",
+        "Step" => "Stap",
+        "Run the current step" => "De huidige stap uitvoeren",
+        "Start debugging: stop before the first step" => "Foutopsporing starten: stoppen vóór de eerste stap",
+        "Continue" => "Doorgaan",
+        "Run to the next breakpoint or the end" => "Uitvoeren tot het volgende onderbrekingspunt of het einde",
+        "Run to Here" => "Uitvoeren tot hier",
+        "Run until the selected step" => "Uitvoeren tot de geselecteerde stap",
+        "Paused before step {step}" => "Onderbroken vóór stap {step}",
+        "pass {n} of {total}" => "ronde {n} van {total}",
+        "at a breakpoint" => "bij een onderbrekingspunt",
+        "Runs with:" => "Wordt uitgevoerd met:",
+        "Nothing changed so far" => "Nog niets gewijzigd",
+        "Changed so far: {cells}" => "Tot nu toe gewijzigd: {cells}",
+        "Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint." => {
+            "Controleren toont in het raster wat de macro leest en schrijft. Klik in de kantlijn van een stap om een onderbrekingspunt in te stellen."
+        }
+        "Inputs" => "Invoer",
+        "Writes" => "Schrijft",
+        "Writes over data" => "Overschrijft gegevens",
+        "Current step" => "Huidige stap",
+        "No steps yet. Add Step picks a command, or record one with Automate › Record Macro." => {
+            "Nog geen stappen. Kies een opdracht met Stap toevoegen, of neem er een op met Automatiseren › Macro opnemen."
+        }
+        "Breakpoint" => "Onderbrekingspunt",
+        "Breakpoint: the debugger stops before this step" => "Onderbrekingspunt: de foutopsporing stopt vóór deze stap",
+        "Run this step (a disabled step is skipped)" => "Deze stap uitvoeren (een uitgeschakelde stap wordt overgeslagen)",
+        "Repeat for each row" => "Herhalen voor elke rij",
+        "Control: run steps once per row of a range" => "Besturing: stappen één keer per rij van een bereik uitvoeren",
+        "If" => "Als",
+        "Control: run steps when a cell meets a condition" => "Besturing: stappen uitvoeren als een cel aan een voorwaarde voldoet",
+        "Stop with message" => "Stoppen met bericht",
+        "Control: end the run with a message" => "Besturing: de uitvoering met een bericht beëindigen",
+        "Change the command" => "De opdracht wijzigen",
+        "Add a step" => "Een stap toevoegen",
+        "Search commands, e.g. bold, sort, set…" => "Opdrachten zoeken, bijv. vet, sorteren, instellen…",
+        "No command matches." => "Geen overeenkomende opdracht.",
+        "Rel" => "Rel",
+        "Relative: a token that follows the input the macro runs on" => "Relatief: een token dat de invoer volgt waarop de macro wordt uitgevoerd",
+        "Abs" => "Abs",
+        "Absolute: always these cells" => "Absoluut: altijd deze cellen",
+        "Tokens" => "Tokens",
+        "= {cells} on the example" => "= {cells} in het voorbeeld",
+        "Select a step to see its settings." => "Selecteer een stap om de instellingen ervan te zien.",
+        "Steps here run when the If is true. Add Step puts a step in this branch." => {
+            "De stappen hier worden uitgevoerd als de Als waar is. Stap toevoegen zet een stap in deze vertakking."
+        }
+        "Steps here run when the If is false. Add Step puts a step in this branch." => {
+            "De stappen hier worden uitgevoerd als de Als onwaar is. Stap toevoegen zet een stap in deze vertakking."
+        }
+        "Repeat" => "Herhalen",
+        "Change…" => "Wijzigen…",
+        "Enabled" => "Ingeschakeld",
+        "For each" => "Voor elke",
+        "At most" => "Hoogstens",
+        "Inside, Row (or Column) stands for the current one, e.g. Row.right." => {
+            "Hierbinnen staat Row (of Column) voor de huidige rij (of kolom), bijv. Row.right."
+        }
+        "If cell" => "Als cel",
+        "doesn't equal" => "is niet gelijk aan",
+        "is greater than" => "is groter dan",
+        "is at least" => "is minstens",
+        "is less than" => "is kleiner dan",
+        "is at most" => "is hoogstens",
+        "is empty" => "is leeg",
+        "isn't empty" => "is niet leeg",
+        "Message:" => "Bericht:",
+        "Undo what the macro did before stopping" => "Ongedaan maken wat de macro vóór het stoppen heeft gedaan",
+        "Remove this parameter" => "Deze parameter verwijderen",
+        "The ranges the macro works on. Each is checked before the macro runs." => {
+            "De bereiken waarmee de macro werkt. Elk bereik wordt gecontroleerd voordat de macro wordt uitgevoerd."
+        }
+        "No inputs: the macro works on fixed cells only." => "Geen invoer: de macro werkt alleen met vaste cellen.",
+        "Shape:" => "Vorm:",
+        "single cell" => "één cel",
+        "Data rows:" => "Gegevensrijen:",
+        "at least" => "minstens",
+        "at most" => "hoogstens",
+        "Columns:" => "Kolommen:",
+        "First row holds column names" => "Eerste rij bevat kolomnamen",
+        "Every cell must hold something" => "Elke cel moet iets bevatten",
+        "Each column must hold:" => "Elke kolom moet bevatten:",
+        "Example (what Check, Run and Debug use here):" => "Voorbeeld (hier gebruikt door Controleren, Uitvoeren en Fouten opsporen):",
+        "Use current selection as example" => "Huidige selectie als voorbeeld gebruiken",
+        "Always run on this range" => "Altijd op dit bereik uitvoeren",
+        "Otherwise the macro runs on the selection" => "Anders wordt de macro op de selectie uitgevoerd",
+        "TRUE or FALSE" => "TRUE of FALSE",
+        "Output anchor (what the Output token stands for):" => "Uitvoeranker (waar het token Output voor staat):",
+        "When results would land on cells that hold data:" => "Als resultaten op cellen met gegevens terecht zouden komen:",
+        "Ask (overwrite, shift down or shift right)" => "Vragen (overschrijven, omlaag of naar rechts verplaatsen)",
+        "Don't run" => "Niet uitvoeren",
+        "Overwrite the data" => "De gegevens overschrijven",
+        "Shift the data down" => "De gegevens omlaag verplaatsen",
+        "Shift the data right" => "De gegevens naar rechts verplaatsen",
+        "Agents and other programs that run the macro get an error instead of the question." => {
+            "Agents en andere programma's die de macro uitvoeren, krijgen een fout in plaats van de vraag."
+        }
+        "May use files through: {commands}" => "Mag bestanden gebruiken via: {commands}",
+        "{n} step" => "{n} stap",
+        "{n} steps" => "{n} stappen",
+        "Saved macro “{name}”" => "Macro “{name}” opgeslagen",
+        "without {keys}: another macro took it while recording" => {
+            "zonder {keys}: een andere macro heeft deze sneltoets tijdens de opname in gebruik genomen"
+        }
+        "Recording stopped" => "Opname gestopt",
+        "Overwrite them, or move the data out of the way?" => "Overschrijven of de gegevens opschuiven?",
+        "Overwrite" => "Overschrijven",
+        "Shift Down" => "Omlaag verplaatsen",
+        "Shift Right" => "Naar rechts verplaatsen",
+        "Macro “{name}” stopped: {error}" => "Macro “{name}” is gestopt: {error}",
+        "Ran macro “{name}”" => "Macro “{name}” uitgevoerd",
+        "The question was about “{workbook}”, which is no longer the active workbook, so nothing was done." => {
+            "De vraag ging over “{workbook}”. Dat is niet meer de actieve werkmap, dus er is niets gedaan."
+        }
+        "Debugging “{name}”" => "Foutopsporing in “{name}”",
+        "Open the macro in the step editor" => "De macro openen in de stappeneditor",
+        "Stop recording and save the macro" => "De opname stoppen en de macro opslaan",
+        "Scripts in this workbook came from a file and are disabled." => "De scripts in deze werkmap komen uit een bestand en zijn uitgeschakeld.",
+        "Trust Scripts" => "Scripts vertrouwen",
+        "Let this workbook's scripts run for the rest of this session" => "De scripts van deze werkmap toestaan voor de rest van deze sessie",
+        "Macro name:" => "Macronaam:",
+        "Step Into" => "Stapsgewijs uitvoeren",
+        "Open the macro in the step editor and stop before its first step" => "De macro openen in de stappeneditor en vóór de eerste stap stoppen",
+        "Create" => "Maken",
+        "Write a new macro with this name" => "Een nieuwe macro met deze naam schrijven",
+        "Delete Macro" => "Macro verwijderen",
+        "Do you want to delete macro “{name}”?" => "Wilt u de macro “{name}” verwijderen?",
+        "Delete Script" => "Script verwijderen",
+        "Do you want to delete script “{name}”?" => "Wilt u het script “{name}” verwijderen?",
+        "Options…" => "Opties…",
+        "This workbook also has a VBA project. Local Sheets keeps it when you save but does not run it." => {
+            "Deze werkmap bevat ook een VBA-project. Local Sheets behoudt het als u opslaat, maar voert het niet uit."
+        }
+        "Run Script" => "Script uitvoeren",
+        "Shortcut key:" => "Sneltoets:",
+        "Use a letter from A to Z." => "Gebruik een letter van A tot Z.",
+        "Macro Options" => "Macro-opties",
+        "Use a letter from A to Z for the shortcut." => "Gebruik een letter van A tot Z voor de sneltoets.",
+        "Selection" => "Selectie",
+        "Format Chart Area" => "Grafiekgebied opmaken",
+        "No comments on this sheet yet. Select a cell and choose New Comment." => {
+            "Nog geen opmerkingen op dit blad. Selecteer een cel en kies Nieuwe opmerking."
+        }
+        "Resolved" => "Opgelost",
+        "Reopen" => "Opnieuw openen",
+        "Resolve" => "Oplossen",
+        "Reply…" => "Beantwoorden…",
+        "Add Watch (active cell)" => "Bewaking toevoegen (actieve cel)",
+        "There are no shapes, pictures or charts on this sheet." => "Er staan geen vormen, afbeeldingen of grafieken op dit blad.",
+        "Bring Forward" => "Naar voren",
+        "Send Backward" => "Naar achteren",
+        "Select a chart to format it." => "Selecteer een grafiek om deze op te maken.",
+        "The chart no longer exists." => "De grafiek bestaat niet meer.",
+        "Chart Type" => "Grafiektype",
+        "Legend" => "Legenda",
+        "Elements" => "Elementen",
+        "Data Labels" => "Gegevenslabels",
+        "Data Table" => "Gegevenstabel",
+        "Show Data Table" => "Gegevenstabel weergeven",
+        "Available for column, bar, line, area and compatible combo charts." => {
+            "Beschikbaar voor kolom-, staaf-, lijn- en vlakdiagrammen en compatibele combinatiegrafieken."
+        }
+        "Show Legend Keys" => "Legendasleutels weergeven",
+        "Horizontal Borders" => "Horizontale randen",
+        "Vertical Borders" => "Verticale randen",
+        "Fill…" => "Opvulling…",
+        "Colors & Layout" => "Kleuren en indeling",
+        "Colorful" => "Kleurrijk",
+        "Monochrome" => "Monochroom",
+        "Layout {n}" => "Indeling {n}",
+        "Width" => "Breedte",
+        "Height" => "Hoogte",
+        "Σ Values" => "Σ Waarden",
+        "Scroll ribbon left" => "Lint naar links schuiven",
+        "Scroll ribbon right" => "Lint naar rechts schuiven",
+        "Split tabs" => "Tabbladscheiding",
+        "Macros preserved (not executed)" => "Macro's behouden (niet uitgevoerd)",
+        "Click to copy" => "Klik om te kopiëren",
+        "Numerical Count" => "Numerieke telling",
+        "Minimum" => "Minimum",
+        "Maximum" => "Maximum",
+        "The cell or chart you're trying to change is on a protected sheet." => {
+            "De cel of grafiek die u probeert te wijzigen, staat op een beveiligd blad."
+        }
+        "The text box's worksheet is no longer active." => "Het werkblad van het tekstvak is niet meer actief.",
+        "{name} options" => "Opties voor {name}",
+        "The picture on the clipboard can't be read." => "De afbeelding op het klembord kan niet worden gelezen.",
+        "The picture on the clipboard is empty." => "De afbeelding op het klembord is leeg.",
+        "The picture on the clipboard is too large to paste." => "De afbeelding op het klembord is te groot om te plakken.",
+        "The sheet of the cell being edited was deleted, so the entry was discarded." => {
+            "Het blad van de cel die werd bewerkt, is verwijderd. De invoer is daarom genegeerd."
+        }
+        "Sheet protection now hides the code of the cell being edited, so the entry was discarded." => {
+            "De bladbeveiliging verbergt nu de code van de cel die werd bewerkt. De invoer is daarom genegeerd."
+        }
+        "The cell being edited can't be entered." => "De cel die wordt bewerkt, kan niet worden ingevoerd.",
+        "Python mode doesn't start on a cell inside another cell's spill." => {
+            "De Python-modus start niet in een cel binnen het overloopbereik van een andere cel."
+        }
+        "Python mode can't start on this cell: its code is hidden on a protected sheet." => {
+            "De Python-modus kan niet starten in deze cel: de code is verborgen op een beveiligd blad."
+        }
+        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => {
+            "De VBA-macro's van deze werkmap konden niet worden geladen en zijn weggelaten. Ze staan dus niet in het opgeslagen bestand. Bewaar het oorspronkelijke bestand."
+        }
+        "What this means" => "Wat dit betekent",
+        "{count} items in this file were handled differently. First: {message}" => {
+            "{count} items in dit bestand zijn anders verwerkt. Het eerste: {message}"
+        }
+        "Select an available printer in File > Print before submitting." => {
+            "Selecteer een beschikbare printer in Bestand > Afdrukken voordat u de taak verzendt."
+        }
+        "The print command did not produce a PDF." => "De afdrukopdracht heeft geen PDF opgeleverd.",
+        "Couldn't decode the generated PDF." => "De gemaakte PDF kon niet worden gedecodeerd.",
+        "A print job is already being submitted." => "Er wordt al een afdruktaak verzonden.",
+        "Printing is unavailable here; export a PDF instead." => "Afdrukken is hier niet beschikbaar; exporteer in plaats daarvan een PDF.",
+        "A clean-room, open-source, Rust-native spreadsheet. Not affiliated with Microsoft." => {
+            "Een opensource-spreadsheet in Rust, ontwikkeld volgens het cleanroomprincipe. Niet verbonden aan Microsoft."
+        }
+        "Report an issue" => "Een probleem melden",
+        "Labels in first row and first column" => "Labels in eerste rij en eerste kolom",
+        "The input range holds column labels in its first row and sample labels in its first column." => {
+            "Het invoerbereik bevat kolomlabels in de eerste rij en steekproeflabels in de eerste kolom."
+        }
+        "Rows per sample:" => "Rijen per steekproef:",
+        "Number of Variables:" => "Aantal variabelen:",
+        "Number of Random Numbers:" => "Aantal willekeurige getallen:",
+        "Distribution:" => "Verdeling:",
+        "Uniform" => "Uniform",
+        "Binomial" => "Binomiaal",
+        "Patterned" => "Patroon",
+        "Discrete" => "Discreet",
+        "Mean:" => "Gemiddelde:",
+        "Standard deviation:" => "Standaarddeviatie:",
+        "p Value:" => "p-waarde:",
+        "Number of trials:" => "Aantal experimenten:",
+        "Lambda:" => "Lambda:",
+        "Each number is repeated, then the whole sequence; together they set how many values are written." => {
+            "Elk getal wordt herhaald, daarna de hele reeks; samen bepalen ze hoeveel waarden worden geschreven."
+        }
+        "From:" => "Van:",
+        "In steps of:" => "In stappen van:",
+        "Repeating each number (times):" => "Herhalingen van elk getal:",
+        "Repeating each sequence (times):" => "Herhalingen van elke reeks:",
+        "Value and Probability Input Range:" => "Invoerbereik voor waarden en kansen:",
+        "Between:" => "Tussen:",
+        "And:" => "En:",
+        "Random Seed (blank for a new sequence):" => "Willekeurige beginwaarde (leeg voor een nieuwe reeks):",
+        "Sampling Method:" => "Steekproefmethode:",
+        "Periodic" => "Periodiek",
+        "Random" => "Willekeurig",
+        "Number of Samples:" => "Aantal steekproeven:",
+        "Period:" => "Periode:",
+        "Inverse" => "Inverse",
+        "Variable 1 Variance (known):" => "Variantie van variabele 1 (bekend):",
+        "Variable 2 Variance (known):" => "Variantie van variabele 2 (bekend):",
+        "Max Evaluations:" => "Max. evaluaties:",
+        "Integer Optimality (%):" => "Optimaliteit gehele getallen (%):",
+        "Convergence:" => "Convergentie:",
+        "Mutation Rate:" => "Mutatiesnelheid:",
+        "Population Size:" => "Populatiegrootte:",
+        "Random Seed:" => "Willekeurige beginwaarde:",
+        "Maximum Generations without Improvement:" => "Maximumaantal generaties zonder verbetering:",
+        "All Methods" => "Alle methoden",
+        "Evolutionary" => "Evolutionair",
+        "Require Bounds on Variables" => "Grenzen voor variabelen vereisen",
+        "Solver Options" => "Opties voor Solver",
+        "The model was saved to {range}." => "Het model is opgeslagen in {range}.",
+        "Constraint Cell Reference" => "Celverwijzing van de restrictie",
+        "Constraint Operator" => "Operator van de restrictie",
+        "Constraint Value" => "Waarde van de restrictie",
+        "Simplex LP: for linear models; integer and binary constraints by branch and bound." => {
+            "Simplex LP: voor lineaire modellen; restricties voor gehele en binaire getallen via branch-and-bound."
+        }
+        "Evolutionary: a genetic search for models that aren't smooth; every variable cell needs bounds." => {
+            "Evolutionair: een genetische zoekmethode voor modellen die niet vloeiend zijn; elke variabele cel heeft grenzen nodig."
+        }
+        "GRG Nonlinear: a local optimum of a smooth model, from the current values." => {
+            "GRG Nonlinear: een lokaal optimum van een vloeiend model, vanaf de huidige waarden."
+        }
+        "Reset All" => "Alles opnieuw instellen",
+        "Load/Save" => "Laden/opslaan",
+        "Model Range:" => "Modelbereik:",
+        "Load" => "Laden",
+        "The model was loaded." => "Het model is geladen.",
+        "{range} already holds data. Replace it with the model?" => "{range} bevat al gegevens. Vervangen door het model?",
+        "Don't Replace" => "Niet vervangen",
+        "Needs an optimal or converged solution: Solver stopped before reaching one." => {
+            "Vereist een optimale of geconvergeerde oplossing: Solver is gestopt voordat die was bereikt."
+        }
+        "Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints." => {
+            "Vereist Simplex LP of GRG Nonlinear, een doel Max of Min en geen restricties voor gehele getallen."
+        }
+        "Reports:" => "Rapporten:",
+        "Answer" => "Antwoord",
+        "Sensitivity" => "Gevoeligheid",
+        "Limits" => "Limieten",
+        "{kind}  applies to {ranges}" => "{kind}  is van toepassing op {ranges}",
+        "Start date:" => "Begindatum:",
+        "Date:" => "Datum:",
+        "Start time:" => "Begintijd:",
+        "End time:" => "Eindtijd:",
+        "Time:" => "Tijd:",
+        "Minimum:" => "Minimum:",
+        "Value:" => "Waarde:",
+        "Show matching rows in place" => "Lijst ter plaatse filteren",
+        "Copy matching rows elsewhere" => "Kopiëren naar andere locatie",
+        "List range:" => "Lijstbereik:",
+        "Criteria range (optional):" => "Criteriumbereik (optioneel):",
+        "Copy to:" => "Kopiëren naar:",
+        "Unique rows only" => "Alleen unieke rijen",
+        "Sort On" => "Sorteren op",
+        "Remove level" => "Niveau verwijderen",
+        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => {
+            "Cellen vergrendelen of formules verbergen heeft pas effect als u het werkblad beveiligt (Controleren › Blad beveiligen)."
+        }
+        "Or select a category:" => "Of selecteer een categorie:",
+        "No functions match." => "Geen overeenkomende functies.",
+        "Paste name" => "Naam plakken",
+        "Paste List" => "Lijst plakken",
+        "The sheet this dialog was opened on was deleted. Cancel, then open the dialog again on the sheet it should use." => {
+            "Het blad waarop dit dialoogvenster is geopend, is verwijderd. Annuleer en open het dialoogvenster opnieuw op het gewenste blad."
+        }
+        "Local Sheets is fully drivable by agents. Every menu item, button and gesture is a command:" => {
+            "Local Sheets is volledig te besturen door agents. Elk menu-item, elke knop en elk gebaar is een opdracht:"
+        }
+        "{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md." => {
+            "{count} engineopdrachten zijn beschikbaar. Zie docs/mcp.md en docs/control-protocol.md."
+        }
+        "Do you want to save the changes you made to this workbook?" => "Wilt u de wijzigingen in deze werkmap opslaan?",
+        "Return to the original worksheet to insert this picture, or cancel and choose another cell." => {
+            "Ga terug naar het oorspronkelijke werkblad om deze afbeelding in te voegen, of annuleer en kies een andere cel."
+        }
+        "Synthetic input from the control channel can't open a link: press OK yourself to open it." => {
+            "Gesimuleerde invoer via het besturingskanaal kan geen link openen: klik zelf op OK om de link te openen."
+        }
+        "Width: {size} ({pixels} pixels)" => "Breedte: {size} ({pixels} pixels)",
+        "Height: {size} ({pixels} pixels)" => "Hoogte: {size} ({pixels} pixels)",
+        "Hyperlink" => "Hyperlink",
+        "(Select All)" => "(Alles selecteren)",
+        "(Select All Search Results)" => "(Alle zoekresultaten selecteren)",
+        "(Blanks)" => "(Lege cellen)",
+        "Show Details" => "Details weergeven",
+        "Copy Cells" => "Cellen kopiëren",
+        "Fill Series" => "Reeks doorvoeren",
+        "Fill Formatting Only" => "Alleen opmaak doorvoeren",
+        "Fill Without Formatting" => "Doorvoeren zonder opmaak",
+        "Fill Days" => "Dagen doorvoeren",
+        "Fill Weekdays" => "Weekdagen doorvoeren",
+        "Fill Months" => "Maanden doorvoeren",
+        "Fill Years" => "Jaren doorvoeren",
+        "Auto Fill Options" => "Opties voor Automatisch doorvoeren",
+        "Click once to follow. Click and hold to select this cell." => {
+            "Klik één keer om de link te volgen. Klik en houd vast om deze cel te selecteren."
+        }
+        "Page {n}" => "Pagina {n}",
+        "Record your actions as a macro" => "Uw acties opnemen als macro",
+        "Record steps relative to the cells selected when recording starts, so the macro works on other data" => {
+            "Stappen opnemen ten opzichte van de cellen die bij het begin van de opname zijn geselecteerd, zodat de macro ook met andere gegevens werkt"
+        }
+        "Write a macro step by step" => "Een macro stap voor stap schrijven",
+        "Run a macro on the selection" => "Een macro op de selectie uitvoeren",
+        "No macros in this workbook" => "Geen macro's in deze werkmap",
+        "Table Name:" => "Tabelnaam:",
+        "Table name" => "Tabelnaam",
+        "Resize\nTable" => "Tabelformaat\nwijzigen",
+        "Header Row" => "Veldnamenrij",
+        "Total Row" => "Totaalrij",
+        "Banded Rows" => "Gestreepte rijen",
+        "First Column" => "Eerste kolom",
+        "Last Column" => "Laatste kolom",
+        "Banded Columns" => "Gestreepte kolommen",
+        "More Table Styles" => "Meer tabelstijlen",
+        "Data Table: With Legend Keys" => "Gegevenstabel: met legendasleutels",
+        "Data Table: No Legend Keys" => "Gegevenstabel: zonder legendasleutels",
+        "Data Table: None" => "Gegevenstabel: geen",
+        "Advanced" => "Geavanceerd",
+        "Outline Settings" => "Overzichtsinstellingen",
+        "Paste Names…" => "Namen plakken…",
+        "Medium" => "Gemiddeld",
+        "Table Style Light {n}" => "Tabelstijl licht {n}",
+        "Table Style Medium {n}" => "Tabelstijl gemiddeld {n}",
+        "Table Style Dark {n}" => "Tabelstijl donker {n}",
+        "¥ Chinese (PRC)" => "¥ Chinees (Volksrepubliek China)",
+        "₹ English (India)" => "₹ Engels (India)",
+        "CHF German (Switzerland)" => "CHF Duits (Zwitserland)",
+        "Rp Indonesian" => "Rp Indonesisch",
+        "₩ Korean" => "₩ Koreaans",
+        "R$ Portuguese (Brazil)" => "R$ Portugees (Brazilië)",
+        "₽ Russian" => "₽ Russisch",
+        "Format Painter" => "Opmaak kopiëren",
+        "Border presets" => "Vooraf ingestelde randen",
+        "Text that Contains" => "Tekst met",
+        "A Date Occurring" => "Een datum op",
+        "New Formatting Rule" => "Nieuwe opmaakregel",
+        "Insert an equation, or pick one from the gallery" => "Een vergelijking invoegen of er een kiezen uit de galerie",
+        "Insert {symbol}" => "{symbol} invoegen",
+        "Letter" => "Letter",
+        "Legal" => "Legal",
+        "Tabloid" => "Tabloid",
+        "Executive" => "Executive",
+        "Japanese Postcard" => "Japanse briefkaart",
+        "Japanese Double Postcard" => "Japanse dubbele briefkaart",
+        "Japanese Envelope #3" => "Japanse envelop nr. 3",
+        "Japanese Envelope #4" => "Japanse envelop nr. 4",
+        "Japanese Envelope Kaku #2" => "Japanse envelop Kaku nr. 2",
+        "Japanese Envelope Kaku #3" => "Japanse envelop Kaku nr. 3",
+        "B4 (ISO)" => "B4 (ISO)",
+        "B5 (ISO)" => "B5 (ISO)",
+        "B6 (ISO)" => "B6 (ISO)",
+        "Sheet" => "Blad",
+        "Can't Undo" => "Kan niet ongedaan maken",
+        "Undo {action}" => "Ongedaan maken: {action}",
+        "Theme" => "Thema",
+        "New\nWindow" => "Nieuw\nvenster",
+        "New Window" => "Nieuw venster",
+        "Arrange\nAll" => "Alles\nrangschikken",
+        "Arrange All" => "Alles rangschikken",
+        "Switch\nWindows" => "Van venster\nwisselen",
+        "Switch Windows" => "Van venster wisselen",
+        "row" => "rij",
+        "column" => "kolom",
+        "range" => "bereik",
+        "value" => "waarde",
+        "parameter" => "parameter",
+        "times" => "keer",
+        "any" => "willekeurig",
+        "anything" => "alles",
+        "numbers" => "getallen",
+        "text" => "tekst",
+        "dates" => "datums",
+        "equals" => "is gelijk aan",
+        "contains" => "bevat",
+        "script" => "script",
+        "Quadratic formula" => "Abc-formule",
+        "Binomial theorem" => "Binomium van Newton",
+        "Area of a circle" => "Oppervlakte van een cirkel",
+        "Euler's identity" => "Identiteit van Euler",
+        "2×2 matrix" => "2×2-matrix",
+        "Pie chart" => "Cirkeldiagram",
+        "Plus" => "Plus",
+        "Minus" => "Min",
+        "Lock" => "Slot",
+        "Picture" => "Afbeelding",
+        "Book" => "Boek",
+        "Folder" => "Map",
+        "Calculator" => "Rekenmachine",
+        "Pen" => "Pen",
+        "Trace" => "Traceren",
+        "Scroll up" => "Omhoog schuiven",
+        "Scroll down" => "Omlaag schuiven",
+        "Scroll left" => "Naar links schuiven",
+        "Scroll right" => "Naar rechts schuiven",
+        "Anova: Two-Factor With Replication" => "Anova: twee factoren met herhaling",
+        "Anova: Two-Factor Without Replication" => "Anova: twee factoren zonder herhaling",
+        "Fourier Analysis" => "Fourier-analyse",
+        "Random Number Generation" => "Willekeurige getallen genereren",
+        "Sampling" => "Steekproef",
+        "z-Test: Two Sample for Means" => "z-toets: twee steekproeven voor gemiddelden",
+        "of:" => "van:",
+        "Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data." => {
+            "Laat dit leeg als geen enkele stap Output gebruikt. Een token zoals Input.right houdt de uitvoer naast de gegevens."
+        }
+        "Don't Save" => "Niet opslaan",
+        "Do you want to save the changes you made to {title}?" => "Wilt u de wijzigingen in {title} opslaan?",
+        "Open a workbook first." => "Open eerst een werkmap.",
+        "Select the table to format first." => "Selecteer eerst de tabel die u wilt opmaken.",
+        "Close the macro step editor first: it keeps its window until it closes itself, so its steps and debug run are not lost." => {
+            "Sluit eerst de macrostapeditor: het venster blijft open tot de editor zichzelf sluit, zodat de stappen en de foutopsporing niet verloren gaan."
+        }
         _ => return None,
     })
 }

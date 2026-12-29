@@ -519,6 +519,549 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Sổ làm việc này chứa macro VBA. Local Sheets giữ lại chúng khi bạn lưu dưới dạng .xlsm nhưng không chạy chúng."
         }
+        "Edited" => "Đã chỉnh sửa",
+        "Exporting needs a file picker, which this window doesn't have." => "Để xuất cần có hộp chọn tệp, nhưng cửa sổ này không có.",
+        "Preview" => "Xem trước",
+        "Border preview" => "Xem trước viền",
+        "Code Editor" => "Trình soạn mã",
+        "Arrange Windows" => "Sắp xếp cửa sổ",
+        "Arrange" => "Sắp xếp",
+        "Tiled" => "Xếp lát",
+        "Cascade" => "Xếp tầng",
+        "Windows of active workbook" => "Cửa sổ của sổ làm việc hiện hoạt",
+        "Row height (points):" => "Chiều cao hàng (điểm):",
+        "Select locked cells" => "Chọn ô bị khóa",
+        "Select unlocked cells" => "Chọn ô không khóa",
+        "Insert columns" => "Chèn cột",
+        "Delete columns" => "Xóa cột",
+        "This workbook is protected." => "Sổ làm việc này được bảo vệ.",
+        "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook." => {
+            "Sổ làm việc này yêu cầu mở địa chỉ dưới đây. Liên kết có thể dẫn tới trang web gây hại hoặc khởi động chương trình khác: chỉ mở nếu bạn tin cậy sổ làm việc."
+        }
+        "Range:" => "Phạm vi:",
+        "Advanced Filter" => "Bộ lọc nâng cao",
+        "Summary rows below detail" => "Hàng tổng hợp nằm dưới chi tiết",
+        "Summary columns to right of detail" => "Cột tổng hợp nằm bên phải chi tiết",
+        "Resize Table" => "Đổi kích thước bảng",
+        "New range for the table:" => "Phạm vi mới của bảng:",
+        "Paste Name" => "Dán tên",
+        "Square root" => "Căn bậc hai",
+        "Summation" => "Tổng",
+        "Integral" => "Tích phân",
+        "Limit" => "Giới hạn",
+        "Brackets that grow" => "Dấu ngoặc tự co giãn",
+        "Matrix" => "Ma trận",
+        "Delta" => "Delta",
+        "Plus or minus" => "Cộng hoặc trừ",
+        "Times" => "Nhân",
+        "Divided by" => "Chia",
+        "Less than or equal to" => "Nhỏ hơn hoặc bằng",
+        "Greater than or equal to" => "Lớn hơn hoặc bằng",
+        "Not equal to" => "Không bằng",
+        "Infinity" => "Vô cực",
+        "Tends to" => "Tiến tới",
+        "Edit Equation" => "Sửa phương trình",
+        "Insert Equation" => "Chèn phương trình",
+        "Error at character {n}: {error}" => "Lỗi tại ký tự {n}: {error}",
+        "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Nhập phương trình bằng LaTeX, chẳng hạn x^2 + y^2 = r^2",
+        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter để áp dụng",
+        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter để chèn",
+        "Picture in cell" => "Ảnh trong ô",
+        "Picture: {name}" => "Ảnh: {name}",
+        "Most Recently Used" => "Dùng gần đây nhất",
+        "Insert Function…" => "Chèn hàm…",
+        "Count Numbers" => "Đếm số",
+        "Then" => "Thì",
+        "Else" => "Nếu không",
+        "Save Macro" => "Lưu macro",
+        "Check Macro" => "Kiểm tra macro",
+        "Run Macro" => "Chạy macro",
+        "Debug Macro" => "Gỡ lỗi macro",
+        "Macro" => "Macro",
+        "This macro is in “{workbook}”. Switch back to it to edit, check or run the macro." => {
+            "Macro này nằm trong “{workbook}”. Hãy quay lại đó để sửa, kiểm tra hoặc chạy macro."
+        }
+        "The window that was closing has closed already; nothing else was closed." => "Cửa sổ đang đóng đã đóng xong; không có gì khác bị đóng.",
+        "Expand the editor" => "Mở rộng trình soạn thảo",
+        "Collapse the editor to this box" => "Thu gọn trình soạn thảo về hộp này",
+        "Stop debugging" => "Dừng gỡ lỗi",
+        "Keep the changes the macro has made so far? They are one undo step either way." => {
+            "Giữ các thay đổi macro đã thực hiện đến lúc này? Dù chọn thế nào, chúng cũng là một bước hoàn tác."
+        }
+        "Undo Changes" => "Hoàn tác thay đổi",
+        "Keep Changes" => "Giữ thay đổi",
+        "Save changes to macro “{name}”?" => "Lưu thay đổi cho macro “{name}”?",
+        "Description:" => "Mô tả:",
+        "Add Step" => "Thêm bước",
+        "Add a step after the selected one" => "Thêm một bước sau bước đã chọn",
+        "Duplicate the selected step" => "Nhân đôi bước đã chọn",
+        "Delete the selected step" => "Xóa bước đã chọn",
+        "Check" => "Kiểm tra",
+        "Check the inputs and show on the grid what the macro would change" => "Kiểm tra đầu vào và hiện trên lưới những gì macro sẽ thay đổi",
+        "Run" => "Chạy",
+        "Run the macro as one undo step" => "Chạy macro như một bước hoàn tác",
+        "Step" => "Bước",
+        "Run the current step" => "Chạy bước hiện tại",
+        "Start debugging: stop before the first step" => "Bắt đầu gỡ lỗi: dừng trước bước đầu tiên",
+        "Continue" => "Tiếp tục",
+        "Run to the next breakpoint or the end" => "Chạy tới điểm dừng tiếp theo hoặc đến hết",
+        "Run to Here" => "Chạy tới đây",
+        "Run until the selected step" => "Chạy cho tới bước đã chọn",
+        "Paused before step {step}" => "Tạm dừng trước bước {step}",
+        "pass {n} of {total}" => "lượt {n}/{total}",
+        "at a breakpoint" => "tại điểm dừng",
+        "Runs with:" => "Chạy với:",
+        "Nothing changed so far" => "Chưa có gì thay đổi",
+        "Changed so far: {cells}" => "Đã thay đổi đến lúc này: {cells}",
+        "Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint." => {
+            "Kiểm tra sẽ hiện trên lưới những gì macro đọc và ghi. Bấm vào lề trái của một bước để đặt điểm dừng."
+        }
+        "Inputs" => "Đầu vào",
+        "Writes" => "Ghi",
+        "Writes over data" => "Ghi đè dữ liệu",
+        "Current step" => "Bước hiện tại",
+        "No steps yet. Add Step picks a command, or record one with Automate › Record Macro." => {
+            "Chưa có bước nào. Dùng Thêm bước để chọn lệnh, hoặc ghi macro bằng Tự động hóa › Ghi Macro."
+        }
+        "Breakpoint" => "Điểm dừng",
+        "Breakpoint: the debugger stops before this step" => "Điểm dừng: trình gỡ lỗi dừng trước bước này",
+        "Run this step (a disabled step is skipped)" => "Chạy bước này (bước bị tắt sẽ được bỏ qua)",
+        "Repeat for each row" => "Lặp lại cho mỗi hàng",
+        "Control: run steps once per row of a range" => "Điều khiển: chạy các bước một lần cho mỗi hàng của phạm vi",
+        "If" => "Nếu",
+        "Control: run steps when a cell meets a condition" => "Điều khiển: chạy các bước khi một ô thỏa điều kiện",
+        "Stop with message" => "Dừng kèm thông báo",
+        "Control: end the run with a message" => "Điều khiển: kết thúc lượt chạy bằng một thông báo",
+        "Change the command" => "Đổi lệnh",
+        "Add a step" => "Thêm một bước",
+        "Search commands, e.g. bold, sort, set…" => "Tìm lệnh, ví dụ: đậm, sắp xếp, đặt…",
+        "No command matches." => "Không có lệnh nào khớp.",
+        "Rel" => "Tương",
+        "Relative: a token that follows the input the macro runs on" => "Tương đối: token đi theo đầu vào mà macro chạy trên đó",
+        "Abs" => "Tuyệt",
+        "Absolute: always these cells" => "Tuyệt đối: luôn là các ô này",
+        "Tokens" => "Token",
+        "= {cells} on the example" => "= {cells} trong ví dụ",
+        "Select a step to see its settings." => "Chọn một bước để xem thiết lập của bước đó.",
+        "Steps here run when the If is true. Add Step puts a step in this branch." => {
+            "Các bước ở đây chạy khi điều kiện Nếu đúng. Thêm bước sẽ đặt một bước vào nhánh này."
+        }
+        "Steps here run when the If is false. Add Step puts a step in this branch." => {
+            "Các bước ở đây chạy khi điều kiện Nếu sai. Thêm bước sẽ đặt một bước vào nhánh này."
+        }
+        "Repeat" => "Lặp lại",
+        "Change…" => "Đổi…",
+        "Enabled" => "Đã bật",
+        "For each" => "Với mỗi",
+        "At most" => "Nhiều nhất",
+        "Inside, Row (or Column) stands for the current one, e.g. Row.right." => {
+            "Bên trong, Row (hoặc Column) là hàng hoặc cột hiện tại, ví dụ: Row.right."
+        }
+        "If cell" => "Nếu ô",
+        "doesn't equal" => "không bằng",
+        "is greater than" => "lớn hơn",
+        "is at least" => "lớn hơn hoặc bằng",
+        "is less than" => "nhỏ hơn",
+        "is at most" => "nhỏ hơn hoặc bằng",
+        "is empty" => "trống",
+        "isn't empty" => "không trống",
+        "Message:" => "Thông báo:",
+        "Undo what the macro did before stopping" => "Hoàn tác những gì macro đã làm trước khi dừng",
+        "Remove this parameter" => "Bỏ tham số này",
+        "The ranges the macro works on. Each is checked before the macro runs." => {
+            "Các phạm vi mà macro xử lý. Mỗi phạm vi được kiểm tra trước khi macro chạy."
+        }
+        "No inputs: the macro works on fixed cells only." => "Không có đầu vào: macro chỉ xử lý các ô cố định.",
+        "Shape:" => "Hình dạng:",
+        "single cell" => "một ô",
+        "Data rows:" => "Hàng dữ liệu:",
+        "at least" => "ít nhất",
+        "at most" => "nhiều nhất",
+        "Columns:" => "Cột:",
+        "First row holds column names" => "Hàng đầu tiên chứa tên cột",
+        "Every cell must hold something" => "Mọi ô đều phải có nội dung",
+        "Each column must hold:" => "Mỗi cột phải chứa:",
+        "Example (what Check, Run and Debug use here):" => "Ví dụ (Kiểm tra, Chạy và Gỡ lỗi dùng ở đây):",
+        "Use current selection as example" => "Dùng vùng chọn hiện tại làm ví dụ",
+        "Always run on this range" => "Luôn chạy trên phạm vi này",
+        "Otherwise the macro runs on the selection" => "Nếu không, macro chạy trên vùng chọn",
+        "TRUE or FALSE" => "TRUE hoặc FALSE",
+        "Output anchor (what the Output token stands for):" => "Vị trí Output (nơi token Output trỏ tới):",
+        "When results would land on cells that hold data:" => "Khi kết quả rơi vào các ô đang có dữ liệu:",
+        "Ask (overwrite, shift down or shift right)" => "Hỏi (ghi đè, dời xuống hoặc dời sang phải)",
+        "Don't run" => "Không chạy",
+        "Overwrite the data" => "Ghi đè dữ liệu",
+        "Shift the data down" => "Dời dữ liệu xuống",
+        "Shift the data right" => "Dời dữ liệu sang phải",
+        "Agents and other programs that run the macro get an error instead of the question." => {
+            "Agent và chương trình khác chạy macro sẽ nhận lỗi thay vì câu hỏi."
+        }
+        "May use files through: {commands}" => "Có thể dùng tệp qua: {commands}",
+        "{n} step" => "{n} bước",
+        "{n} steps" => "{n} bước",
+        "Saved macro “{name}”" => "Đã lưu macro “{name}”",
+        "without {keys}: another macro took it while recording" => "không có {keys}: macro khác đã lấy phím tắt này trong lúc ghi",
+        "Recording stopped" => "Đã dừng ghi",
+        "Overwrite them, or move the data out of the way?" => "Ghi đè lên chúng hay dời dữ liệu đi chỗ khác?",
+        "Overwrite" => "Ghi đè",
+        "Shift Down" => "Dời xuống",
+        "Shift Right" => "Dời sang phải",
+        "Macro “{name}” stopped: {error}" => "Macro “{name}” đã dừng: {error}",
+        "Ran macro “{name}”" => "Đã chạy macro “{name}”",
+        "The question was about “{workbook}”, which is no longer the active workbook, so nothing was done." => {
+            "Câu hỏi là về “{workbook}”, hiện không còn là sổ làm việc hiện hoạt, nên không có gì được thực hiện."
+        }
+        "Debugging “{name}”" => "Đang gỡ lỗi “{name}”",
+        "Open the macro in the step editor" => "Mở macro trong trình soạn bước",
+        "Stop recording and save the macro" => "Dừng ghi và lưu macro",
+        "Scripts in this workbook came from a file and are disabled." => "Các script trong sổ làm việc này đến từ một tệp và đang bị tắt.",
+        "Trust Scripts" => "Tin cậy script",
+        "Let this workbook's scripts run for the rest of this session" => "Cho phép script của sổ làm việc này chạy đến hết phiên này",
+        "Macro name:" => "Tên macro:",
+        "Step Into" => "Chạy từng bước",
+        "Open the macro in the step editor and stop before its first step" => "Mở macro trong trình soạn bước và dừng trước bước đầu tiên",
+        "Create" => "Tạo",
+        "Write a new macro with this name" => "Viết macro mới với tên này",
+        "Delete Macro" => "Xóa macro",
+        "Do you want to delete macro “{name}”?" => "Bạn có muốn xóa macro “{name}” không?",
+        "Delete Script" => "Xóa script",
+        "Do you want to delete script “{name}”?" => "Bạn có muốn xóa script “{name}” không?",
+        "Options…" => "Tùy chọn…",
+        "This workbook also has a VBA project. Local Sheets keeps it when you save but does not run it." => {
+            "Sổ làm việc này còn có một dự án VBA. Local Sheets giữ lại dự án khi bạn lưu nhưng không chạy."
+        }
+        "Run Script" => "Chạy script",
+        "Shortcut key:" => "Phím tắt:",
+        "Use a letter from A to Z." => "Dùng một chữ cái từ A đến Z.",
+        "Macro Options" => "Tùy chọn macro",
+        "Use a letter from A to Z for the shortcut." => "Dùng một chữ cái từ A đến Z cho phím tắt.",
+        "Selection" => "Vùng chọn",
+        "Format Chart Area" => "Định dạng vùng biểu đồ",
+        "No comments on this sheet yet. Select a cell and choose New Comment." => {
+            "Trang tính này chưa có chú thích. Chọn một ô rồi chọn Chú thích mới."
+        }
+        "Resolved" => "Đã giải quyết",
+        "Reopen" => "Mở lại",
+        "Resolve" => "Giải quyết",
+        "Reply…" => "Trả lời…",
+        "Add Watch (active cell)" => "Thêm theo dõi (ô hiện hoạt)",
+        "There are no shapes, pictures or charts on this sheet." => "Không có hình, ảnh hoặc biểu đồ nào trên trang tính này.",
+        "Bring Forward" => "Đưa lên trước",
+        "Send Backward" => "Đưa ra sau",
+        "Select a chart to format it." => "Chọn một biểu đồ để định dạng.",
+        "The chart no longer exists." => "Biểu đồ không còn tồn tại.",
+        "Chart Type" => "Kiểu biểu đồ",
+        "Legend" => "Chú giải",
+        "Elements" => "Thành phần",
+        "Data Labels" => "Nhãn dữ liệu",
+        "Data Table" => "Bảng dữ liệu",
+        "Show Data Table" => "Hiện bảng dữ liệu",
+        "Available for column, bar, line, area and compatible combo charts." => {
+            "Dùng được cho biểu đồ cột, thanh, đường, vùng và biểu đồ kết hợp tương thích."
+        }
+        "Show Legend Keys" => "Hiện khóa chú giải",
+        "Horizontal Borders" => "Viền ngang",
+        "Vertical Borders" => "Viền dọc",
+        "Fill…" => "Tô…",
+        "Colors & Layout" => "Màu & Bố trí",
+        "Colorful" => "Nhiều màu",
+        "Monochrome" => "Đơn sắc",
+        "Layout {n}" => "Bố trí {n}",
+        "Width" => "Chiều rộng",
+        "Height" => "Chiều cao",
+        "Σ Values" => "Σ Giá trị",
+        "Scroll ribbon left" => "Cuộn dải băng sang trái",
+        "Scroll ribbon right" => "Cuộn dải băng sang phải",
+        "Split tabs" => "Tách tab",
+        "Macros preserved (not executed)" => "Macro được giữ lại (không chạy)",
+        "Click to copy" => "Bấm để sao chép",
+        "Numerical Count" => "Đếm ô có số",
+        "Minimum" => "Tối thiểu",
+        "Maximum" => "Tối đa",
+        "The cell or chart you're trying to change is on a protected sheet." => {
+            "Ô hoặc biểu đồ bạn đang cố thay đổi nằm trên trang tính được bảo vệ."
+        }
+        "The text box's worksheet is no longer active." => "Trang tính của hộp văn bản không còn hiện hoạt.",
+        "{name} options" => "Tùy chọn {name}",
+        "The picture on the clipboard can't be read." => "Không thể đọc ảnh trên bảng tạm.",
+        "The picture on the clipboard is empty." => "Ảnh trên bảng tạm bị trống.",
+        "The picture on the clipboard is too large to paste." => "Ảnh trên bảng tạm quá lớn để dán.",
+        "The sheet of the cell being edited was deleted, so the entry was discarded." => {
+            "Trang tính chứa ô đang sửa đã bị xóa nên nội dung nhập bị bỏ."
+        }
+        "Sheet protection now hides the code of the cell being edited, so the entry was discarded." => {
+            "Tính năng bảo vệ trang tính hiện ẩn mã của ô đang sửa nên nội dung nhập bị bỏ."
+        }
+        "The cell being edited can't be entered." => "Không thể nhập nội dung vào ô đang sửa.",
+        "Python mode doesn't start on a cell inside another cell's spill." => "Chế độ Python không khởi động trên ô nằm trong vùng tràn của ô khác.",
+        "Python mode can't start on this cell: its code is hidden on a protected sheet." => {
+            "Chế độ Python không thể khởi động trên ô này: mã của ô bị ẩn trên trang tính được bảo vệ."
+        }
+        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => {
+            "Không thể tải các macro VBA của sổ làm việc này nên chúng đã bị bỏ và sẽ không có trong tệp đã lưu. Hãy giữ lại tệp gốc."
+        }
+        "What this means" => "Điều này có nghĩa là gì",
+        "{count} items in this file were handled differently. First: {message}" => {
+            "{count} mục trong tệp này được xử lý khác đi. Mục đầu tiên: {message}"
+        }
+        "Select an available printer in File > Print before submitting." => "Chọn một máy in khả dụng trong Tệp > In trước khi gửi.",
+        "The print command did not produce a PDF." => "Lệnh in không tạo ra PDF.",
+        "Couldn't decode the generated PDF." => "Không thể giải mã PDF đã tạo.",
+        "A print job is already being submitted." => "Một lệnh in khác đang được gửi.",
+        "Printing is unavailable here; export a PDF instead." => "Không thể in ở đây; hãy xuất PDF thay thế.",
+        "A clean-room, open-source, Rust-native spreadsheet. Not affiliated with Microsoft." => {
+            "Bảng tính mã nguồn mở, được viết độc lập từ đầu bằng Rust. Không liên kết với Microsoft."
+        }
+        "Report an issue" => "Báo cáo sự cố",
+        "Labels in first row and first column" => "Nhãn ở hàng đầu và cột đầu",
+        "The input range holds column labels in its first row and sample labels in its first column." => {
+            "Phạm vi đầu vào có nhãn cột ở hàng đầu tiên và nhãn mẫu ở cột đầu tiên."
+        }
+        "Rows per sample:" => "Số hàng mỗi mẫu:",
+        "Number of Variables:" => "Số biến:",
+        "Number of Random Numbers:" => "Số lượng số ngẫu nhiên:",
+        "Distribution:" => "Phân phối:",
+        "Uniform" => "Đều",
+        "Binomial" => "Nhị thức",
+        "Patterned" => "Theo mẫu lặp",
+        "Discrete" => "Rời rạc",
+        "Mean:" => "Trung bình:",
+        "Standard deviation:" => "Độ lệch chuẩn:",
+        "p Value:" => "Giá trị p:",
+        "Number of trials:" => "Số lần thử:",
+        "Lambda:" => "Lambda:",
+        "Each number is repeated, then the whole sequence; together they set how many values are written." => {
+            "Mỗi số được lặp lại, rồi đến cả dãy; hai mức lặp này quyết định số giá trị được ghi."
+        }
+        "From:" => "Từ:",
+        "In steps of:" => "Bước tăng:",
+        "Repeating each number (times):" => "Lặp lại mỗi số (lần):",
+        "Repeating each sequence (times):" => "Lặp lại mỗi dãy (lần):",
+        "Value and Probability Input Range:" => "Phạm vi đầu vào giá trị và xác suất:",
+        "Between:" => "Giữa:",
+        "And:" => "Và:",
+        "Random Seed (blank for a new sequence):" => "Hạt giống ngẫu nhiên (để trống để có dãy mới):",
+        "Sampling Method:" => "Phương pháp lấy mẫu:",
+        "Periodic" => "Định kỳ",
+        "Random" => "Ngẫu nhiên",
+        "Number of Samples:" => "Số mẫu:",
+        "Period:" => "Chu kỳ:",
+        "Inverse" => "Nghịch đảo",
+        "Variable 1 Variance (known):" => "Phương sai biến 1 (đã biết):",
+        "Variable 2 Variance (known):" => "Phương sai biến 2 (đã biết):",
+        "Max Evaluations:" => "Số lần đánh giá tối đa:",
+        "Integer Optimality (%):" => "Độ tối ưu số nguyên (%):",
+        "Convergence:" => "Độ hội tụ:",
+        "Mutation Rate:" => "Tỷ lệ đột biến:",
+        "Population Size:" => "Kích thước quần thể:",
+        "Random Seed:" => "Hạt giống ngẫu nhiên:",
+        "Maximum Generations without Improvement:" => "Số thế hệ tối đa không cải thiện:",
+        "All Methods" => "Tất cả phương pháp",
+        "Evolutionary" => "Tiến hóa",
+        "Require Bounds on Variables" => "Yêu cầu giới hạn cho biến",
+        "Solver Options" => "Tùy chọn Solver",
+        "The model was saved to {range}." => "Đã lưu mô hình vào {range}.",
+        "Constraint Cell Reference" => "Tham chiếu ô ràng buộc",
+        "Constraint Operator" => "Toán tử ràng buộc",
+        "Constraint Value" => "Giá trị ràng buộc",
+        "Simplex LP: for linear models; integer and binary constraints by branch and bound." => {
+            "Simplex LP: cho mô hình tuyến tính; ràng buộc số nguyên và nhị phân dùng phương pháp nhánh cận."
+        }
+        "Evolutionary: a genetic search for models that aren't smooth; every variable cell needs bounds." => {
+            "Tiến hóa: tìm kiếm di truyền cho mô hình không trơn; mọi ô biến đều cần có giới hạn."
+        }
+        "GRG Nonlinear: a local optimum of a smooth model, from the current values." => {
+            "GRG Nonlinear: điểm tối ưu cục bộ của mô hình trơn, bắt đầu từ các giá trị hiện tại."
+        }
+        "Reset All" => "Đặt lại tất cả",
+        "Load/Save" => "Tải/Lưu",
+        "Model Range:" => "Phạm vi mô hình:",
+        "Load" => "Tải",
+        "The model was loaded." => "Đã tải mô hình.",
+        "{range} already holds data. Replace it with the model?" => "{range} đã có dữ liệu. Thay thế bằng mô hình?",
+        "Don't Replace" => "Không thay thế",
+        "Needs an optimal or converged solution: Solver stopped before reaching one." => {
+            "Cần có nghiệm tối ưu hoặc hội tụ: Solver đã dừng trước khi đạt được."
+        }
+        "Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints." => {
+            "Cần Simplex LP hoặc GRG Nonlinear, mục tiêu tối đa hoặc tối thiểu và không có ràng buộc số nguyên."
+        }
+        "Reports:" => "Báo cáo:",
+        "Answer" => "Kết quả",
+        "Sensitivity" => "Độ nhạy",
+        "Limits" => "Giới hạn",
+        "{kind}  applies to {ranges}" => "{kind}  áp dụng cho {ranges}",
+        "Start date:" => "Ngày bắt đầu:",
+        "Date:" => "Ngày:",
+        "Start time:" => "Giờ bắt đầu:",
+        "End time:" => "Giờ kết thúc:",
+        "Time:" => "Giờ:",
+        "Minimum:" => "Tối thiểu:",
+        "Value:" => "Giá trị:",
+        "Show matching rows in place" => "Hiện các hàng khớp tại chỗ",
+        "Copy matching rows elsewhere" => "Sao chép các hàng khớp sang nơi khác",
+        "List range:" => "Phạm vi danh sách:",
+        "Criteria range (optional):" => "Phạm vi tiêu chí (tùy chọn):",
+        "Copy to:" => "Sao chép tới:",
+        "Unique rows only" => "Chỉ các hàng duy nhất",
+        "Sort On" => "Sắp xếp dựa trên",
+        "Remove level" => "Bỏ mức",
+        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => {
+            "Khóa ô hoặc ẩn công thức chỉ có hiệu lực khi bạn bảo vệ trang tính (Xem lại › Bảo vệ trang tính)."
+        }
+        "Or select a category:" => "Hoặc chọn một thể loại:",
+        "No functions match." => "Không có hàm nào khớp.",
+        "Paste name" => "Dán tên",
+        "Paste List" => "Dán danh sách",
+        "The sheet this dialog was opened on was deleted. Cancel, then open the dialog again on the sheet it should use." => {
+            "Trang tính nơi mở hộp thoại này đã bị xóa. Hãy hủy, rồi mở lại hộp thoại trên trang tính cần dùng."
+        }
+        "Local Sheets is fully drivable by agents. Every menu item, button and gesture is a command:" => {
+            "Agent có thể điều khiển toàn bộ Local Sheets. Mọi mục menu, nút và cử chỉ đều là lệnh:"
+        }
+        "{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md." => {
+            "Có {count} lệnh của bộ máy tính toán. Xem docs/mcp.md và docs/control-protocol.md."
+        }
+        "Do you want to save the changes you made to this workbook?" => "Bạn có muốn lưu các thay đổi đã thực hiện với sổ làm việc này không?",
+        "Return to the original worksheet to insert this picture, or cancel and choose another cell." => {
+            "Quay lại trang tính ban đầu để chèn ảnh này, hoặc hủy rồi chọn ô khác."
+        }
+        "Synthetic input from the control channel can't open a link: press OK yourself to open it." => {
+            "Thao tác giả lập từ kênh điều khiển không thể mở liên kết: hãy tự nhấn OK để mở."
+        }
+        "Width: {size} ({pixels} pixels)" => "Chiều rộng: {size} ({pixels} pixel)",
+        "Height: {size} ({pixels} pixels)" => "Chiều cao: {size} ({pixels} pixel)",
+        "Hyperlink" => "Siêu liên kết",
+        "(Select All)" => "(Chọn tất cả)",
+        "(Select All Search Results)" => "(Chọn tất cả kết quả tìm kiếm)",
+        "(Blanks)" => "(Trống)",
+        "Show Details" => "Hiện chi tiết",
+        "Copy Cells" => "Sao chép ô",
+        "Fill Series" => "Điền chuỗi",
+        "Fill Formatting Only" => "Chỉ điền định dạng",
+        "Fill Without Formatting" => "Điền không kèm định dạng",
+        "Fill Days" => "Điền ngày",
+        "Fill Weekdays" => "Điền ngày trong tuần",
+        "Fill Months" => "Điền tháng",
+        "Fill Years" => "Điền năm",
+        "Auto Fill Options" => "Tùy chọn tự động điền",
+        "Click once to follow. Click and hold to select this cell." => "Bấm một lần để đi theo liên kết. Bấm và giữ để chọn ô này.",
+        "Page {n}" => "Trang {n}",
+        "Record your actions as a macro" => "Ghi các thao tác của bạn thành macro",
+        "Record steps relative to the cells selected when recording starts, so the macro works on other data" => {
+            "Ghi các bước tương đối so với ô được chọn khi bắt đầu ghi, để macro dùng được với dữ liệu khác"
+        }
+        "Write a macro step by step" => "Viết macro theo từng bước",
+        "Run a macro on the selection" => "Chạy macro trên vùng chọn",
+        "No macros in this workbook" => "Không có macro trong sổ làm việc này",
+        "Table Name:" => "Tên bảng:",
+        "Table name" => "Tên bảng",
+        "Resize\nTable" => "Đổi kích thước\nbảng",
+        "Header Row" => "Hàng tiêu đề",
+        "Total Row" => "Hàng tổng",
+        "Banded Rows" => "Hàng có dải băng",
+        "First Column" => "Cột đầu tiên",
+        "Last Column" => "Cột cuối cùng",
+        "Banded Columns" => "Cột có dải băng",
+        "More Table Styles" => "Kiểu bảng khác",
+        "Data Table: With Legend Keys" => "Bảng dữ liệu: Có khóa chú giải",
+        "Data Table: No Legend Keys" => "Bảng dữ liệu: Không có khóa chú giải",
+        "Data Table: None" => "Bảng dữ liệu: Không",
+        "Advanced" => "Nâng cao",
+        "Outline Settings" => "Cài đặt phân cấp",
+        "Paste Names…" => "Dán tên…",
+        "Medium" => "Trung bình",
+        "Table Style Light {n}" => "Kiểu bảng Sáng {n}",
+        "Table Style Medium {n}" => "Kiểu bảng Trung bình {n}",
+        "Table Style Dark {n}" => "Kiểu bảng Tối {n}",
+        "¥ Chinese (PRC)" => "¥ Tiếng Trung (CHND Trung Hoa)",
+        "₹ English (India)" => "₹ Tiếng Anh (Ấn Độ)",
+        "CHF German (Switzerland)" => "CHF Tiếng Đức (Thụy Sĩ)",
+        "Rp Indonesian" => "Rp Tiếng Indonesia",
+        "₩ Korean" => "₩ Tiếng Hàn",
+        "R$ Portuguese (Brazil)" => "R$ Tiếng Bồ Đào Nha (Brazil)",
+        "₽ Russian" => "₽ Tiếng Nga",
+        "Format Painter" => "Sao định dạng",
+        "Border presets" => "Viền đặt sẵn",
+        "Text that Contains" => "Văn bản có chứa",
+        "A Date Occurring" => "Ngày xảy ra",
+        "New Formatting Rule" => "Quy tắc định dạng mới",
+        "Insert an equation, or pick one from the gallery" => "Chèn phương trình hoặc chọn từ bộ sưu tập",
+        "Insert {symbol}" => "Chèn {symbol}",
+        "Letter" => "Letter",
+        "Legal" => "Legal",
+        "Tabloid" => "Tabloid",
+        "Executive" => "Executive",
+        "Japanese Postcard" => "Bưu thiếp Nhật Bản",
+        "Japanese Double Postcard" => "Bưu thiếp đôi Nhật Bản",
+        "Japanese Envelope #3" => "Phong bì Nhật Bản #3",
+        "Japanese Envelope #4" => "Phong bì Nhật Bản #4",
+        "Japanese Envelope Kaku #2" => "Phong bì Nhật Bản Kaku #2",
+        "Japanese Envelope Kaku #3" => "Phong bì Nhật Bản Kaku #3",
+        "B4 (ISO)" => "B4 (ISO)",
+        "B5 (ISO)" => "B5 (ISO)",
+        "B6 (ISO)" => "B6 (ISO)",
+        "Sheet" => "Trang tính",
+        "Can't Undo" => "Không thể hoàn tác",
+        "Undo {action}" => "Hoàn tác {action}",
+        "Theme" => "Chủ đề",
+        "New\nWindow" => "Cửa sổ\nmới",
+        "New Window" => "Cửa sổ mới",
+        "Arrange\nAll" => "Sắp xếp\ntất cả",
+        "Arrange All" => "Sắp xếp tất cả",
+        "Switch\nWindows" => "Chuyển\ncửa sổ",
+        "Switch Windows" => "Chuyển cửa sổ",
+        "row" => "hàng",
+        "column" => "cột",
+        "range" => "phạm vi",
+        "value" => "giá trị",
+        "parameter" => "tham số",
+        "times" => "lần",
+        "any" => "bất kỳ",
+        "anything" => "nội dung bất kỳ",
+        "numbers" => "số",
+        "text" => "văn bản",
+        "dates" => "ngày",
+        "equals" => "bằng",
+        "contains" => "chứa",
+        "script" => "script",
+        "Quadratic formula" => "Công thức nghiệm bậc hai",
+        "Binomial theorem" => "Định lý nhị thức",
+        "Area of a circle" => "Diện tích hình tròn",
+        "Euler's identity" => "Đồng nhất thức Euler",
+        "2×2 matrix" => "Ma trận 2×2",
+        "Pie chart" => "Biểu đồ tròn",
+        "Plus" => "Dấu cộng",
+        "Minus" => "Dấu trừ",
+        "Lock" => "Ổ khóa",
+        "Picture" => "Ảnh",
+        "Book" => "Sách",
+        "Folder" => "Thư mục",
+        "Calculator" => "Máy tính bỏ túi",
+        "Pen" => "Bút",
+        "Trace" => "Truy tìm",
+        "Scroll up" => "Cuộn lên",
+        "Scroll down" => "Cuộn xuống",
+        "Scroll left" => "Cuộn sang trái",
+        "Scroll right" => "Cuộn sang phải",
+        "Anova: Two-Factor With Replication" => "Anova: Hai yếu tố có lặp",
+        "Anova: Two-Factor Without Replication" => "Anova: Hai yếu tố không lặp",
+        "Fourier Analysis" => "Phân tích Fourier",
+        "Random Number Generation" => "Tạo số ngẫu nhiên",
+        "Sampling" => "Lấy mẫu",
+        "z-Test: Two Sample for Means" => "Kiểm định z: Hai mẫu cho trung bình",
+        "of:" => "của:",
+        "Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data." => {
+            "Để trống khi không có bước nào dùng Output. Token như Input.right giữ vị trí này cạnh dữ liệu."
+        }
+        "Cancel" => "Hủy",
+        "Don't Save" => "Không lưu",
+        "Do you want to save the changes you made to {title}?" => "Bạn có muốn lưu các thay đổi đã thực hiện với {title} không?",
+        "Open a workbook first." => "Trước tiên hãy mở một sổ làm việc.",
+        "Select the table to format first." => "Trước tiên hãy chọn bảng cần định dạng.",
+        "Close the macro step editor first: it keeps its window until it closes itself, so its steps and debug run are not lost." => {
+            "Trước tiên hãy đóng trình soạn bước macro: cửa sổ của nó vẫn mở cho đến khi nó tự đóng, để không mất các bước và lượt gỡ lỗi."
+        }
         _ => return None,
     })
 }

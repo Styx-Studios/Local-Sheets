@@ -416,8 +416,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Enable iterative calculation" => "Увімкнути ітеративні обчислення",
         "Calculation settings are saved with the workbook." => "Параметри обчислень зберігаються разом із книгою.",
         "OK" => "OK",
-        "Cancel" => "Cancel",
-        "Don't Save" => "Don't Save",
+        "Cancel" => "Скасувати",
+        "Don't Save" => "Не зберігати",
         "Open…" => "Open…",
         "Show password" => "Show password",
         "Start a new workbook" => "Start a new workbook",
@@ -426,7 +426,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Gradebook" => "Gradebook",
         "this workbook" => "this workbook",
         "This workbook" => "This workbook",
-        "Do you want to save the changes you made to {title}?" => "Do you want to save the changes you made to {title}?",
+        "Do you want to save the changes you made to {title}?" => "Зберегти зміни, внесені до {title}?",
         "Save a copy as .{format}" => "Save a copy as .{format}",
         "Select a chart first." => "Select a chart first.",
         "Text Box" => "Напис",
@@ -1074,6 +1074,550 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         }
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Ця книга містить макроси VBA. Local Sheets зберігає їх, якщо зберегти файл як .xlsm, але не виконує."
+        }
+        "Edited" => "Змінено",
+        "Exporting needs a file picker, which this window doesn't have." => "Для експорту потрібне вікно вибору файлу, а тут воно недоступне.",
+        "Preview" => "Перегляд",
+        "Border preview" => "Зразок меж",
+        "Code Editor" => "Редактор коду",
+        "Arrange Windows" => "Упорядкування вікон",
+        "Arrange" => "Упорядкувати",
+        "Tiled" => "Поруч",
+        "Cascade" => "Каскадом",
+        "Windows of active workbook" => "Лише вікна активної книги",
+        "Row height (points):" => "Висота рядка (пункти):",
+        "Select locked cells" => "Виділення заблокованих комірок",
+        "Select unlocked cells" => "Виділення незаблокованих комірок",
+        "Insert columns" => "Вставлення стовпців",
+        "Delete columns" => "Видалення стовпців",
+        "This workbook is protected." => "Ця книга захищена.",
+        "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook." => {
+            "Ця книга хоче відкрити адресу, наведену нижче. Посилання можуть вести на шкідливі сайти або запускати інші програми: відкривайте адресу, лише якщо довіряєте книзі."
+        }
+        "Range:" => "Діапазон:",
+        "Advanced Filter" => "Розширений фільтр",
+        "Summary rows below detail" => "Підсумки в рядках під даними",
+        "Summary columns to right of detail" => "Підсумки в стовпцях праворуч від даних",
+        "Resize Table" => "Змінення розміру таблиці",
+        "New range for the table:" => "Новий діапазон таблиці:",
+        "Paste Name" => "Вставлення імені",
+        "Square root" => "Квадратний корінь",
+        "Summation" => "Сума",
+        "Integral" => "Інтеграл",
+        "Limit" => "Границя",
+        "Brackets that grow" => "Дужки, що розтягуються",
+        "Matrix" => "Матриця",
+        "Delta" => "Дельта",
+        "Plus or minus" => "Плюс-мінус",
+        "Times" => "Помножити",
+        "Divided by" => "Поділити на",
+        "Less than or equal to" => "Менше або дорівнює",
+        "Greater than or equal to" => "Більше або дорівнює",
+        "Not equal to" => "Не дорівнює",
+        "Infinity" => "Нескінченність",
+        "Tends to" => "Прямує до",
+        "Edit Equation" => "Змінити рівняння",
+        "Insert Equation" => "Вставити рівняння",
+        "Error at character {n}: {error}" => "Помилка в символі {n}: {error}",
+        "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Введіть рівняння у форматі LaTeX, наприклад x^2 + y^2 = r^2",
+        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter — застосувати",
+        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter — вставити",
+        "Picture in cell" => "Зображення в комірці",
+        "Picture: {name}" => "Зображення: {name}",
+        "Most Recently Used" => "Нещодавно використані",
+        "Insert Function…" => "Вставити функцію…",
+        "Count Numbers" => "Кількість чисел",
+        "Then" => "Тоді",
+        "Else" => "Інакше",
+        "Save Macro" => "Зберегти макрос",
+        "Check Macro" => "Перевірити макрос",
+        "Run Macro" => "Запустити макрос",
+        "Debug Macro" => "Налагодити макрос",
+        "Macro" => "Макрос",
+        "This macro is in “{workbook}”. Switch back to it to edit, check or run the macro." => {
+            "Цей макрос міститься в книзі «{workbook}». Поверніться до неї, щоб змінити, перевірити або запустити макрос."
+        }
+        "The window that was closing has closed already; nothing else was closed." => {
+            "Вікно, яке закривалося, уже закрито; більше нічого не закрито."
+        }
+        "Expand the editor" => "Розгорнути редактор",
+        "Collapse the editor to this box" => "Згорнути редактор до цього поля",
+        "Stop debugging" => "Зупинити налагодження",
+        "Keep the changes the macro has made so far? They are one undo step either way." => {
+            "Зберегти зміни, які макрос уже вніс? У будь-якому разі вони скасовуються одним кроком."
+        }
+        "Undo Changes" => "Скасувати зміни",
+        "Keep Changes" => "Залишити зміни",
+        "Save changes to macro “{name}”?" => "Зберегти зміни в макросі «{name}»?",
+        "Description:" => "Опис:",
+        "Add Step" => "Додати крок",
+        "Add a step after the selected one" => "Додати крок після вибраного",
+        "Duplicate the selected step" => "Дублювати вибраний крок",
+        "Delete the selected step" => "Видалити вибраний крок",
+        "Check" => "Перевірити",
+        "Check the inputs and show on the grid what the macro would change" => "Перевірити вхідні дані й показати на аркуші, що змінить макрос",
+        "Run" => "Запустити",
+        "Run the macro as one undo step" => "Запустити макрос як одну дію, яку можна скасувати",
+        "Step" => "Крок",
+        "Run the current step" => "Виконати поточний крок",
+        "Start debugging: stop before the first step" => "Почати налагодження: зупинитися перед першим кроком",
+        "Continue" => "Продовжити",
+        "Run to the next breakpoint or the end" => "Виконати до наступної точки зупину або до кінця",
+        "Run to Here" => "Виконати до цього місця",
+        "Run until the selected step" => "Виконати до вибраного кроку",
+        "Paused before step {step}" => "Пауза перед кроком {step}",
+        "pass {n} of {total}" => "прохід {n} з {total}",
+        "at a breakpoint" => "на точці зупину",
+        "Runs with:" => "Параметри запуску:",
+        "Nothing changed so far" => "Поки нічого не змінено",
+        "Changed so far: {cells}" => "Уже змінено: {cells}",
+        "Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint." => {
+            "«Перевірити» показує на аркуші, що макрос читає й записує. Щоб поставити точку зупину, клацніть поле ліворуч від кроку."
+        }
+        "Inputs" => "Вхідні дані",
+        "Writes" => "Записує",
+        "Writes over data" => "Записує поверх даних",
+        "Current step" => "Поточний крок",
+        "No steps yet. Add Step picks a command, or record one with Automate › Record Macro." => {
+            "Кроків поки немає. Виберіть команду кнопкою «Додати крок» або запишіть макрос: «Автоматизація» › «Записати макрос»."
+        }
+        "Breakpoint" => "Точка зупину",
+        "Breakpoint: the debugger stops before this step" => "Точка зупину: налагоджувач зупиниться перед цим кроком",
+        "Run this step (a disabled step is skipped)" => "Виконувати цей крок (вимкнений крок пропускається)",
+        "Repeat for each row" => "Повторити для кожного рядка",
+        "Control: run steps once per row of a range" => "Керування: виконати кроки по одному разу для кожного рядка діапазону",
+        "If" => "Якщо",
+        "Control: run steps when a cell meets a condition" => "Керування: виконати кроки, якщо комірка відповідає умові",
+        "Stop with message" => "Зупинити з повідомленням",
+        "Control: end the run with a message" => "Керування: завершити виконання з повідомленням",
+        "Change the command" => "Змінити команду",
+        "Add a step" => "Додати крок",
+        "Search commands, e.g. bold, sort, set…" => "Пошук команд, наприклад жирний, сортування, задати…",
+        "No command matches." => "Відповідних команд немає.",
+        "Rel" => "Відн.",
+        "Relative: a token that follows the input the macro runs on" => "Відносне: токен, який іде за вхідними даними макросу",
+        "Abs" => "Абс.",
+        "Absolute: always these cells" => "Абсолютне: завжди ці комірки",
+        "Tokens" => "Токени",
+        "= {cells} on the example" => "= {cells} у прикладі",
+        "Select a step to see its settings." => "Виберіть крок, щоб побачити його параметри.",
+        "Steps here run when the If is true. Add Step puts a step in this branch." => {
+            "Ці кроки виконуються, якщо умова «Якщо» істинна. «Додати крок» додає крок до цієї гілки."
+        }
+        "Steps here run when the If is false. Add Step puts a step in this branch." => {
+            "Ці кроки виконуються, якщо умова «Якщо» хибна. «Додати крок» додає крок до цієї гілки."
+        }
+        "Repeat" => "Повторити",
+        "Change…" => "Змінити…",
+        "Enabled" => "Увімкнено",
+        "For each" => "Для всіх",
+        "At most" => "Не більше",
+        "Inside, Row (or Column) stands for the current one, e.g. Row.right." => {
+            "Усередині циклу Row (або Column) означає поточний рядок (стовпець), наприклад Row.right."
+        }
+        "If cell" => "Якщо комірка",
+        "doesn't equal" => "не дорівнює",
+        "is greater than" => "більша за",
+        "is at least" => "не менша за",
+        "is less than" => "менша за",
+        "is at most" => "не більша за",
+        "is empty" => "порожня",
+        "isn't empty" => "не порожня",
+        "Message:" => "Повідомлення:",
+        "Undo what the macro did before stopping" => "Перед зупинкою скасувати те, що зробив макрос",
+        "Remove this parameter" => "Видалити цей параметр",
+        "The ranges the macro works on. Each is checked before the macro runs." => {
+            "Діапазони, з якими працює макрос. Кожен перевіряється перед запуском."
+        }
+        "No inputs: the macro works on fixed cells only." => "Вхідних даних немає: макрос працює лише з фіксованими комірками.",
+        "Shape:" => "Форма:",
+        "single cell" => "одна комірка",
+        "Data rows:" => "Рядки даних:",
+        "at least" => "не менше",
+        "at most" => "не більше",
+        "Columns:" => "Стовпці:",
+        "First row holds column names" => "Перший рядок містить імена стовпців",
+        "Every cell must hold something" => "Усі комірки мають бути заповнені",
+        "Each column must hold:" => "Кожен стовпець має містити:",
+        "Example (what Check, Run and Debug use here):" => "Приклад (його використовують «Перевірити», «Запустити» й «Налагодити»):",
+        "Use current selection as example" => "Узяти поточне виділення як приклад",
+        "Always run on this range" => "Завжди запускати для цього діапазону",
+        "Otherwise the macro runs on the selection" => "Інакше макрос запускається для виділеного діапазону",
+        "TRUE or FALSE" => "TRUE або FALSE",
+        "Output anchor (what the Output token stands for):" => "Початок виведення (що означає токен Output):",
+        "When results would land on cells that hold data:" => "Якщо результати потрапляють на комірки з даними:",
+        "Ask (overwrite, shift down or shift right)" => "Запитати (перезаписати, зсунути вниз або праворуч)",
+        "Don't run" => "Не запускати",
+        "Overwrite the data" => "Перезаписати дані",
+        "Shift the data down" => "Зсунути дані вниз",
+        "Shift the data right" => "Зсунути дані праворуч",
+        "Agents and other programs that run the macro get an error instead of the question." => {
+            "Агенти й інші програми, що запускають макрос, замість запитання отримують помилку."
+        }
+        "May use files through: {commands}" => "Може використовувати файли через команди: {commands}",
+        "{n} step" => "{n} крок",
+        "{n} steps" => "кроків: {n}",
+        "Saved macro “{name}”" => "Макрос «{name}» збережено",
+        "without {keys}: another macro took it while recording" => "без {keys}: під час запису сполучення зайняв інший макрос",
+        "Recording stopped" => "Запис зупинено",
+        "Overwrite them, or move the data out of the way?" => "Перезаписати їх чи зсунути дані?",
+        "Overwrite" => "Перезаписати",
+        "Shift Down" => "Зсунути вниз",
+        "Shift Right" => "Зсунути праворуч",
+        "Macro “{name}” stopped: {error}" => "Макрос «{name}» зупинено: {error}",
+        "Ran macro “{name}”" => "Макрос «{name}» виконано",
+        "The question was about “{workbook}”, which is no longer the active workbook, so nothing was done." => {
+            "Запитання стосувалося книги «{workbook}», яка вже не активна, тому нічого не зроблено."
+        }
+        "Debugging “{name}”" => "Налагодження «{name}»",
+        "Open the macro in the step editor" => "Відкрити макрос у редакторі кроків",
+        "Stop recording and save the macro" => "Зупинити запис і зберегти макрос",
+        "Scripts in this workbook came from a file and are disabled." => "Скрипти цієї книги отримано з файлу, тому їх вимкнено.",
+        "Trust Scripts" => "Довіряти скриптам",
+        "Let this workbook's scripts run for the rest of this session" => "Дозволити скриптам цієї книги виконуватися до кінця сеансу",
+        "Macro name:" => "Ім'я макросу:",
+        "Step Into" => "Увійти",
+        "Open the macro in the step editor and stop before its first step" => "Відкрити макрос у редакторі кроків і зупинитися перед першим кроком",
+        "Create" => "Створити",
+        "Write a new macro with this name" => "Написати новий макрос із цим іменем",
+        "Delete Macro" => "Видалити макрос",
+        "Do you want to delete macro “{name}”?" => "Видалити макрос «{name}»?",
+        "Delete Script" => "Видалити скрипт",
+        "Do you want to delete script “{name}”?" => "Видалити скрипт «{name}»?",
+        "Options…" => "Параметри…",
+        "This workbook also has a VBA project. Local Sheets keeps it when you save but does not run it." => {
+            "Ця книга також має проєкт VBA. Local Sheets зберігає його разом із книгою, але не виконує."
+        }
+        "Run Script" => "Запустити скрипт",
+        "Shortcut key:" => "Сполучення клавіш:",
+        "Use a letter from A to Z." => "Використовуйте літеру від A до Z.",
+        "Macro Options" => "Параметри макросу",
+        "Use a letter from A to Z for the shortcut." => "Для сполучення клавіш використовуйте літеру від A до Z.",
+        "Selection" => "Виділення",
+        "Format Chart Area" => "Формат області діаграми",
+        "No comments on this sheet yet. Select a cell and choose New Comment." => {
+            "На цьому аркуші ще немає коментарів. Виділіть комірку й виберіть «Новий коментар»."
+        }
+        "Resolved" => "Вирішено",
+        "Reopen" => "Відкрити знову",
+        "Resolve" => "Вирішити",
+        "Reply…" => "Відповісти…",
+        "Add Watch (active cell)" => "Додати контрольне значення (активна комірка)",
+        "There are no shapes, pictures or charts on this sheet." => "На цьому аркуші немає фігур, зображень чи діаграм.",
+        "Bring Forward" => "Перемістити вперед",
+        "Send Backward" => "Перемістити назад",
+        "Select a chart to format it." => "Виберіть діаграму, щоб її відформатувати.",
+        "The chart no longer exists." => "Діаграма більше не існує.",
+        "Chart Type" => "Тип діаграми",
+        "Legend" => "Легенда",
+        "Elements" => "Елементи",
+        "Data Labels" => "Підписи даних",
+        "Data Table" => "Таблиця даних",
+        "Show Data Table" => "Показати таблицю даних",
+        "Available for column, bar, line, area and compatible combo charts." => {
+            "Доступно для стовпчастих, лінійчатих діаграм, графіків, діаграм з областями та сумісних комбінованих діаграм."
+        }
+        "Show Legend Keys" => "Показати ключі легенди",
+        "Horizontal Borders" => "Горизонтальні межі",
+        "Vertical Borders" => "Вертикальні межі",
+        "Fill…" => "Заливка…",
+        "Colors & Layout" => "Кольори й макет",
+        "Colorful" => "Кольорові",
+        "Monochrome" => "Монохромні",
+        "Layout {n}" => "Макет {n}",
+        "Width" => "Ширина",
+        "Height" => "Висота",
+        "Σ Values" => "Σ Значення",
+        "Scroll ribbon left" => "Прокрутити стрічку ліворуч",
+        "Scroll ribbon right" => "Прокрутити стрічку праворуч",
+        "Split tabs" => "Роздільник вкладок",
+        "Macros preserved (not executed)" => "Макроси збережено (не виконуються)",
+        "Click to copy" => "Клацніть, щоб скопіювати",
+        "Numerical Count" => "Кількість чисел",
+        "Minimum" => "Мінімум",
+        "Maximum" => "Максимум",
+        "The cell or chart you're trying to change is on a protected sheet." => {
+            "Комірка або діаграма, яку ви намагаєтеся змінити, міститься на захищеному аркуші."
+        }
+        "The text box's worksheet is no longer active." => "Аркуш із цим написом більше не активний.",
+        "{name} options" => "Параметри: {name}",
+        "The picture on the clipboard can't be read." => "Не вдалося прочитати зображення з буфера обміну.",
+        "The picture on the clipboard is empty." => "Зображення в буфері обміну порожнє.",
+        "The picture on the clipboard is too large to paste." => "Зображення в буфері обміну завелике для вставлення.",
+        "The sheet of the cell being edited was deleted, so the entry was discarded." => {
+            "Аркуш із редагованою коміркою видалено, тому введене відхилено."
+        }
+        "Sheet protection now hides the code of the cell being edited, so the entry was discarded." => {
+            "Захист аркуша тепер приховує код редагованої комірки, тому введене відхилено."
+        }
+        "The cell being edited can't be entered." => "Не вдається завершити введення в редаговану комірку.",
+        "Python mode doesn't start on a cell inside another cell's spill." => {
+            "Режим Python не вмикається в комірці, зайнятій перенесенням результатів з іншої комірки."
+        }
+        "Python mode can't start on this cell: its code is hidden on a protected sheet." => {
+            "Режим Python не можна ввімкнути в цій комірці: її код приховано на захищеному аркуші."
+        }
+        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => {
+            "Макроси VBA цієї книги не вдалося завантажити, і їх вилучено, тому в збереженому файлі їх не буде. Збережіть оригінальний файл."
+        }
+        "What this means" => "Що це означає",
+        "{count} items in this file were handled differently. First: {message}" => {
+            "Елементів цього файлу, оброблених інакше: {count}. Перший: {message}"
+        }
+        "Select an available printer in File > Print before submitting." => "Перед надсиланням виберіть доступний принтер у меню «Файл» > «Друк».",
+        "The print command did not produce a PDF." => "Команда друку не створила PDF.",
+        "Couldn't decode the generated PDF." => "Не вдалося декодувати створений PDF.",
+        "A print job is already being submitted." => "Завдання друку вже надсилається.",
+        "Printing is unavailable here; export a PDF instead." => "Друк тут недоступний; натомість експортуйте PDF.",
+        "A clean-room, open-source, Rust-native spreadsheet. Not affiliated with Microsoft." => {
+            "Незалежно розроблений табличний редактор із відкритим кодом, написаний на Rust. Не пов'язаний із Microsoft."
+        }
+        "Report an issue" => "Повідомити про проблему",
+        "Labels in first row and first column" => "Підписи в першому рядку й першому стовпці",
+        "The input range holds column labels in its first row and sample labels in its first column." => {
+            "Перший рядок вхідного діапазону містить підписи стовпців, а перший стовпець — підписи вибірок."
+        }
+        "Rows per sample:" => "Рядків на вибірку:",
+        "Number of Variables:" => "Кількість змінних:",
+        "Number of Random Numbers:" => "Кількість випадкових чисел:",
+        "Distribution:" => "Розподіл:",
+        "Uniform" => "Рівномірний",
+        "Binomial" => "Біноміальний",
+        "Patterned" => "За шаблоном",
+        "Discrete" => "Дискретний",
+        "Mean:" => "Середнє:",
+        "Standard deviation:" => "Стандартне відхилення:",
+        "p Value:" => "Значення p:",
+        "Number of trials:" => "Кількість випробувань:",
+        "Lambda:" => "Лямбда:",
+        "Each number is repeated, then the whole sequence; together they set how many values are written." => {
+            "Повторюється кожне число, а потім уся послідовність; разом вони визначають, скільки значень буде записано."
+        }
+        "From:" => "Від:",
+        "In steps of:" => "Із кроком:",
+        "Repeating each number (times):" => "Повторювати кожне число (разів):",
+        "Repeating each sequence (times):" => "Повторювати кожну послідовність (разів):",
+        "Value and Probability Input Range:" => "Вхідний діапазон значень і ймовірностей:",
+        "Between:" => "Між:",
+        "And:" => "І:",
+        "Random Seed (blank for a new sequence):" => "Початкове число (порожньо — нова послідовність):",
+        "Sampling Method:" => "Метод вибірки:",
+        "Periodic" => "Періодичний",
+        "Random" => "Випадковий",
+        "Number of Samples:" => "Кількість вибірок:",
+        "Period:" => "Період:",
+        "Inverse" => "Обернене",
+        "Variable 1 Variance (known):" => "Дисперсія змінної 1 (відома):",
+        "Variable 2 Variance (known):" => "Дисперсія змінної 2 (відома):",
+        "Max Evaluations:" => "Максимум обчислень:",
+        "Integer Optimality (%):" => "Цілочислова оптимальність (%):",
+        "Convergence:" => "Збіжність:",
+        "Mutation Rate:" => "Частота мутацій:",
+        "Population Size:" => "Розмір популяції:",
+        "Random Seed:" => "Початкове випадкове число:",
+        "Maximum Generations without Improvement:" => "Максимум поколінь без поліпшення:",
+        "All Methods" => "Усі методи",
+        "Evolutionary" => "Еволюційний",
+        "Require Bounds on Variables" => "Обов'язкові межі для змінних",
+        "Solver Options" => "Параметри пошуку рішення",
+        "The model was saved to {range}." => "Модель збережено в {range}.",
+        "Constraint Cell Reference" => "Посилання на комірки обмеження",
+        "Constraint Operator" => "Оператор обмеження",
+        "Constraint Value" => "Значення обмеження",
+        "Simplex LP: for linear models; integer and binary constraints by branch and bound." => {
+            "Simplex LP: для лінійних моделей; цілочислові та двійкові обмеження розв'язуються методом гілок і меж."
+        }
+        "Evolutionary: a genetic search for models that aren't smooth; every variable cell needs bounds." => {
+            "Еволюційний: генетичний пошук для негладких моделей; кожна комірка змінної потребує меж."
+        }
+        "GRG Nonlinear: a local optimum of a smooth model, from the current values." => {
+            "GRG Nonlinear: локальний оптимум гладкої моделі, починаючи з поточних значень."
+        }
+        "Reset All" => "Скинути все",
+        "Load/Save" => "Завантажити/зберегти",
+        "Model Range:" => "Діапазон моделі:",
+        "Load" => "Завантажити",
+        "The model was loaded." => "Модель завантажено.",
+        "{range} already holds data. Replace it with the model?" => "{range} уже містить дані. Замінити їх моделлю?",
+        "Don't Replace" => "Не замінювати",
+        "Needs an optimal or converged solution: Solver stopped before reaching one." => {
+            "Потрібне оптимальне або збіжне рішення: пошук рішення зупинився раніше."
+        }
+        "Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints." => {
+            "Потрібен метод Simplex LP або GRG Nonlinear, ціль «максимум» або «мінімум» і відсутність цілочислових обмежень."
+        }
+        "Reports:" => "Звіти:",
+        "Answer" => "Результати",
+        "Sensitivity" => "Стійкість",
+        "Limits" => "Межі",
+        "{kind}  applies to {ranges}" => "{kind}  застосовується до {ranges}",
+        "Start date:" => "Дата початку:",
+        "Date:" => "Дата:",
+        "Start time:" => "Час початку:",
+        "End time:" => "Час завершення:",
+        "Time:" => "Час:",
+        "Minimum:" => "Мінімум:",
+        "Value:" => "Значення:",
+        "Show matching rows in place" => "Фільтрувати список на місці",
+        "Copy matching rows elsewhere" => "Скопіювати результат в інше місце",
+        "List range:" => "Вихідний діапазон:",
+        "Criteria range (optional):" => "Діапазон умов (необов'язково):",
+        "Copy to:" => "Копіювати до:",
+        "Unique rows only" => "Лише унікальні записи",
+        "Sort On" => "Сортувати за",
+        "Remove level" => "Видалити рівень",
+        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => {
+            "Блокування комірок і приховування формул діють лише після захисту аркуша («Рецензування» › «Захистити аркуш»)."
+        }
+        "Or select a category:" => "Або виберіть категорію:",
+        "No functions match." => "Відповідних функцій немає.",
+        "Paste name" => "Вставити ім'я",
+        "Paste List" => "Усі імена",
+        "The sheet this dialog was opened on was deleted. Cancel, then open the dialog again on the sheet it should use." => {
+            "Аркуш, на якому відкрито це вікно, видалено. Натисніть «Скасувати» й знову відкрийте вікно на потрібному аркуші."
+        }
+        "Local Sheets is fully drivable by agents. Every menu item, button and gesture is a command:" => {
+            "Агенти можуть повністю керувати Local Sheets. Кожен пункт меню, кнопка й жест — це команда:"
+        }
+        "{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md." => {
+            "Доступно команд ядра: {count}. Див. docs/mcp.md і docs/control-protocol.md."
+        }
+        "Do you want to save the changes you made to this workbook?" => "Зберегти зміни, внесені до цієї книги?",
+        "Return to the original worksheet to insert this picture, or cancel and choose another cell." => {
+            "Поверніться на початковий аркуш, щоб вставити це зображення, або скасуйте вставлення й виберіть іншу комірку."
+        }
+        "Synthetic input from the control channel can't open a link: press OK yourself to open it." => {
+            "Програмне введення з каналу керування не може відкрити посилання: щоб відкрити його, натисніть OK самостійно."
+        }
+        "Width: {size} ({pixels} pixels)" => "Ширина: {size} ({pixels} пікс.)",
+        "Height: {size} ({pixels} pixels)" => "Висота: {size} ({pixels} пікс.)",
+        "Hyperlink" => "Гіперпосилання",
+        "(Select All)" => "(Виділити все)",
+        "(Select All Search Results)" => "(Виділити всі результати пошуку)",
+        "(Blanks)" => "(Порожні)",
+        "Show Details" => "Показати деталі",
+        "Copy Cells" => "Копіювати комірки",
+        "Fill Series" => "Заповнити ряд",
+        "Fill Formatting Only" => "Заповнити лише формати",
+        "Fill Without Formatting" => "Заповнити без форматування",
+        "Fill Days" => "Заповнити за днями",
+        "Fill Weekdays" => "Заповнити за робочими днями",
+        "Fill Months" => "Заповнити за місяцями",
+        "Fill Years" => "Заповнити за роками",
+        "Auto Fill Options" => "Параметри автозаповнення",
+        "Click once to follow. Click and hold to select this cell." => "Клацніть один раз, щоб перейти. Клацніть і утримуйте, щоб виділити комірку.",
+        "Page {n}" => "Сторінка {n}",
+        "Record your actions as a macro" => "Записати дії як макрос",
+        "Record steps relative to the cells selected when recording starts, so the macro works on other data" => {
+            "Записувати кроки відносно комірок, виділених на початку запису, щоб макрос працював з іншими даними"
+        }
+        "Write a macro step by step" => "Написати макрос крок за кроком",
+        "Run a macro on the selection" => "Запустити макрос для виділеного діапазону",
+        "No macros in this workbook" => "У цій книзі немає макросів",
+        "Table Name:" => "Ім'я таблиці:",
+        "Table name" => "Ім'я таблиці",
+        "Resize\nTable" => "Розмір\nтаблиці",
+        "Header Row" => "Рядок заголовків",
+        "Total Row" => "Рядок підсумків",
+        "Banded Rows" => "Рядки з чергуванням",
+        "First Column" => "Перший стовпець",
+        "Last Column" => "Останній стовпець",
+        "Banded Columns" => "Стовпці з чергуванням",
+        "More Table Styles" => "Інші стилі таблиць",
+        "Data Table: With Legend Keys" => "Таблиця даних: з ключами легенди",
+        "Data Table: No Legend Keys" => "Таблиця даних: без ключів легенди",
+        "Data Table: None" => "Таблиця даних: немає",
+        "Advanced" => "Додатково",
+        "Outline Settings" => "Параметри структури",
+        "Paste Names…" => "Вставити імена…",
+        "Medium" => "Середня",
+        "Table Style Light {n}" => "Стиль таблиці: світлий {n}",
+        "Table Style Medium {n}" => "Стиль таблиці: середній {n}",
+        "Table Style Dark {n}" => "Стиль таблиці: темний {n}",
+        "¥ Chinese (PRC)" => "¥ Китайська (КНР)",
+        "₹ English (India)" => "₹ Англійська (Індія)",
+        "CHF German (Switzerland)" => "CHF Німецька (Швейцарія)",
+        "Rp Indonesian" => "Rp Індонезійська",
+        "₩ Korean" => "₩ Корейська",
+        "R$ Portuguese (Brazil)" => "R$ Португальська (Бразилія)",
+        "₽ Russian" => "₽ Російська",
+        "Format Painter" => "Формат за зразком",
+        "Border presets" => "Готові межі",
+        "Text that Contains" => "Текст містить",
+        "A Date Occurring" => "Містить дату",
+        "New Formatting Rule" => "Створення правила форматування",
+        "Insert an equation, or pick one from the gallery" => "Вставити рівняння або вибрати його з колекції",
+        "Insert {symbol}" => "Вставити {symbol}",
+        "Letter" => "Letter",
+        "Legal" => "Legal",
+        "Tabloid" => "Tabloid",
+        "Executive" => "Executive",
+        "Japanese Postcard" => "Японська листівка",
+        "Japanese Double Postcard" => "Японська подвійна листівка",
+        "Japanese Envelope #3" => "Японський конверт № 3",
+        "Japanese Envelope #4" => "Японський конверт № 4",
+        "Japanese Envelope Kaku #2" => "Японський конверт Kaku № 2",
+        "Japanese Envelope Kaku #3" => "Японський конверт Kaku № 3",
+        "B4 (ISO)" => "B4 (ISO)",
+        "B5 (ISO)" => "B5 (ISO)",
+        "B6 (ISO)" => "B6 (ISO)",
+        "Sheet" => "Аркуш",
+        "Can't Undo" => "Неможливо скасувати",
+        "Undo {action}" => "Скасувати: {action}",
+        "Theme" => "Тема",
+        "New\nWindow" => "Нове\nвікно",
+        "New Window" => "Нове вікно",
+        "Arrange\nAll" => "Упорядкувати\nвсі",
+        "Arrange All" => "Упорядкувати всі",
+        "Switch\nWindows" => "Перейти до\nіншого вікна",
+        "Switch Windows" => "Перейти до іншого вікна",
+        "row" => "рядків",
+        "column" => "стовпців",
+        "range" => "діапазон",
+        "value" => "значення",
+        "parameter" => "параметр",
+        "times" => "разів",
+        "any" => "будь-яка кількість",
+        "anything" => "будь-що",
+        "numbers" => "числа",
+        "text" => "текст",
+        "dates" => "дати",
+        "equals" => "дорівнює",
+        "contains" => "містить",
+        "script" => "скрипт",
+        "Quadratic formula" => "Формула коренів квадратного рівняння",
+        "Binomial theorem" => "Біном Ньютона",
+        "Area of a circle" => "Площа круга",
+        "Euler's identity" => "Тотожність Ейлера",
+        "2×2 matrix" => "Матриця 2×2",
+        "Pie chart" => "Кругова діаграма",
+        "Plus" => "Плюс",
+        "Minus" => "Мінус",
+        "Lock" => "Замок",
+        "Picture" => "Зображення",
+        "Book" => "Книга",
+        "Folder" => "Папка",
+        "Calculator" => "Калькулятор",
+        "Pen" => "Перо",
+        "Trace" => "Трасування",
+        "Scroll up" => "Прокрутити вгору",
+        "Scroll down" => "Прокрутити вниз",
+        "Scroll left" => "Прокрутити ліворуч",
+        "Scroll right" => "Прокрутити праворуч",
+        "Anova: Two-Factor With Replication" => "Двофакторний дисперсійний аналіз із повтореннями",
+        "Anova: Two-Factor Without Replication" => "Двофакторний дисперсійний аналіз без повторень",
+        "Fourier Analysis" => "Аналіз Фур'є",
+        "Random Number Generation" => "Генерування випадкових чисел",
+        "Sampling" => "Вибірка",
+        "z-Test: Two Sample for Means" => "Двовибірковий z-тест для середніх",
+        "of:" => "у:",
+        "Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data." => {
+            "Залиште порожнім, якщо жоден крок не використовує Output. Токен на зразок Input.right розміщує виведення поруч із даними."
+        }
+        "Open a workbook first." => "Спочатку відкрийте книгу.",
+        "Select the table to format first." => "Спочатку виділіть таблицю, яку потрібно відформатувати.",
+        "Close the macro step editor first: it keeps its window until it closes itself, so its steps and debug run are not lost." => {
+            "Спочатку закрийте редактор кроків макросу: його вікно лишається відкритим, доки він не закриється сам, щоб не втратити кроки й налагодження."
         }
         _ => return None,
     })

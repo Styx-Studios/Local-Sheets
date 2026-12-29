@@ -665,6 +665,548 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Tento sešit obsahuje makra VBA. Local Sheets je zachová při uložení jako .xlsm, ale nespouští je."
         }
+        "Edited" => "Upraveno",
+        "Exporting needs a file picker, which this window doesn't have." => "Export potřebuje okno pro výběr souboru, které zde není k dispozici.",
+        "Preview" => "Náhled",
+        "Border preview" => "Náhled ohraničení",
+        "Code Editor" => "Editor kódu",
+        "Arrange Windows" => "Uspořádat okna",
+        "Arrange" => "Uspořádat",
+        "Tiled" => "Dlaždice",
+        "Cascade" => "Kaskáda",
+        "Windows of active workbook" => "Okna aktivního sešitu",
+        "Row height (points):" => "Výška řádku (body):",
+        "Select locked cells" => "Vybrat zamknuté buňky",
+        "Select unlocked cells" => "Vybrat odemknuté buňky",
+        "Insert columns" => "Vložit sloupce",
+        "Delete columns" => "Odstranit sloupce",
+        "This workbook is protected." => "Tento sešit je zamknutý.",
+        "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook." => {
+            "Tento sešit chce otevřít níže uvedenou adresu. Odkazy mohou vést na škodlivé weby nebo spustit jiné programy: otevřete ji, jen pokud sešitu důvěřujete."
+        }
+        "Range:" => "Oblast:",
+        "Advanced Filter" => "Rozšířený filtr",
+        "Summary rows below detail" => "Souhrnné řádky pod podrobnostmi",
+        "Summary columns to right of detail" => "Souhrnné sloupce vpravo od podrobností",
+        "Resize Table" => "Změnit velikost tabulky",
+        "New range for the table:" => "Nová oblast tabulky:",
+        "Paste Name" => "Vložit název",
+        "Square root" => "Druhá odmocnina",
+        "Summation" => "Suma",
+        "Integral" => "Integrál",
+        "Limit" => "Limita",
+        "Brackets that grow" => "Rostoucí závorky",
+        "Matrix" => "Matice",
+        "Delta" => "Delta",
+        "Plus or minus" => "Plus minus",
+        "Times" => "Krát",
+        "Divided by" => "Děleno",
+        "Less than or equal to" => "Menší nebo rovno",
+        "Greater than or equal to" => "Větší nebo rovno",
+        "Not equal to" => "Nerovná se",
+        "Infinity" => "Nekonečno",
+        "Tends to" => "Blíží se k",
+        "Edit Equation" => "Upravit rovnici",
+        "Insert Equation" => "Vložit rovnici",
+        "Error at character {n}: {error}" => "Chyba u znaku {n}: {error}",
+        "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Zadejte rovnici v LaTeX, například x^2 + y^2 = r^2",
+        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter: použít",
+        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter: vložit",
+        "Picture in cell" => "Obrázek v buňce",
+        "Picture: {name}" => "Obrázek: {name}",
+        "Most Recently Used" => "Naposledy použité",
+        "Insert Function…" => "Vložit funkci…",
+        "Count Numbers" => "Počet čísel",
+        "Then" => "Pak",
+        "Else" => "Jinak",
+        "Save Macro" => "Uložit makro",
+        "Check Macro" => "Zkontrolovat makro",
+        "Run Macro" => "Spustit makro",
+        "Debug Macro" => "Ladit makro",
+        "Macro" => "Makro",
+        "This macro is in “{workbook}”. Switch back to it to edit, check or run the macro." => {
+            "Toto makro je v sešitu „{workbook}“. Chcete-li makro upravit, zkontrolovat nebo spustit, přepněte zpět na tento sešit."
+        }
+        "The window that was closing has closed already; nothing else was closed." => {
+            "Okno, které se zavíralo, už je zavřené; nic dalšího se nezavřelo."
+        }
+        "Expand the editor" => "Rozbalit editor",
+        "Collapse the editor to this box" => "Sbalit editor do tohoto pole",
+        "Stop debugging" => "Zastavit ladění",
+        "Keep the changes the macro has made so far? They are one undo step either way." => {
+            "Ponechat změny, které makro zatím provedlo? V obou případech jde o jeden krok zpět."
+        }
+        "Undo Changes" => "Vrátit změny",
+        "Keep Changes" => "Ponechat změny",
+        "Save changes to macro “{name}”?" => "Uložit změny makra „{name}“?",
+        "Description:" => "Popis:",
+        "Add Step" => "Přidat krok",
+        "Add a step after the selected one" => "Přidat krok za vybraný krok",
+        "Duplicate the selected step" => "Duplikovat vybraný krok",
+        "Delete the selected step" => "Odstranit vybraný krok",
+        "Check" => "Zkontrolovat",
+        "Check the inputs and show on the grid what the macro would change" => "Zkontrolovat vstupy a ukázat v mřížce, co by makro změnilo",
+        "Run" => "Spustit",
+        "Run the macro as one undo step" => "Spustit makro jako jeden krok zpět",
+        "Step" => "Krok",
+        "Run the current step" => "Spustit aktuální krok",
+        "Start debugging: stop before the first step" => "Spustit ladění: zastavit před prvním krokem",
+        "Continue" => "Pokračovat",
+        "Run to the next breakpoint or the end" => "Spustit do další zarážky nebo do konce",
+        "Run to Here" => "Spustit sem",
+        "Run until the selected step" => "Spustit až po vybraný krok",
+        "Paused before step {step}" => "Pozastaveno před krokem {step}",
+        "pass {n} of {total}" => "průchod {n} z {total}",
+        "at a breakpoint" => "na zarážce",
+        "Runs with:" => "Spouští se s:",
+        "Nothing changed so far" => "Zatím se nic nezměnilo",
+        "Changed so far: {cells}" => "Zatím změněno: {cells}",
+        "Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint." => {
+            "Zkontrolovat ukáže v mřížce, co makro čte a zapisuje. Kliknutím na okraj kroku nastavíte zarážku."
+        }
+        "Inputs" => "Vstupy",
+        "Writes" => "Zápisy",
+        "Writes over data" => "Přepisuje data",
+        "Current step" => "Aktuální krok",
+        "No steps yet. Add Step picks a command, or record one with Automate › Record Macro." => {
+            "Zatím žádné kroky. Příkaz vyberete přes Přidat krok, nebo jej zaznamenejte přes Automatizace › Záznam makra."
+        }
+        "Breakpoint" => "Zarážka",
+        "Breakpoint: the debugger stops before this step" => "Zarážka: ladění se zastaví před tímto krokem",
+        "Run this step (a disabled step is skipped)" => "Spouštět tento krok (vypnutý krok se přeskočí)",
+        "Repeat for each row" => "Opakovat pro každý řádek",
+        "Control: run steps once per row of a range" => "Řízení: spustí kroky jednou pro každý řádek oblasti",
+        "If" => "Když",
+        "Control: run steps when a cell meets a condition" => "Řízení: spustí kroky, když buňka splní podmínku",
+        "Stop with message" => "Zastavit se zprávou",
+        "Control: end the run with a message" => "Řízení: ukončí běh se zprávou",
+        "Change the command" => "Změnit příkaz",
+        "Add a step" => "Přidat krok",
+        "Search commands, e.g. bold, sort, set…" => "Hledat příkazy, např. tučné, seřadit, nastavit…",
+        "No command matches." => "Neodpovídá žádný příkaz.",
+        "Rel" => "Rel",
+        "Relative: a token that follows the input the macro runs on" => "Relativní: token, který se řídí vstupem, na kterém makro běží",
+        "Abs" => "Abs",
+        "Absolute: always these cells" => "Absolutní: vždy tyto buňky",
+        "Tokens" => "Tokeny",
+        "= {cells} on the example" => "= {cells} v příkladu",
+        "Select a step to see its settings." => "Vyberte krok a zobrazí se jeho nastavení.",
+        "Steps here run when the If is true. Add Step puts a step in this branch." => {
+            "Kroky zde se spustí, když je podmínka Když splněna. Přidat krok vloží krok do této větve."
+        }
+        "Steps here run when the If is false. Add Step puts a step in this branch." => {
+            "Kroky zde se spustí, když podmínka Když splněna není. Přidat krok vloží krok do této větve."
+        }
+        "Repeat" => "Opakovat",
+        "Change…" => "Změnit…",
+        "Enabled" => "Zapnuto",
+        "For each" => "Pro každý",
+        "At most" => "Nejvýše",
+        "Inside, Row (or Column) stands for the current one, e.g. Row.right." => {
+            "Uvnitř zastupuje Row (nebo Column) aktuální řádek či sloupec, např. Row.right."
+        }
+        "If cell" => "Když buňka",
+        "doesn't equal" => "se nerovná",
+        "is greater than" => "je větší než",
+        "is at least" => "je alespoň",
+        "is less than" => "je menší než",
+        "is at most" => "je nejvýše",
+        "is empty" => "je prázdná",
+        "isn't empty" => "není prázdná",
+        "Message:" => "Zpráva:",
+        "Undo what the macro did before stopping" => "Vrátit zpět, co makro před zastavením provedlo",
+        "Remove this parameter" => "Odebrat tento parametr",
+        "The ranges the macro works on. Each is checked before the macro runs." => {
+            "Oblasti, se kterými makro pracuje. Každá se před spuštěním makra zkontroluje."
+        }
+        "No inputs: the macro works on fixed cells only." => "Žádné vstupy: makro pracuje jen s pevnými buňkami.",
+        "Shape:" => "Tvar:",
+        "single cell" => "jedna buňka",
+        "Data rows:" => "Řádky dat:",
+        "at least" => "alespoň",
+        "at most" => "nejvýše",
+        "Columns:" => "Sloupce:",
+        "First row holds column names" => "První řádek obsahuje názvy sloupců",
+        "Every cell must hold something" => "Každá buňka musí něco obsahovat",
+        "Each column must hold:" => "Každý sloupec musí obsahovat:",
+        "Example (what Check, Run and Debug use here):" => "Příklad (co zde použijí Zkontrolovat, Spustit a Ladit):",
+        "Use current selection as example" => "Použít aktuální výběr jako příklad",
+        "Always run on this range" => "Spouštět vždy na této oblasti",
+        "Otherwise the macro runs on the selection" => "Jinak se makro spustí na výběru",
+        "TRUE or FALSE" => "TRUE nebo FALSE",
+        "Output anchor (what the Output token stands for):" => "Umístění výstupu (co zastupuje token Output):",
+        "When results would land on cells that hold data:" => "Když by výsledky připadly na buňky s daty:",
+        "Ask (overwrite, shift down or shift right)" => "Zeptat se (přepsat, posunout dolů nebo doprava)",
+        "Don't run" => "Nespouštět",
+        "Overwrite the data" => "Přepsat data",
+        "Shift the data down" => "Posunout data dolů",
+        "Shift the data right" => "Posunout data doprava",
+        "Agents and other programs that run the macro get an error instead of the question." => {
+            "Agenti a jiné programy, které makro spouštějí, dostanou místo dotazu chybu."
+        }
+        "May use files through: {commands}" => "Může používat soubory přes: {commands}",
+        "{n} step" => "{n} krok",
+        "{n} steps" => "Počet kroků: {n}",
+        "Saved macro “{name}”" => "Makro „{name}“ bylo uloženo",
+        "without {keys}: another macro took it while recording" => "bez {keys}: během záznamu zkratku převzalo jiné makro",
+        "Recording stopped" => "Záznam byl zastaven",
+        "Overwrite them, or move the data out of the way?" => "Přepsat je, nebo data odsunout?",
+        "Overwrite" => "Přepsat",
+        "Shift Down" => "Posunout dolů",
+        "Shift Right" => "Posunout doprava",
+        "Macro “{name}” stopped: {error}" => "Makro „{name}“ se zastavilo: {error}",
+        "Ran macro “{name}”" => "Makro „{name}“ bylo spuštěno",
+        "The question was about “{workbook}”, which is no longer the active workbook, so nothing was done." => {
+            "Dotaz se týkal sešitu „{workbook}“, který už není aktivní, takže se nic neprovedlo."
+        }
+        "Debugging “{name}”" => "Ladění „{name}“",
+        "Open the macro in the step editor" => "Otevřít makro v editoru kroků",
+        "Stop recording and save the macro" => "Zastavit záznam a uložit makro",
+        "Scripts in this workbook came from a file and are disabled." => "Skripty v tomto sešitu pocházejí ze souboru a jsou zakázané.",
+        "Trust Scripts" => "Důvěřovat skriptům",
+        "Let this workbook's scripts run for the rest of this session" => "Povolit spouštění skriptů tohoto sešitu do konce této relace",
+        "Macro name:" => "Název makra:",
+        "Step Into" => "Krokovat",
+        "Open the macro in the step editor and stop before its first step" => "Otevřít makro v editoru kroků a zastavit před prvním krokem",
+        "Create" => "Vytvořit",
+        "Write a new macro with this name" => "Napsat nové makro s tímto názvem",
+        "Delete Macro" => "Odstranit makro",
+        "Do you want to delete macro “{name}”?" => "Chcete odstranit makro „{name}“?",
+        "Delete Script" => "Odstranit skript",
+        "Do you want to delete script “{name}”?" => "Chcete odstranit skript „{name}“?",
+        "Options…" => "Možnosti…",
+        "This workbook also has a VBA project. Local Sheets keeps it when you save but does not run it." => {
+            "Tento sešit obsahuje také projekt VBA. Local Sheets jej při uložení zachová, ale nespouští ho."
+        }
+        "Run Script" => "Spustit skript",
+        "Shortcut key:" => "Klávesová zkratka:",
+        "Use a letter from A to Z." => "Použijte písmeno od A do Z.",
+        "Macro Options" => "Možnosti makra",
+        "Use a letter from A to Z for the shortcut." => "Pro zkratku použijte písmeno od A do Z.",
+        "Selection" => "Výběr",
+        "Format Chart Area" => "Formát oblasti grafu",
+        "No comments on this sheet yet. Select a cell and choose New Comment." => {
+            "Na tomto listu zatím nejsou žádné komentáře. Vyberte buňku a zvolte Nový komentář."
+        }
+        "Resolved" => "Vyřešeno",
+        "Reopen" => "Znovu otevřít",
+        "Resolve" => "Vyřešit",
+        "Reply…" => "Odpovědět…",
+        "Add Watch (active cell)" => "Přidat kukátko (aktivní buňka)",
+        "There are no shapes, pictures or charts on this sheet." => "Na tomto listu nejsou žádné obrazce, obrázky ani grafy.",
+        "Bring Forward" => "Přenést blíž",
+        "Send Backward" => "Přenést dál",
+        "Select a chart to format it." => "Vyberte graf, který chcete formátovat.",
+        "The chart no longer exists." => "Graf už neexistuje.",
+        "Chart Type" => "Typ grafu",
+        "Legend" => "Legenda",
+        "Elements" => "Prvky",
+        "Data Labels" => "Popisky dat",
+        "Data Table" => "Tabulka dat",
+        "Show Data Table" => "Zobrazit tabulku dat",
+        "Available for column, bar, line, area and compatible combo charts." => {
+            "Dostupné pro sloupcové, pruhové, spojnicové, plošné a kompatibilní kombinované grafy."
+        }
+        "Show Legend Keys" => "Zobrazit klíče legendy",
+        "Horizontal Borders" => "Vodorovná ohraničení",
+        "Vertical Borders" => "Svislá ohraničení",
+        "Fill…" => "Výplň…",
+        "Colors & Layout" => "Barvy a rozložení",
+        "Colorful" => "Barevné",
+        "Monochrome" => "Monochromatické",
+        "Layout {n}" => "Rozložení {n}",
+        "Width" => "Šířka",
+        "Height" => "Výška",
+        "Σ Values" => "Σ Hodnoty",
+        "Scroll ribbon left" => "Posunout pás karet doleva",
+        "Scroll ribbon right" => "Posunout pás karet doprava",
+        "Split tabs" => "Rozdělovač karet listů",
+        "Macros preserved (not executed)" => "Makra zachována (nespouštějí se)",
+        "Click to copy" => "Kliknutím zkopírujete",
+        "Numerical Count" => "Počet čísel",
+        "Minimum" => "Minimum",
+        "Maximum" => "Maximum",
+        "The cell or chart you're trying to change is on a protected sheet." => "Buňka nebo graf, který se pokoušíte změnit, je na zamknutém listu.",
+        "The text box's worksheet is no longer active." => "List s textovým polem už není aktivní.",
+        "{name} options" => "{name} – možnosti",
+        "The picture on the clipboard can't be read." => "Obrázek ve schránce nelze přečíst.",
+        "The picture on the clipboard is empty." => "Obrázek ve schránce je prázdný.",
+        "The picture on the clipboard is too large to paste." => "Obrázek ve schránce je pro vložení příliš velký.",
+        "The sheet of the cell being edited was deleted, so the entry was discarded." => {
+            "List s upravovanou buňkou byl odstraněn, takže zadání bylo zahozeno."
+        }
+        "Sheet protection now hides the code of the cell being edited, so the entry was discarded." => {
+            "Zámek listu nyní skrývá kód upravované buňky, takže zadání bylo zahozeno."
+        }
+        "The cell being edited can't be entered." => "Obsah upravované buňky nelze zadat.",
+        "Python mode doesn't start on a cell inside another cell's spill." => "Režim Pythonu nelze spustit v buňce, do které přesahuje jiná buňka.",
+        "Python mode can't start on this cell: its code is hidden on a protected sheet." => {
+            "Režim Pythonu nelze v této buňce spustit: její kód je na zamknutém listu skrytý."
+        }
+        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => {
+            "Makra VBA tohoto sešitu se nepodařilo načíst a byla vynechána, takže v uloženém souboru nebudou. Ponechte si původní soubor."
+        }
+        "What this means" => "Co to znamená",
+        "{count} items in this file were handled differently. First: {message}" => {
+            "Položky zpracované v tomto souboru jinak: {count}. První: {message}"
+        }
+        "Select an available printer in File > Print before submitting." => "Před odesláním vyberte dostupnou tiskárnu v nabídce Soubor > Tisknout.",
+        "The print command did not produce a PDF." => "Příkaz k tisku nevytvořil PDF.",
+        "Couldn't decode the generated PDF." => "Vytvořené PDF se nepodařilo dekódovat.",
+        "A print job is already being submitted." => "Tisková úloha se už odesílá.",
+        "Printing is unavailable here; export a PDF instead." => "Tisk zde není dostupný; místo toho exportujte PDF.",
+        "A clean-room, open-source, Rust-native spreadsheet. Not affiliated with Microsoft." => {
+            "Tabulkový procesor s otevřeným zdrojovým kódem, napsaný nezávisle od základu v jazyce Rust. Bez vazby na společnost Microsoft."
+        }
+        "Report an issue" => "Nahlásit problém",
+        "Labels in first row and first column" => "Popisky v prvním řádku a prvním sloupci",
+        "The input range holds column labels in its first row and sample labels in its first column." => {
+            "Vstupní oblast má v prvním řádku popisky sloupců a v prvním sloupci popisky výběrů."
+        }
+        "Rows per sample:" => "Řádků na výběr:",
+        "Number of Variables:" => "Počet proměnných:",
+        "Number of Random Numbers:" => "Počet náhodných čísel:",
+        "Distribution:" => "Rozdělení:",
+        "Uniform" => "Rovnoměrné",
+        "Binomial" => "Binomické",
+        "Patterned" => "Podle vzoru",
+        "Discrete" => "Diskrétní",
+        "Mean:" => "Střední hodnota:",
+        "Standard deviation:" => "Směrodatná odchylka:",
+        "p Value:" => "Hodnota p:",
+        "Number of trials:" => "Počet pokusů:",
+        "Lambda:" => "Lambda:",
+        "Each number is repeated, then the whole sequence; together they set how many values are written." => {
+            "Opakuje se každé číslo a potom celá posloupnost; obojí dohromady určuje, kolik hodnot se zapíše."
+        }
+        "From:" => "Od:",
+        "In steps of:" => "S krokem:",
+        "Repeating each number (times):" => "Opakování každého čísla (počet):",
+        "Repeating each sequence (times):" => "Opakování celé posloupnosti (počet):",
+        "Value and Probability Input Range:" => "Vstupní oblast hodnot a pravděpodobností:",
+        "Between:" => "Mezi:",
+        "And:" => "a:",
+        "Random Seed (blank for a new sequence):" => "Počáteční hodnota generátoru (prázdné = nová posloupnost):",
+        "Sampling Method:" => "Metoda vzorkování:",
+        "Periodic" => "Periodická",
+        "Random" => "Náhodná",
+        "Number of Samples:" => "Počet vzorků:",
+        "Period:" => "Perioda:",
+        "Inverse" => "Inverzní",
+        "Variable 1 Variance (known):" => "Rozptyl 1. proměnné (známý):",
+        "Variable 2 Variance (known):" => "Rozptyl 2. proměnné (známý):",
+        "Max Evaluations:" => "Maximální počet vyhodnocení:",
+        "Integer Optimality (%):" => "Celočíselná optimalita (%):",
+        "Convergence:" => "Konvergence:",
+        "Mutation Rate:" => "Míra mutace:",
+        "Population Size:" => "Velikost populace:",
+        "Random Seed:" => "Počáteční hodnota generátoru:",
+        "Maximum Generations without Improvement:" => "Maximální počet generací bez zlepšení:",
+        "All Methods" => "Všechny metody",
+        "Evolutionary" => "Evoluční",
+        "Require Bounds on Variables" => "Vyžadovat meze proměnných",
+        "Solver Options" => "Možnosti Řešitele",
+        "The model was saved to {range}." => "Model byl uložen do {range}.",
+        "Constraint Cell Reference" => "Odkaz na buňku omezení",
+        "Constraint Operator" => "Operátor omezení",
+        "Constraint Value" => "Hodnota omezení",
+        "Simplex LP: for linear models; integer and binary constraints by branch and bound." => {
+            "Simplex LP: pro lineární modely; celočíselná a binární omezení metodou větví a mezí."
+        }
+        "Evolutionary: a genetic search for models that aren't smooth; every variable cell needs bounds." => {
+            "Evoluční: genetické hledání pro modely, které nejsou hladké; každá buňka proměnné potřebuje meze."
+        }
+        "GRG Nonlinear: a local optimum of a smooth model, from the current values." => {
+            "GRG Nonlinear: lokální optimum hladkého modelu od aktuálních hodnot."
+        }
+        "Reset All" => "Obnovit vše",
+        "Load/Save" => "Načíst/uložit",
+        "Model Range:" => "Oblast modelu:",
+        "Load" => "Načíst",
+        "The model was loaded." => "Model byl načten.",
+        "{range} already holds data. Replace it with the model?" => "{range} už obsahuje data. Nahradit je modelem?",
+        "Don't Replace" => "Nenahrazovat",
+        "Needs an optimal or converged solution: Solver stopped before reaching one." => {
+            "Vyžaduje optimální nebo konvergované řešení: Řešitel se zastavil dříve, než ho dosáhl."
+        }
+        "Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints." => {
+            "Vyžaduje Simplex LP nebo GRG Nonlinear, cíl Max nebo Min a žádná celočíselná omezení."
+        }
+        "Reports:" => "Zprávy:",
+        "Answer" => "Výsledková",
+        "Sensitivity" => "Citlivostní",
+        "Limits" => "Limitní",
+        "{kind}  applies to {ranges}" => "{kind}  platí pro {ranges}",
+        "Start date:" => "Počáteční datum:",
+        "Date:" => "Datum:",
+        "Start time:" => "Počáteční čas:",
+        "End time:" => "Koncový čas:",
+        "Time:" => "Čas:",
+        "Minimum:" => "Minimum:",
+        "Value:" => "Hodnota:",
+        "Show matching rows in place" => "Zobrazit odpovídající řádky na místě",
+        "Copy matching rows elsewhere" => "Kopírovat odpovídající řádky jinam",
+        "List range:" => "Oblast seznamu:",
+        "Criteria range (optional):" => "Oblast kritérií (nepovinné):",
+        "Copy to:" => "Kopírovat do:",
+        "Unique rows only" => "Jen jedinečné řádky",
+        "Sort On" => "Řadit podle",
+        "Remove level" => "Odebrat úroveň",
+        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => {
+            "Zamknutí buněk nebo skrytí vzorců se projeví až po zamknutí listu (Revize › Zamknout list)."
+        }
+        "Or select a category:" => "Nebo vyberte kategorii:",
+        "No functions match." => "Neodpovídají žádné funkce.",
+        "Paste name" => "Vložit název",
+        "Paste List" => "Vložit seznam",
+        "The sheet this dialog was opened on was deleted. Cancel, then open the dialog again on the sheet it should use." => {
+            "List, na kterém bylo toto dialogové okno otevřeno, byl odstraněn. Zvolte Zrušit a otevřete okno znovu na listu, který má použít."
+        }
+        "Local Sheets is fully drivable by agents. Every menu item, button and gesture is a command:" => {
+            "Local Sheets mohou plně ovládat agenti. Každá položka nabídky, tlačítko i gesto je příkaz:"
+        }
+        "{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md." => {
+            "Dostupné příkazy jádra: {count}. Viz docs/mcp.md a docs/control-protocol.md."
+        }
+        "Do you want to save the changes you made to this workbook?" => "Chcete uložit změny provedené v tomto sešitu?",
+        "Return to the original worksheet to insert this picture, or cancel and choose another cell." => {
+            "Chcete-li vložit tento obrázek, vraťte se na původní list, nebo akci zrušte a vyberte jinou buňku."
+        }
+        "Synthetic input from the control channel can't open a link: press OK yourself to open it." => {
+            "Umělý vstup z řídicího kanálu nemůže otevřít odkaz: chcete-li ho otevřít, stiskněte OK sami."
+        }
+        "Width: {size} ({pixels} pixels)" => "Šířka: {size} ({pixels} pixelů)",
+        "Height: {size} ({pixels} pixels)" => "Výška: {size} ({pixels} pixelů)",
+        "Hyperlink" => "Hypertextový odkaz",
+        "(Select All)" => "(Vybrat vše)",
+        "(Select All Search Results)" => "(Vybrat všechny výsledky hledání)",
+        "(Blanks)" => "(Prázdné)",
+        "Show Details" => "Zobrazit podrobnosti",
+        "Copy Cells" => "Kopírovat buňky",
+        "Fill Series" => "Vyplnit řady",
+        "Fill Formatting Only" => "Vyplnit pouze formáty",
+        "Fill Without Formatting" => "Vyplnit bez formátování",
+        "Fill Days" => "Vyplnit dny",
+        "Fill Weekdays" => "Vyplnit pracovní dny",
+        "Fill Months" => "Vyplnit měsíce",
+        "Fill Years" => "Vyplnit roky",
+        "Auto Fill Options" => "Možnosti automatického vyplnění",
+        "Click once to follow. Click and hold to select this cell." => "Kliknutím přejdete na odkaz. Kliknutím a podržením vyberete tuto buňku.",
+        "Page {n}" => "Stránka {n}",
+        "Record your actions as a macro" => "Zaznamenat vaše akce jako makro",
+        "Record steps relative to the cells selected when recording starts, so the macro works on other data" => {
+            "Zaznamenávat kroky relativně k buňkám vybraným na začátku záznamu, aby makro fungovalo i s jinými daty"
+        }
+        "Write a macro step by step" => "Napsat makro krok za krokem",
+        "Run a macro on the selection" => "Spustit makro na výběru",
+        "No macros in this workbook" => "V tomto sešitu nejsou žádná makra",
+        "Table Name:" => "Název tabulky:",
+        "Table name" => "Název tabulky",
+        "Resize\nTable" => "Změnit velikost\ntabulky",
+        "Header Row" => "Řádek záhlaví",
+        "Total Row" => "Řádek souhrnů",
+        "Banded Rows" => "Pruhované řádky",
+        "First Column" => "První sloupec",
+        "Last Column" => "Poslední sloupec",
+        "Banded Columns" => "Pruhované sloupce",
+        "More Table Styles" => "Další styly tabulky",
+        "Data Table: With Legend Keys" => "Tabulka dat: s klíči legendy",
+        "Data Table: No Legend Keys" => "Tabulka dat: bez klíčů legendy",
+        "Data Table: None" => "Tabulka dat: žádná",
+        "Advanced" => "Upřesnit",
+        "Outline Settings" => "Nastavení přehledu",
+        "Paste Names…" => "Vložit názvy…",
+        "Medium" => "Střední",
+        "Table Style Light {n}" => "Styl tabulky – světlý {n}",
+        "Table Style Medium {n}" => "Styl tabulky – střední {n}",
+        "Table Style Dark {n}" => "Styl tabulky – tmavý {n}",
+        "¥ Chinese (PRC)" => "¥ Čínština (ČLR)",
+        "₹ English (India)" => "₹ Angličtina (Indie)",
+        "CHF German (Switzerland)" => "CHF Němčina (Švýcarsko)",
+        "Rp Indonesian" => "Rp Indonéština",
+        "₩ Korean" => "₩ Korejština",
+        "R$ Portuguese (Brazil)" => "R$ Portugalština (Brazílie)",
+        "₽ Russian" => "₽ Ruština",
+        "Format Painter" => "Štětec formátu",
+        "Border presets" => "Předvolby ohraničení",
+        "Text that Contains" => "Text, který obsahuje",
+        "A Date Occurring" => "Datum nastávající",
+        "New Formatting Rule" => "Nové pravidlo formátování",
+        "Insert an equation, or pick one from the gallery" => "Vložit rovnici nebo ji vybrat z galerie",
+        "Insert {symbol}" => "Vložit {symbol}",
+        "Letter" => "Letter",
+        "Legal" => "Legal",
+        "Tabloid" => "Tabloid",
+        "Executive" => "Executive",
+        "Japanese Postcard" => "Japonská pohlednice",
+        "Japanese Double Postcard" => "Japonská dvojitá pohlednice",
+        "Japanese Envelope #3" => "Japonská obálka č. 3",
+        "Japanese Envelope #4" => "Japonská obálka č. 4",
+        "Japanese Envelope Kaku #2" => "Japonská obálka Kaku č. 2",
+        "Japanese Envelope Kaku #3" => "Japonská obálka Kaku č. 3",
+        "B4 (ISO)" => "B4 (ISO)",
+        "B5 (ISO)" => "B5 (ISO)",
+        "B6 (ISO)" => "B6 (ISO)",
+        "Sheet" => "List",
+        "Can't Undo" => "Nelze vrátit zpět",
+        "Undo {action}" => "Zpět: {action}",
+        "Theme" => "Motiv",
+        "New\nWindow" => "Nové\nokno",
+        "New Window" => "Nové okno",
+        "Arrange\nAll" => "Uspořádat\nvše",
+        "Arrange All" => "Uspořádat vše",
+        "Switch\nWindows" => "Přepnout\nokna",
+        "Switch Windows" => "Přepnout okna",
+        "row" => "řádek",
+        "column" => "sloupec",
+        "range" => "oblast",
+        "value" => "hodnota",
+        "parameter" => "parametr",
+        "times" => "krát",
+        "any" => "libovolný",
+        "anything" => "cokoli",
+        "numbers" => "čísla",
+        "text" => "text",
+        "dates" => "kalendářní data",
+        "equals" => "se rovná",
+        "contains" => "obsahuje",
+        "script" => "skript",
+        "Quadratic formula" => "Kvadratický vzorec",
+        "Binomial theorem" => "Binomická věta",
+        "Area of a circle" => "Obsah kruhu",
+        "Euler's identity" => "Eulerova identita",
+        "2×2 matrix" => "Matice 2×2",
+        "Pie chart" => "Výsečový graf",
+        "Plus" => "Plus",
+        "Minus" => "Minus",
+        "Lock" => "Zámek",
+        "Picture" => "Obrázek",
+        "Book" => "Kniha",
+        "Folder" => "Složka",
+        "Calculator" => "Kalkulačka",
+        "Pen" => "Pero",
+        "Trace" => "Sledování",
+        "Scroll up" => "Posunout nahoru",
+        "Scroll down" => "Posunout dolů",
+        "Scroll left" => "Posunout doleva",
+        "Scroll right" => "Posunout doprava",
+        "Anova: Two-Factor With Replication" => "Anova: dva faktory s opakováním",
+        "Anova: Two-Factor Without Replication" => "Anova: dva faktory bez opakování",
+        "Fourier Analysis" => "Fourierova analýza",
+        "Random Number Generation" => "Generátor náhodných čísel",
+        "Sampling" => "Vzorkování",
+        "z-Test: Two Sample for Means" => "Dvouvýběrový z-test na střední hodnotu",
+        "of:" => "oblasti:",
+        "Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data." => {
+            "Nechte prázdné, pokud žádný krok nepoužívá Output. Token jako Input.right udrží výstup vedle dat."
+        }
+        "Don't Save" => "Neukládat",
+        "Do you want to save the changes you made to {title}?" => "Chcete uložit změny provedené v souboru {title}?",
+        "Open a workbook first." => "Nejprve otevřete sešit.",
+        "Select the table to format first." => "Nejprve vyberte tabulku, kterou chcete formátovat.",
+        "Close the macro step editor first: it keeps its window until it closes itself, so its steps and debug run are not lost." => {
+            "Nejprve zavřete editor kroků makra: jeho okno zůstává otevřené, dokud se nezavře sám, aby se neztratily kroky ani ladění."
+        }
         _ => return None,
     })
 }

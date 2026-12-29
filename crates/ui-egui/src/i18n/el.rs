@@ -1081,6 +1081,566 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Αυτό το βιβλίο εργασίας περιέχει μακροεντολές VBA. Το Local Sheets τις διατηρεί όταν αποθηκεύετε ως .xlsm, αλλά δεν τις εκτελεί."
         }
+        "Edited" => "Τροποποιημένο",
+        "Exporting needs a file picker, which this window doesn't have." => {
+            "Η εξαγωγή χρειάζεται παράθυρο επιλογής αρχείου, το οποίο δεν είναι διαθέσιμο εδώ."
+        }
+        "Preview" => "Προεπισκόπηση",
+        "Border preview" => "Προεπισκόπηση περιγράμματος",
+        "Code Editor" => "Επεξεργαστής κώδικα",
+        "Arrange Windows" => "Τακτοποίηση παραθύρων",
+        "Arrange" => "Τακτοποίηση",
+        "Tiled" => "Σε παράθεση",
+        "Cascade" => "Σε επικάλυψη",
+        "Windows of active workbook" => "Παράθυρα του ενεργού βιβλίου εργασίας",
+        "Row height (points):" => "Ύψος γραμμής (στιγμές):",
+        "Select locked cells" => "Επιλογή κλειδωμένων κελιών",
+        "Select unlocked cells" => "Επιλογή ξεκλείδωτων κελιών",
+        "Insert columns" => "Εισαγωγή στηλών",
+        "Delete columns" => "Διαγραφή στηλών",
+        "This workbook is protected." => "Αυτό το βιβλίο εργασίας είναι προστατευμένο.",
+        "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook." => {
+            "Αυτό το βιβλίο εργασίας ζητά να ανοίξει την παρακάτω διεύθυνση. Οι συνδέσεις μπορεί να οδηγούν σε επιβλαβείς τοποθεσίες ή να εκκινούν άλλα προγράμματα: ανοίξτε την μόνο αν εμπιστεύεστε το βιβλίο εργασίας."
+        }
+        "Range:" => "Περιοχή:",
+        "Advanced Filter" => "Σύνθετο φίλτρο",
+        "Summary rows below detail" => "Γραμμές σύνοψης κάτω από τις λεπτομέρειες",
+        "Summary columns to right of detail" => "Στήλες σύνοψης δεξιά από τις λεπτομέρειες",
+        "Resize Table" => "Αλλαγή μεγέθους πίνακα",
+        "New range for the table:" => "Νέα περιοχή για τον πίνακα:",
+        "Paste Name" => "Επικόλληση ονόματος",
+        "Square root" => "Τετραγωνική ρίζα",
+        "Summation" => "Άθροιση",
+        "Integral" => "Ολοκλήρωμα",
+        "Limit" => "Όριο",
+        "Brackets that grow" => "Αγκύλες που μεγαλώνουν",
+        "Matrix" => "Μήτρα",
+        "Delta" => "Δέλτα",
+        "Plus or minus" => "Συν ή πλην",
+        "Times" => "Επί",
+        "Divided by" => "Διά",
+        "Less than or equal to" => "Μικρότερο ή ίσο με",
+        "Greater than or equal to" => "Μεγαλύτερο ή ίσο με",
+        "Not equal to" => "Όχι ίσο με",
+        "Infinity" => "Άπειρο",
+        "Tends to" => "Τείνει στο",
+        "Edit Equation" => "Επεξεργασία εξίσωσης",
+        "Insert Equation" => "Εισαγωγή εξίσωσης",
+        "Error at character {n}: {error}" => "Σφάλμα στον χαρακτήρα {n}: {error}",
+        "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Πληκτρολογήστε μια εξίσωση σε LaTeX, όπως x^2 + y^2 = r^2",
+        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter για εφαρμογή",
+        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter για εισαγωγή",
+        "Picture in cell" => "Εικόνα σε κελί",
+        "Picture: {name}" => "Εικόνα: {name}",
+        "Most Recently Used" => "Χρησιμοποιήθηκαν πρόσφατα",
+        "Insert Function…" => "Εισαγωγή συνάρτησης…",
+        "Count Numbers" => "Καταμέτρηση αριθμών",
+        "Then" => "Τότε",
+        "Else" => "Αλλιώς",
+        "Save Macro" => "Αποθήκευση μακροεντολής",
+        "Check Macro" => "Έλεγχος μακροεντολής",
+        "Run Macro" => "Εκτέλεση μακροεντολής",
+        "Debug Macro" => "Εντοπισμός σφαλμάτων μακροεντολής",
+        "Macro" => "Μακροεντολή",
+        "This macro is in “{workbook}”. Switch back to it to edit, check or run the macro." => {
+            "Αυτή η μακροεντολή βρίσκεται στο «{workbook}». Επιστρέψτε σε αυτό για να την επεξεργαστείτε, να την ελέγξετε ή να την εκτελέσετε."
+        }
+        "The window that was closing has closed already; nothing else was closed." => {
+            "Το παράθυρο που έκλεινε έχει ήδη κλείσει· δεν έκλεισε τίποτε άλλο."
+        }
+        "Expand the editor" => "Ανάπτυξη του επεξεργαστή",
+        "Collapse the editor to this box" => "Σύμπτυξη του επεξεργαστή σε αυτό το πλαίσιο",
+        "Stop debugging" => "Διακοπή εντοπισμού σφαλμάτων",
+        "Keep the changes the macro has made so far? They are one undo step either way." => {
+            "Να διατηρηθούν οι αλλαγές που έχει κάνει ως τώρα η μακροεντολή; Σε κάθε περίπτωση αναιρούνται με ένα βήμα."
+        }
+        "Undo Changes" => "Αναίρεση αλλαγών",
+        "Keep Changes" => "Διατήρηση αλλαγών",
+        "Save changes to macro “{name}”?" => "Αποθήκευση αλλαγών στη μακροεντολή «{name}»;",
+        "Description:" => "Περιγραφή:",
+        "Add Step" => "Προσθήκη βήματος",
+        "Add a step after the selected one" => "Προσθήκη βήματος μετά το επιλεγμένο",
+        "Duplicate the selected step" => "Δημιουργία διπλότυπου του επιλεγμένου βήματος",
+        "Delete the selected step" => "Διαγραφή του επιλεγμένου βήματος",
+        "Check" => "Έλεγχος",
+        "Check the inputs and show on the grid what the macro would change" => {
+            "Έλεγχος των εισόδων και εμφάνιση στο πλέγμα όσων θα άλλαζε η μακροεντολή"
+        }
+        "Run" => "Εκτέλεση",
+        "Run the macro as one undo step" => "Εκτέλεση της μακροεντολής ως ένα βήμα αναίρεσης",
+        "Step" => "Βήμα",
+        "Run the current step" => "Εκτέλεση του τρέχοντος βήματος",
+        "Start debugging: stop before the first step" => "Έναρξη εντοπισμού σφαλμάτων: διακοπή πριν από το πρώτο βήμα",
+        "Continue" => "Συνέχεια",
+        "Run to the next breakpoint or the end" => "Εκτέλεση ως το επόμενο σημείο διακοπής ή ως το τέλος",
+        "Run to Here" => "Εκτέλεση ως εδώ",
+        "Run until the selected step" => "Εκτέλεση ως το επιλεγμένο βήμα",
+        "Paused before step {step}" => "Παύση πριν από το βήμα {step}",
+        "pass {n} of {total}" => "επανάληψη {n} από {total}",
+        "at a breakpoint" => "σε σημείο διακοπής",
+        "Runs with:" => "Εκτελείται με:",
+        "Nothing changed so far" => "Δεν έχει αλλάξει τίποτα ως τώρα",
+        "Changed so far: {cells}" => "Άλλαξαν ως τώρα: {cells}",
+        "Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint." => {
+            "Ο Έλεγχος δείχνει στο πλέγμα τι διαβάζει και τι γράφει η μακροεντολή. Κάντε κλικ στο περιθώριο ενός βήματος για να ορίσετε σημείο διακοπής."
+        }
+        "Inputs" => "Είσοδοι",
+        "Writes" => "Γράφει",
+        "Writes over data" => "Γράφει πάνω σε δεδομένα",
+        "Current step" => "Τρέχον βήμα",
+        "No steps yet. Add Step picks a command, or record one with Automate › Record Macro." => {
+            "Δεν υπάρχουν ακόμη βήματα. Επιλέξτε εντολή με την Προσθήκη βήματος ή καταγράψτε μία από Αυτοματισμός › Καταγραφή μακροεντολής."
+        }
+        "Breakpoint" => "Σημείο διακοπής",
+        "Breakpoint: the debugger stops before this step" => "Σημείο διακοπής: η εκτέλεση σταματά πριν από αυτό το βήμα",
+        "Run this step (a disabled step is skipped)" => "Εκτέλεση αυτού του βήματος (ένα απενεργοποιημένο βήμα παραλείπεται)",
+        "Repeat for each row" => "Επανάληψη για κάθε γραμμή",
+        "Control: run steps once per row of a range" => "Έλεγχος ροής: εκτέλεση βημάτων μία φορά για κάθε γραμμή μιας περιοχής",
+        "If" => "Αν",
+        "Control: run steps when a cell meets a condition" => "Έλεγχος ροής: εκτέλεση βημάτων όταν ένα κελί πληροί μια συνθήκη",
+        "Stop with message" => "Διακοπή με μήνυμα",
+        "Control: end the run with a message" => "Έλεγχος ροής: τερματισμός της εκτέλεσης με μήνυμα",
+        "Change the command" => "Αλλαγή της εντολής",
+        "Add a step" => "Προσθήκη βήματος",
+        "Search commands, e.g. bold, sort, set…" => "Αναζήτηση εντολών, π.χ. έντονη γραφή, ταξινόμηση, ορισμός…",
+        "No command matches." => "Δεν βρέθηκε αντίστοιχη εντολή.",
+        "Rel" => "Σχετ.",
+        "Relative: a token that follows the input the macro runs on" => {
+            "Σχετική: ένα διακριτικό που ακολουθεί την είσοδο στην οποία εκτελείται η μακροεντολή"
+        }
+        "Abs" => "Απόλ.",
+        "Absolute: always these cells" => "Απόλυτη: πάντα αυτά τα κελιά",
+        "Tokens" => "Διακριτικά",
+        "= {cells} on the example" => "= {cells} στο παράδειγμα",
+        "Select a step to see its settings." => "Επιλέξτε ένα βήμα για να δείτε τις ρυθμίσεις του.",
+        "Steps here run when the If is true. Add Step puts a step in this branch." => {
+            "Αυτά τα βήματα εκτελούνται όταν το Αν είναι αληθές. Η Προσθήκη βήματος βάζει ένα βήμα σε αυτόν τον κλάδο."
+        }
+        "Steps here run when the If is false. Add Step puts a step in this branch." => {
+            "Αυτά τα βήματα εκτελούνται όταν το Αν είναι ψευδές. Η Προσθήκη βήματος βάζει ένα βήμα σε αυτόν τον κλάδο."
+        }
+        "Repeat" => "Επανάληψη",
+        "Change…" => "Αλλαγή…",
+        "Enabled" => "Ενεργό",
+        "For each" => "Για κάθε",
+        "At most" => "Το πολύ",
+        "Inside, Row (or Column) stands for the current one, e.g. Row.right." => {
+            "Μέσα στην επανάληψη, το Row (ή Column) είναι η τρέχουσα γραμμή (ή στήλη), π.χ. Row.right."
+        }
+        "If cell" => "Αν το κελί",
+        "doesn't equal" => "δεν ισούται με",
+        "is greater than" => "είναι μεγαλύτερο από",
+        "is at least" => "είναι τουλάχιστον",
+        "is less than" => "είναι μικρότερο από",
+        "is at most" => "είναι το πολύ",
+        "is empty" => "είναι κενό",
+        "isn't empty" => "δεν είναι κενό",
+        "Message:" => "Μήνυμα:",
+        "Undo what the macro did before stopping" => "Αναίρεση όσων έκανε η μακροεντολή πριν από τη διακοπή",
+        "Remove this parameter" => "Κατάργηση αυτής της παραμέτρου",
+        "The ranges the macro works on. Each is checked before the macro runs." => {
+            "Οι περιοχές στις οποίες εργάζεται η μακροεντολή. Καθεμία ελέγχεται πριν από την εκτέλεση."
+        }
+        "No inputs: the macro works on fixed cells only." => "Χωρίς εισόδους: η μακροεντολή εργάζεται μόνο σε σταθερά κελιά.",
+        "Shape:" => "Σχήμα:",
+        "single cell" => "ένα κελί",
+        "Data rows:" => "Γραμμές δεδομένων:",
+        "at least" => "τουλάχιστον",
+        "at most" => "το πολύ",
+        "Columns:" => "Στήλες:",
+        "First row holds column names" => "Η πρώτη γραμμή περιέχει ονόματα στηλών",
+        "Every cell must hold something" => "Κάθε κελί πρέπει να έχει περιεχόμενο",
+        "Each column must hold:" => "Κάθε στήλη πρέπει να περιέχει:",
+        "Example (what Check, Run and Debug use here):" => "Παράδειγμα (το χρησιμοποιούν εδώ ο Έλεγχος, η Εκτέλεση και ο Εντοπισμός σφαλμάτων):",
+        "Use current selection as example" => "Χρήση της τρέχουσας επιλογής ως παραδείγματος",
+        "Always run on this range" => "Εκτέλεση πάντα σε αυτή την περιοχή",
+        "Otherwise the macro runs on the selection" => "Διαφορετικά η μακροεντολή εκτελείται στην επιλογή",
+        "TRUE or FALSE" => "TRUE ή FALSE",
+        "Output anchor (what the Output token stands for):" => "Αρχή εξόδου (τι σημαίνει το διακριτικό Output):",
+        "When results would land on cells that hold data:" => "Όταν τα αποτελέσματα πέφτουν σε κελιά με δεδομένα:",
+        "Ask (overwrite, shift down or shift right)" => "Ερώτηση (αντικατάσταση, μετατόπιση κάτω ή δεξιά)",
+        "Don't run" => "Να μην εκτελεστεί",
+        "Overwrite the data" => "Αντικατάσταση των δεδομένων",
+        "Shift the data down" => "Μετατόπιση των δεδομένων προς τα κάτω",
+        "Shift the data right" => "Μετατόπιση των δεδομένων προς τα δεξιά",
+        "Agents and other programs that run the macro get an error instead of the question." => {
+            "Οι πράκτορες και άλλα προγράμματα που εκτελούν τη μακροεντολή λαμβάνουν σφάλμα αντί για την ερώτηση."
+        }
+        "May use files through: {commands}" => "Μπορεί να χρησιμοποιεί αρχεία μέσω: {commands}",
+        "{n} step" => "{n} βήμα",
+        "{n} steps" => "{n} βήματα",
+        "Saved macro “{name}”" => "Αποθηκεύτηκε η μακροεντολή «{name}»",
+        "without {keys}: another macro took it while recording" => "χωρίς {keys}: το πήρε άλλη μακροεντολή κατά την καταγραφή",
+        "Recording stopped" => "Η καταγραφή διακόπηκε",
+        "Overwrite them, or move the data out of the way?" => "Να αντικατασταθούν ή να μετατοπιστούν τα δεδομένα;",
+        "Overwrite" => "Αντικατάσταση",
+        "Shift Down" => "Μετατόπιση κάτω",
+        "Shift Right" => "Μετατόπιση δεξιά",
+        "Macro “{name}” stopped: {error}" => "Η μακροεντολή «{name}» διακόπηκε: {error}",
+        "Ran macro “{name}”" => "Εκτελέστηκε η μακροεντολή «{name}»",
+        "The question was about “{workbook}”, which is no longer the active workbook, so nothing was done." => {
+            "Η ερώτηση αφορούσε το «{workbook}», που δεν είναι πια το ενεργό βιβλίο εργασίας, οπότε δεν έγινε τίποτα."
+        }
+        "Debugging “{name}”" => "Εντοπισμός σφαλμάτων: «{name}»",
+        "Open the macro in the step editor" => "Άνοιγμα της μακροεντολής στον επεξεργαστή βημάτων",
+        "Stop recording and save the macro" => "Διακοπή καταγραφής και αποθήκευση της μακροεντολής",
+        "Scripts in this workbook came from a file and are disabled." => {
+            "Οι δέσμες ενεργειών αυτού του βιβλίου εργασίας προέρχονται από αρχείο και είναι απενεργοποιημένες."
+        }
+        "Trust Scripts" => "Αξιοπιστία δεσμών ενεργειών",
+        "Let this workbook's scripts run for the rest of this session" => {
+            "Να επιτρέπεται η εκτέλεση των δεσμών ενεργειών αυτού του βιβλίου εργασίας ως το τέλος της συνεδρίας"
+        }
+        "Macro name:" => "Όνομα μακροεντολής:",
+        "Step Into" => "Βήμα προς βήμα",
+        "Open the macro in the step editor and stop before its first step" => {
+            "Άνοιγμα της μακροεντολής στον επεξεργαστή βημάτων και διακοπή πριν από το πρώτο βήμα"
+        }
+        "Create" => "Δημιουργία",
+        "Write a new macro with this name" => "Σύνταξη νέας μακροεντολής με αυτό το όνομα",
+        "Delete Macro" => "Διαγραφή μακροεντολής",
+        "Do you want to delete macro “{name}”?" => "Θέλετε να διαγράψετε τη μακροεντολή «{name}»;",
+        "Delete Script" => "Διαγραφή δέσμης ενεργειών",
+        "Do you want to delete script “{name}”?" => "Θέλετε να διαγράψετε τη δέσμη ενεργειών «{name}»;",
+        "Options…" => "Επιλογές…",
+        "This workbook also has a VBA project. Local Sheets keeps it when you save but does not run it." => {
+            "Αυτό το βιβλίο εργασίας έχει και έργο VBA. Το Local Sheets το διατηρεί κατά την αποθήκευση, αλλά δεν το εκτελεί."
+        }
+        "Run Script" => "Εκτέλεση δέσμης ενεργειών",
+        "Shortcut key:" => "Πλήκτρο συντόμευσης:",
+        "Use a letter from A to Z." => "Χρησιμοποιήστε ένα γράμμα από A έως Z.",
+        "Macro Options" => "Επιλογές μακροεντολής",
+        "Use a letter from A to Z for the shortcut." => "Χρησιμοποιήστε ένα γράμμα από A έως Z για τη συντόμευση.",
+        "Selection" => "Επιλογή",
+        "Format Chart Area" => "Μορφοποίηση περιοχής γραφήματος",
+        "No comments on this sheet yet. Select a cell and choose New Comment." => {
+            "Δεν υπάρχουν ακόμη σχόλια σε αυτό το φύλλο. Επιλέξτε ένα κελί και πατήστε Νέο σχόλιο."
+        }
+        "Resolved" => "Επιλύθηκε",
+        "Reopen" => "Εκ νέου άνοιγμα",
+        "Resolve" => "Επίλυση",
+        "Reply…" => "Απάντηση…",
+        "Add Watch (active cell)" => "Προσθήκη παρακολούθησης (ενεργό κελί)",
+        "There are no shapes, pictures or charts on this sheet." => "Δεν υπάρχουν σχήματα, εικόνες ή γραφήματα σε αυτό το φύλλο.",
+        "Bring Forward" => "Μεταφορά προς τα εμπρός",
+        "Send Backward" => "Μεταφορά προς τα πίσω",
+        "Select a chart to format it." => "Επιλέξτε ένα γράφημα για να το μορφοποιήσετε.",
+        "The chart no longer exists." => "Το γράφημα δεν υπάρχει πλέον.",
+        "Chart Type" => "Τύπος γραφήματος",
+        "Legend" => "Υπόμνημα",
+        "Elements" => "Στοιχεία",
+        "Data Labels" => "Ετικέτες δεδομένων",
+        "Data Table" => "Πίνακας δεδομένων",
+        "Show Data Table" => "Εμφάνιση πίνακα δεδομένων",
+        "Available for column, bar, line, area and compatible combo charts." => {
+            "Διαθέσιμο για γραφήματα στηλών, ράβδων, γραμμών, περιοχής και συμβατά συνδυαστικά γραφήματα."
+        }
+        "Show Legend Keys" => "Εμφάνιση κλειδιών υπομνήματος",
+        "Horizontal Borders" => "Οριζόντια περιγράμματα",
+        "Vertical Borders" => "Κατακόρυφα περιγράμματα",
+        "Fill…" => "Γέμισμα…",
+        "Colors & Layout" => "Χρώματα και διάταξη",
+        "Colorful" => "Πολύχρωμα",
+        "Monochrome" => "Μονόχρωμα",
+        "Layout {n}" => "Διάταξη {n}",
+        "Width" => "Πλάτος",
+        "Height" => "Ύψος",
+        "Σ Values" => "Σ Τιμές",
+        "Scroll ribbon left" => "Κύλιση κορδέλας αριστερά",
+        "Scroll ribbon right" => "Κύλιση κορδέλας δεξιά",
+        "Split tabs" => "Διαχωριστικό καρτελών",
+        "Macros preserved (not executed)" => "Οι μακροεντολές διατηρούνται (δεν εκτελούνται)",
+        "Click to copy" => "Κάντε κλικ για αντιγραφή",
+        "Numerical Count" => "Πλήθος αριθμών",
+        "Minimum" => "Ελάχιστο",
+        "Maximum" => "Μέγιστο",
+        "The cell or chart you're trying to change is on a protected sheet." => {
+            "Το κελί ή το γράφημα που προσπαθείτε να αλλάξετε βρίσκεται σε προστατευμένο φύλλο."
+        }
+        "The text box's worksheet is no longer active." => "Το φύλλο εργασίας του πλαισίου κειμένου δεν είναι πλέον ενεργό.",
+        "{name} options" => "Επιλογές: {name}",
+        "The picture on the clipboard can't be read." => "Δεν είναι δυνατή η ανάγνωση της εικόνας από το πρόχειρο.",
+        "The picture on the clipboard is empty." => "Η εικόνα στο πρόχειρο είναι κενή.",
+        "The picture on the clipboard is too large to paste." => "Η εικόνα στο πρόχειρο είναι πολύ μεγάλη για επικόλληση.",
+        "The sheet of the cell being edited was deleted, so the entry was discarded." => {
+            "Το φύλλο του κελιού που επεξεργαζόσασταν διαγράφηκε, οπότε η καταχώριση απορρίφθηκε."
+        }
+        "Sheet protection now hides the code of the cell being edited, so the entry was discarded." => {
+            "Η προστασία φύλλου αποκρύπτει πλέον τον κώδικα του κελιού που επεξεργαζόσασταν, οπότε η καταχώριση απορρίφθηκε."
+        }
+        "The cell being edited can't be entered." => "Δεν είναι δυνατή η καταχώριση του κελιού που επεξεργάζεστε.",
+        "Python mode doesn't start on a cell inside another cell's spill." => {
+            "Η λειτουργία Python δεν ξεκινά σε κελί μέσα στην περιοχή υπερχείλισης άλλου κελιού."
+        }
+        "Python mode can't start on this cell: its code is hidden on a protected sheet." => {
+            "Η λειτουργία Python δεν μπορεί να ξεκινήσει σε αυτό το κελί: ο κώδικάς του είναι κρυφός σε προστατευμένο φύλλο."
+        }
+        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => {
+            "Δεν ήταν δυνατή η φόρτωση των μακροεντολών VBA αυτού του βιβλίου εργασίας και αφαιρέθηκαν, οπότε δεν θα υπάρχουν στο αποθηκευμένο αρχείο. Κρατήστε το αρχικό αρχείο."
+        }
+        "What this means" => "Τι σημαίνει αυτό",
+        "{count} items in this file were handled differently. First: {message}" => {
+            "{count} στοιχεία αυτού του αρχείου αντιμετωπίστηκαν διαφορετικά. Πρώτο: {message}"
+        }
+        "Select an available printer in File > Print before submitting." => {
+            "Επιλέξτε έναν διαθέσιμο εκτυπωτή από Αρχείο > Εκτύπωση πριν από την υποβολή."
+        }
+        "The print command did not produce a PDF." => "Η εντολή εκτύπωσης δεν δημιούργησε PDF.",
+        "Couldn't decode the generated PDF." => "Δεν ήταν δυνατή η αποκωδικοποίηση του PDF που δημιουργήθηκε.",
+        "A print job is already being submitted." => "Υποβάλλεται ήδη μια εργασία εκτύπωσης.",
+        "Printing is unavailable here; export a PDF instead." => "Η εκτύπωση δεν είναι διαθέσιμη εδώ· κάντε εξαγωγή σε PDF.",
+        "A clean-room, open-source, Rust-native spreadsheet. Not affiliated with Microsoft." => {
+            "Ανεξάρτητα ανεπτυγμένο υπολογιστικό φύλλο ανοιχτού κώδικα, γραμμένο σε Rust. Δεν συνδέεται με τη Microsoft."
+        }
+        "Report an issue" => "Αναφορά προβλήματος",
+        "Labels in first row and first column" => "Ετικέτες στην πρώτη γραμμή και στην πρώτη στήλη",
+        "The input range holds column labels in its first row and sample labels in its first column." => {
+            "Η περιοχή εισόδου έχει ετικέτες στηλών στην πρώτη γραμμή και ετικέτες δειγμάτων στην πρώτη στήλη."
+        }
+        "Rows per sample:" => "Γραμμές ανά δείγμα:",
+        "Number of Variables:" => "Πλήθος μεταβλητών:",
+        "Number of Random Numbers:" => "Πλήθος τυχαίων αριθμών:",
+        "Distribution:" => "Κατανομή:",
+        "Uniform" => "Ομοιόμορφη",
+        "Binomial" => "Διωνυμική",
+        "Patterned" => "Με μοτίβο",
+        "Discrete" => "Διακριτή",
+        "Mean:" => "Μέσος όρος:",
+        "Standard deviation:" => "Τυπική απόκλιση:",
+        "p Value:" => "Τιμή p:",
+        "Number of trials:" => "Πλήθος δοκιμών:",
+        "Lambda:" => "Λάμδα:",
+        "Each number is repeated, then the whole sequence; together they set how many values are written." => {
+            "Επαναλαμβάνεται κάθε αριθμός και μετά ολόκληρη η ακολουθία· μαζί καθορίζουν πόσες τιμές θα γραφτούν."
+        }
+        "From:" => "Από:",
+        "In steps of:" => "Με βήμα:",
+        "Repeating each number (times):" => "Επανάληψη κάθε αριθμού (φορές):",
+        "Repeating each sequence (times):" => "Επανάληψη κάθε ακολουθίας (φορές):",
+        "Value and Probability Input Range:" => "Περιοχή εισόδου τιμών και πιθανοτήτων:",
+        "Between:" => "Μεταξύ:",
+        "And:" => "Και:",
+        "Random Seed (blank for a new sequence):" => "Τυχαίος σπόρος (κενό για νέα ακολουθία):",
+        "Sampling Method:" => "Μέθοδος δειγματοληψίας:",
+        "Periodic" => "Περιοδική",
+        "Random" => "Τυχαία",
+        "Number of Samples:" => "Πλήθος δειγμάτων:",
+        "Period:" => "Περίοδος:",
+        "Inverse" => "Αντίστροφος",
+        "Variable 1 Variance (known):" => "Διακύμανση μεταβλητής 1 (γνωστή):",
+        "Variable 2 Variance (known):" => "Διακύμανση μεταβλητής 2 (γνωστή):",
+        "Max Evaluations:" => "Μέγιστο πλήθος υπολογισμών:",
+        "Integer Optimality (%):" => "Βέλτιστο ακεραίων (%):",
+        "Convergence:" => "Σύγκλιση:",
+        "Mutation Rate:" => "Ρυθμός μετάλλαξης:",
+        "Population Size:" => "Μέγεθος πληθυσμού:",
+        "Random Seed:" => "Τυχαίος σπόρος:",
+        "Maximum Generations without Improvement:" => "Μέγιστο πλήθος γενεών χωρίς βελτίωση:",
+        "All Methods" => "Όλες οι μέθοδοι",
+        "Evolutionary" => "Εξελικτική",
+        "Require Bounds on Variables" => "Να απαιτούνται όρια στις μεταβλητές",
+        "Solver Options" => "Επιλογές επίλυσης",
+        "The model was saved to {range}." => "Το μοντέλο αποθηκεύτηκε στην περιοχή {range}.",
+        "Constraint Cell Reference" => "Αναφορά κελιού περιορισμού",
+        "Constraint Operator" => "Τελεστής περιορισμού",
+        "Constraint Value" => "Τιμή περιορισμού",
+        "Simplex LP: for linear models; integer and binary constraints by branch and bound." => {
+            "Simplex LP: για γραμμικά μοντέλα· οι ακέραιοι και δυαδικοί περιορισμοί λύνονται με διακλάδωση και οριοθέτηση."
+        }
+        "Evolutionary: a genetic search for models that aren't smooth; every variable cell needs bounds." => {
+            "Εξελικτική: γενετική αναζήτηση για μη ομαλά μοντέλα· κάθε κελί μεταβλητής χρειάζεται όρια."
+        }
+        "GRG Nonlinear: a local optimum of a smooth model, from the current values." => {
+            "GRG μη γραμμική: τοπικό βέλτιστο ενός ομαλού μοντέλου, από τις τρέχουσες τιμές."
+        }
+        "Reset All" => "Επαναφορά όλων",
+        "Load/Save" => "Φόρτωση/Αποθήκευση",
+        "Model Range:" => "Περιοχή μοντέλου:",
+        "Load" => "Φόρτωση",
+        "The model was loaded." => "Το μοντέλο φορτώθηκε.",
+        "{range} already holds data. Replace it with the model?" => "Η περιοχή {range} περιέχει ήδη δεδομένα. Να αντικατασταθούν με το μοντέλο;",
+        "Don't Replace" => "Χωρίς αντικατάσταση",
+        "Needs an optimal or converged solution: Solver stopped before reaching one." => {
+            "Χρειάζεται βέλτιστη λύση ή λύση που συγκλίνει: η Επίλυση σταμάτησε πριν τη βρει."
+        }
+        "Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints." => {
+            "Χρειάζεται Simplex LP ή GRG μη γραμμική, στόχο Μέγιστο ή Ελάχιστο και κανέναν ακέραιο περιορισμό."
+        }
+        "Reports:" => "Αναφορές:",
+        "Answer" => "Απάντηση",
+        "Sensitivity" => "Ευαισθησία",
+        "Limits" => "Όρια",
+        "{kind}  applies to {ranges}" => "{kind}  εφαρμόζεται σε {ranges}",
+        "Start date:" => "Ημερομηνία έναρξης:",
+        "Date:" => "Ημερομηνία:",
+        "Start time:" => "Ώρα έναρξης:",
+        "End time:" => "Ώρα λήξης:",
+        "Time:" => "Ώρα:",
+        "Minimum:" => "Ελάχιστο:",
+        "Value:" => "Τιμή:",
+        "Show matching rows in place" => "Φιλτράρισμα της λίστας στην ίδια θέση",
+        "Copy matching rows elsewhere" => "Αντιγραφή των αποτελεσμάτων σε άλλη θέση",
+        "List range:" => "Περιοχή λίστας:",
+        "Criteria range (optional):" => "Περιοχή κριτηρίων (προαιρετικά):",
+        "Copy to:" => "Αντιγραφή σε:",
+        "Unique rows only" => "Μόνο μοναδικές εγγραφές",
+        "Sort On" => "Ταξινόμηση με βάση",
+        "Remove level" => "Κατάργηση επιπέδου",
+        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => {
+            "Το κλείδωμα κελιών ή η απόκρυψη τύπων δεν έχει αποτέλεσμα μέχρι να προστατεύσετε το φύλλο εργασίας (Αναθεώρηση › Προστασία φύλλου)."
+        }
+        "Or select a category:" => "Ή επιλέξτε κατηγορία:",
+        "No functions match." => "Δεν βρέθηκαν αντίστοιχες συναρτήσεις.",
+        "Paste name" => "Επικόλληση ονόματος",
+        "Paste List" => "Επικόλληση λίστας",
+        "The sheet this dialog was opened on was deleted. Cancel, then open the dialog again on the sheet it should use." => {
+            "Το φύλλο στο οποίο άνοιξε αυτό το παράθυρο διαλόγου διαγράφηκε. Πατήστε Ακύρωση και ανοίξτε το ξανά στο φύλλο που θέλετε."
+        }
+        "Local Sheets is fully drivable by agents. Every menu item, button and gesture is a command:" => {
+            "Οι πράκτορες μπορούν να χειριστούν πλήρως το Local Sheets. Κάθε στοιχείο μενού, κουμπί και κίνηση είναι μια εντολή:"
+        }
+        "{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md." => {
+            "Υπάρχουν {count} διαθέσιμες εντολές του μηχανισμού. Δείτε τα docs/mcp.md και docs/control-protocol.md."
+        }
+        "Do you want to save the changes you made to this workbook?" => "Θέλετε να αποθηκεύσετε τις αλλαγές που κάνατε σε αυτό το βιβλίο εργασίας;",
+        "Return to the original worksheet to insert this picture, or cancel and choose another cell." => {
+            "Επιστρέψτε στο αρχικό φύλλο εργασίας για να εισαγάγετε αυτή την εικόνα ή ακυρώστε και επιλέξτε άλλο κελί."
+        }
+        "Synthetic input from the control channel can't open a link: press OK yourself to open it." => {
+            "Η τεχνητή είσοδος από το κανάλι ελέγχου δεν μπορεί να ανοίξει σύνδεση: πατήστε εσείς Εντάξει για να την ανοίξετε."
+        }
+        "Width: {size} ({pixels} pixels)" => "Πλάτος: {size} ({pixels} εικονοστοιχεία)",
+        "Height: {size} ({pixels} pixels)" => "Ύψος: {size} ({pixels} εικονοστοιχεία)",
+        "Hyperlink" => "Υπερσύνδεση",
+        "(Select All)" => "(Επιλογή όλων)",
+        "(Select All Search Results)" => "(Επιλογή όλων των αποτελεσμάτων αναζήτησης)",
+        "(Blanks)" => "(Κενά)",
+        "Show Details" => "Εμφάνιση λεπτομερειών",
+        "Copy Cells" => "Αντιγραφή κελιών",
+        "Fill Series" => "Συμπλήρωση σειράς",
+        "Fill Formatting Only" => "Συμπλήρωση μόνο μορφοποίησης",
+        "Fill Without Formatting" => "Συμπλήρωση χωρίς μορφοποίηση",
+        "Fill Days" => "Συμπλήρωση ημερών",
+        "Fill Weekdays" => "Συμπλήρωση εργάσιμων ημερών",
+        "Fill Months" => "Συμπλήρωση μηνών",
+        "Fill Years" => "Συμπλήρωση ετών",
+        "Auto Fill Options" => "Επιλογές αυτόματης συμπλήρωσης",
+        "Click once to follow. Click and hold to select this cell." => {
+            "Κάντε κλικ μία φορά για μετάβαση. Κάντε κλικ και κρατήστε πατημένο για να επιλέξετε αυτό το κελί."
+        }
+        "Page {n}" => "Σελίδα {n}",
+        "Record your actions as a macro" => "Καταγραφή των ενεργειών σας ως μακροεντολής",
+        "Record steps relative to the cells selected when recording starts, so the macro works on other data" => {
+            "Καταγραφή βημάτων σε σχέση με τα κελιά που είναι επιλεγμένα στην αρχή, ώστε η μακροεντολή να λειτουργεί και σε άλλα δεδομένα"
+        }
+        "Write a macro step by step" => "Σύνταξη μακροεντολής βήμα προς βήμα",
+        "Run a macro on the selection" => "Εκτέλεση μακροεντολής στην επιλογή",
+        "No macros in this workbook" => "Δεν υπάρχουν μακροεντολές σε αυτό το βιβλίο εργασίας",
+        "Table Name:" => "Όνομα πίνακα:",
+        "Table name" => "Όνομα πίνακα",
+        "Resize\nTable" => "Αλλαγή μεγέθους\nπίνακα",
+        "Header Row" => "Γραμμή κεφαλίδας",
+        "Total Row" => "Γραμμή συνόλου",
+        "Banded Rows" => "Γραμμές με ζώνες",
+        "First Column" => "Πρώτη στήλη",
+        "Last Column" => "Τελευταία στήλη",
+        "Banded Columns" => "Στήλες με ζώνες",
+        "More Table Styles" => "Περισσότερα στυλ πίνακα",
+        "Data Table: With Legend Keys" => "Πίνακας δεδομένων: με κλειδιά υπομνήματος",
+        "Data Table: No Legend Keys" => "Πίνακας δεδομένων: χωρίς κλειδιά υπομνήματος",
+        "Data Table: None" => "Πίνακας δεδομένων: κανένας",
+        "Advanced" => "Για προχωρημένους",
+        "Outline Settings" => "Ρυθμίσεις διάρθρωσης",
+        "Paste Names…" => "Επικόλληση ονομάτων…",
+        "Medium" => "Μεσαίο",
+        "Table Style Light {n}" => "Στυλ πίνακα: φωτεινό {n}",
+        "Table Style Medium {n}" => "Στυλ πίνακα: μεσαίο {n}",
+        "Table Style Dark {n}" => "Στυλ πίνακα: σκοτεινό {n}",
+        "¥ Chinese (PRC)" => "¥ Κινεζικά (ΛΔΚ)",
+        "₹ English (India)" => "₹ Αγγλικά (Ινδία)",
+        "CHF German (Switzerland)" => "CHF Γερμανικά (Ελβετία)",
+        "Rp Indonesian" => "Rp Ινδονησιακά",
+        "₩ Korean" => "₩ Κορεατικά",
+        "R$ Portuguese (Brazil)" => "R$ Πορτογαλικά (Βραζιλία)",
+        "₽ Russian" => "₽ Ρωσικά",
+        "Format Painter" => "Αντιγραφή μορφοποίησης",
+        "Border presets" => "Έτοιμα περιγράμματα",
+        "Text that Contains" => "Κείμενο που περιέχει",
+        "A Date Occurring" => "Περιέχει ημερομηνία",
+        "New Formatting Rule" => "Νέος κανόνας μορφοποίησης",
+        "Insert an equation, or pick one from the gallery" => "Εισαγάγετε μια εξίσωση ή επιλέξτε μία από τη συλλογή",
+        "Insert {symbol}" => "Εισαγωγή {symbol}",
+        "Letter" => "Letter",
+        "Legal" => "Legal",
+        "Tabloid" => "Tabloid",
+        "Executive" => "Executive",
+        "Japanese Postcard" => "Ιαπωνική καρτ ποστάλ",
+        "Japanese Double Postcard" => "Ιαπωνική διπλή καρτ ποστάλ",
+        "Japanese Envelope #3" => "Ιαπωνικός φάκελος #3",
+        "Japanese Envelope #4" => "Ιαπωνικός φάκελος #4",
+        "Japanese Envelope Kaku #2" => "Ιαπωνικός φάκελος Kaku #2",
+        "Japanese Envelope Kaku #3" => "Ιαπωνικός φάκελος Kaku #3",
+        "B4 (ISO)" => "B4 (ISO)",
+        "B5 (ISO)" => "B5 (ISO)",
+        "B6 (ISO)" => "B6 (ISO)",
+        "Sheet" => "Φύλλο",
+        "Can't Undo" => "Αδύνατη η αναίρεση",
+        "Undo {action}" => "Αναίρεση: {action}",
+        "Theme" => "Θέμα",
+        "New\nWindow" => "Νέο\nπαράθυρο",
+        "New Window" => "Νέο παράθυρο",
+        "Arrange\nAll" => "Τακτοποίηση\nόλων",
+        "Arrange All" => "Τακτοποίηση όλων",
+        "Switch\nWindows" => "Εναλλαγή\nπαραθύρων",
+        "Switch Windows" => "Εναλλαγή παραθύρων",
+        "row" => "γραμμή",
+        "column" => "στήλη",
+        "range" => "περιοχή",
+        "value" => "τιμή",
+        "parameter" => "παράμετρος",
+        "times" => "φορές",
+        "any" => "οποιοδήποτε",
+        "anything" => "οτιδήποτε",
+        "numbers" => "αριθμοί",
+        "text" => "κείμενο",
+        "dates" => "ημερομηνίες",
+        "equals" => "ισούται με",
+        "contains" => "περιέχει",
+        "script" => "δέσμη ενεργειών",
+        "Quadratic formula" => "Τύπος δευτεροβάθμιας εξίσωσης",
+        "Binomial theorem" => "Διωνυμικό θεώρημα",
+        "Area of a circle" => "Εμβαδόν κύκλου",
+        "Euler's identity" => "Ταυτότητα του Euler",
+        "2×2 matrix" => "Μήτρα 2×2",
+        "Pie chart" => "Γράφημα πίτας",
+        "Plus" => "Συν",
+        "Minus" => "Πλην",
+        "Lock" => "Λουκέτο",
+        "Picture" => "Εικόνα",
+        "Book" => "Βιβλίο",
+        "Folder" => "Φάκελος",
+        "Calculator" => "Αριθμομηχανή",
+        "Pen" => "Στυλό",
+        "Trace" => "Εντοπισμός",
+        "Scroll up" => "Κύλιση επάνω",
+        "Scroll down" => "Κύλιση κάτω",
+        "Scroll left" => "Κύλιση αριστερά",
+        "Scroll right" => "Κύλιση δεξιά",
+        "Anova: Two-Factor With Replication" => "Ανάλυση διακύμανσης: δύο παράγοντες με επανάληψη",
+        "Anova: Two-Factor Without Replication" => "Ανάλυση διακύμανσης: δύο παράγοντες χωρίς επανάληψη",
+        "Fourier Analysis" => "Ανάλυση Fourier",
+        "Random Number Generation" => "Δημιουργία τυχαίων αριθμών",
+        "Sampling" => "Δειγματοληψία",
+        "z-Test: Two Sample for Means" => "Έλεγχος z δύο δειγμάτων για μέσους όρους",
+        "of:" => "από:",
+        "Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data." => {
+            "Αφήστε το κενό όταν κανένα βήμα δεν χρησιμοποιεί το Output. Ένα διακριτικό όπως το Input.right το κρατά δίπλα στα δεδομένα."
+        }
+        "Open a workbook first." => "Ανοίξτε πρώτα ένα βιβλίο εργασίας.",
+        "Select the table to format first." => "Επιλέξτε πρώτα τον πίνακα που θα μορφοποιηθεί.",
+        "Close the macro step editor first: it keeps its window until it closes itself, so its steps and debug run are not lost." => {
+            "Κλείστε πρώτα το πρόγραμμα επεξεργασίας βημάτων της μακροεντολής: το παράθυρό του μένει ανοιχτό μέχρι να κλείσει μόνο του, ώστε να μη χαθούν τα βήματα και ο εντοπισμός σφαλμάτων."
+        }
         _ => return None,
     })
 }

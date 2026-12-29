@@ -31,7 +31,7 @@ commands:
                   only if docs/parity-checklist.md exists)
   test            workspace tests (cargo nextest when installed, else cargo test), then doctests
   assets          check that every icon/image/font/sample file is attributed in ATTRIBUTION.md
-  i18n-report     list the interface strings each language doesn't translate yet (always passes)
+  i18n-report     list the interface strings each language lacks; fails when Portuguese (pt-BR) lacks one
   layers          enforce the crate dependency layering (AGENTS.md \"Layering\")
   parity [--check] [--out PATH]
                   write docs/parity-checklist.md from localsheets_engine::catalog (implemented vs missing ids)

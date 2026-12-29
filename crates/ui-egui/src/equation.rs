@@ -17,6 +17,7 @@ use crate::SheetApp;
 use crate::code_editor::{Lang, code_editor_marked};
 use crate::dialogs::Dialog;
 use crate::theme::{self, Tokens};
+use crate::widgets::tr;
 
 /// Most points one outline may have; longer ones are stroked instead of filled.
 const MAX_FILL_POINTS: usize = 4000;
@@ -143,7 +144,7 @@ pub fn editor(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &m
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
         for (label, snippet, tip) in QUICK {
-            let b = ui.add(egui::Button::new(*label).min_size(vec2(30.0, 22.0))).on_hover_text(*tip);
+            let b = ui.add(egui::Button::new(*label).min_size(vec2(30.0, 22.0))).on_hover_text(tr(ui, tip));
             if b.clicked() {
                 insert_snippet(ui.ctx(), edit_id, &mut text, snippet);
             }
@@ -168,14 +169,15 @@ pub fn editor(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &m
     ui.add_space(4.0);
     match &pv.result {
         Err(e) if !text.trim().is_empty() => {
+            let lang = crate::i18n::current(ui.ctx());
             let msg = match e.char_pos(&text) {
-                Some(p) => format!("Error at character {p}: {}", e.message),
-                None => e.message.clone(),
+                Some(p) => tr(ui, "Error at character {n}: {error}").replace("{n}", &p.to_string()).replace("{error}", &lang.tr_error(&e.message)),
+                None => lang.tr_error(&e.message),
             };
             ui.colored_label(t.danger, msg);
         }
         _ => {
-            ui.label(egui::RichText::new("Preview").color(t.text_dim));
+            ui.label(egui::RichText::new(tr(ui, "Preview")).color(t.text_dim));
         }
     }
     // The preview card is the sheet's colour, with the sheet's ink, in both themes.
@@ -190,7 +192,7 @@ pub fn editor(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &m
             paint_at(&ui.painter().with_clip_rect(card), o, list, t.cell_text, s);
         }
         _ => {
-            let hint = if text.trim().is_empty() { "Type an equation in LaTeX, such as x^2 + y^2 = r^2" } else { "" };
+            let hint = if text.trim().is_empty() { tr(ui, "Type an equation in LaTeX, such as x^2 + y^2 = r^2") } else { "" };
             ui.painter().text(card.center(), egui::Align2::CENTER_CENTER, hint, theme::ui_font(12.0), t.sheet_control_text);
         }
     }
@@ -198,15 +200,16 @@ pub fn editor(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &m
     let valid = pv.result.as_ref().is_ok_and(|l| !l.items.is_empty());
     let cmd_enter = !crate::widgets::modal_open(ui.ctx()) && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::Enter));
     ui.allocate_ui_with_layout(vec2(ui.available_width(), 28.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        let ok = ui.add_enabled(valid, egui::Button::new(egui::RichText::new("OK").color(t.on_accent)).fill(t.accent).min_size(vec2(64.0, 0.0)));
+        let ok = egui::Button::new(egui::RichText::new(tr(ui, "OK")).color(t.on_accent)).fill(t.accent).min_size(vec2(64.0, 0.0));
+        let ok = ui.add_enabled(valid, ok);
         if ok.clicked() || (valid && cmd_enter) {
             *confirm = true;
         }
-        if ui.add(egui::Button::new("Cancel").min_size(vec2(64.0, 0.0))).clicked() {
+        if ui.add(egui::Button::new(tr(ui, "Cancel")).min_size(vec2(64.0, 0.0))).clicked() {
             *open = false;
         }
-        let verb = if d.command == Some("equation.edit") { "apply" } else { "insert" };
-        ui.label(egui::RichText::new(format!("\u{2318}/Ctrl+Enter to {verb}")).small().color(t.text_dim));
+        let keys = if d.command == Some("equation.edit") { "\u{2318}/Ctrl+Enter to apply" } else { "\u{2318}/Ctrl+Enter to insert" };
+        ui.label(egui::RichText::new(tr(ui, keys)).small().color(t.text_dim));
     });
 }
 
@@ -226,7 +229,7 @@ pub fn gallery(ui: &mut egui::Ui) -> Option<&'static str> {
         if resp.hovered() {
             ui.painter().rect_filled(r, 4.0, t.hover);
         }
-        ui.painter().text(r.left_top() + vec2(6.0, 4.0), egui::Align2::LEFT_TOP, *name, theme::ui_font(12.0), t.text);
+        ui.painter().text(r.left_top() + vec2(6.0, 4.0), egui::Align2::LEFT_TOP, tr(ui, name), theme::ui_font(12.0), t.text);
         let card = Rect::from_min_max(r.left_top() + vec2(6.0, 21.0), r.right_bottom() - vec2(6.0, 3.0));
         ui.painter().rect_filled(card, 3.0, t.grid_bg);
         if let Some(list) = list {

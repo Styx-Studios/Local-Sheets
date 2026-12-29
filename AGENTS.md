@@ -134,6 +134,10 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   skips what the app wrote.
 - **A field that every window draws** takes its id from `widgets::field_of_window`: egui keeps the selection by id, and a window
   without the keyboard would take it away from the one that has it.
+- **Text for the screen goes through the catalog** (`widgets::tr(ui, "…")`, `Language::tr`, or `tr_error` for a message of the
+  engine), whole, with `{placeholders}` for what changes. A new key gets its Portuguese in `i18n/pt.rs` or
+  `cargo xtask i18n-report` (and a test) fails; what stays in English on purpose is listed, with the reason, in
+  `xtask/src/i18n_report.rs`.
 
 ## Build
 ```

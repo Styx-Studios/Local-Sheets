@@ -355,7 +355,7 @@ mod tests {
         let placeholders =
             |s: &str| s.split('{').skip(1).filter_map(|rest| rest.split_once('}').map(|(name, _)| name.to_string())).collect::<Vec<_>>();
         for language in Language::ALL {
-            for (english, _) in ja::CORE {
+            for (english, _) in ja::CORE.iter().chain(ja::EXTRA) {
                 let label = english.rsplit_once('|').map_or(*english, |(_, label)| label);
                 let text = language.tr(english);
                 assert_eq!(placeholders(text), placeholders(label), "{language:?}: {english:?} => {text:?}");
@@ -382,11 +382,28 @@ mod tests {
         }
     }
 
+    /// The question before closing a workbook decides whether work is lost: no catalog may leave it,
+    /// or one of its answers, in English.
+    #[test]
+    fn the_question_about_unsaved_changes_is_translated_in_every_catalog() {
+        for key in [
+            "Do you want to save the changes you made to {title}?",
+            "Do you want to save the changes you made to this workbook?",
+            "Save",
+            "Don't Save",
+            "Cancel",
+        ] {
+            for language in Language::ALL.into_iter().filter(|language| *language != Language::En) {
+                assert_ne!(language.tr(key), key, "{} falls back to English for {key:?}", language.code());
+            }
+        }
+    }
+
     #[test]
     fn translations_never_show_the_context_prefix() {
         // `tr` returns a found translation as it is, so a catalog that keeps `context|` in its
         // value shows it on screen (File › Options read "Options|Général" in French).
-        let keys = ja::CORE.iter().map(|(english, _)| *english).chain(["Options|General", "Options|Save", "Sheet Options|View"]);
+        let keys = ja::CORE.iter().chain(ja::EXTRA).map(|(english, _)| *english).chain(["Options|General", "Options|Save", "Sheet Options|View"]);
         for english in keys {
             for language in Language::ALL {
                 let shown = language.tr(english);

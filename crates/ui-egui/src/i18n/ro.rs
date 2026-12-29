@@ -1131,6 +1131,560 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Acest registru de lucru conține macrocomenzi VBA. Local Sheets le păstrează când salvați ca .xlsm, dar nu le execută."
         }
+        "Edited" => "Modificat",
+        "Exporting needs a file picker, which this window doesn't have." => {
+            "Exportarea necesită un selector de fișiere, pe care această fereastră nu îl are."
+        }
+        "Preview" => "Previzualizare",
+        "Border preview" => "Previzualizare bordură",
+        "Code Editor" => "Editor de cod",
+        "Arrange Windows" => "Aranjare ferestre",
+        "Arrange" => "Aranjare",
+        "Tiled" => "Alăturat",
+        "Cascade" => "Cascadă",
+        "Windows of active workbook" => "Ferestrele registrului activ",
+        "Row height (points):" => "Înălțime rând (puncte):",
+        "Select locked cells" => "Selectare celule blocate",
+        "Select unlocked cells" => "Selectare celule deblocate",
+        "Insert columns" => "Inserare coloane",
+        "Delete columns" => "Ștergere coloane",
+        "This workbook is protected." => "Acest registru este protejat.",
+        "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook." => {
+            "Acest registru cere să deschidă adresa de mai jos. Linkurile pot duce la site-uri dăunătoare sau pot porni alte programe: deschideți-o doar dacă aveți încredere în registru."
+        }
+        "Range:" => "Zonă:",
+        "Advanced Filter" => "Filtrare avansată",
+        "Summary rows below detail" => "Rânduri de rezumat sub detalii",
+        "Summary columns to right of detail" => "Coloane de rezumat la dreapta detaliilor",
+        "Resize Table" => "Redimensionare tabel",
+        "New range for the table:" => "Zona nouă a tabelului:",
+        "Paste Name" => "Lipire nume",
+        "Square root" => "Rădăcină pătrată",
+        "Summation" => "Însumare",
+        "Integral" => "Integrală",
+        "Limit" => "Limită",
+        "Brackets that grow" => "Paranteze adaptabile",
+        "Matrix" => "Matrice",
+        "Delta" => "Delta",
+        "Plus or minus" => "Plus sau minus",
+        "Times" => "Ori",
+        "Divided by" => "Împărțit la",
+        "Less than or equal to" => "Mai mic sau egal cu",
+        "Greater than or equal to" => "Mai mare sau egal cu",
+        "Not equal to" => "Diferit de",
+        "Infinity" => "Infinit",
+        "Tends to" => "Tinde la",
+        "Edit Equation" => "Editare ecuație",
+        "Insert Equation" => "Inserare ecuație",
+        "Error at character {n}: {error}" => "Eroare la caracterul {n}: {error}",
+        "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Tastați o ecuație în LaTeX, de exemplu x^2 + y^2 = r^2",
+        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter pentru aplicare",
+        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter pentru inserare",
+        "Picture in cell" => "Imagine în celulă",
+        "Picture: {name}" => "Imagine: {name}",
+        "Most Recently Used" => "Utilizate cel mai recent",
+        "Insert Function…" => "Inserare funcție…",
+        "Count Numbers" => "Contorizare numere",
+        "Then" => "Atunci",
+        "Else" => "Altfel",
+        "Save Macro" => "Salvare macrocomandă",
+        "Check Macro" => "Verificare macrocomandă",
+        "Run Macro" => "Rulare macrocomandă",
+        "Debug Macro" => "Depanare macrocomandă",
+        "Macro" => "Macrocomandă",
+        "This macro is in “{workbook}”. Switch back to it to edit, check or run the macro." => {
+            "Această macrocomandă se află în „{workbook}”. Reveniți la acel registru pentru a edita, a verifica sau a rula macrocomanda."
+        }
+        "The window that was closing has closed already; nothing else was closed." => {
+            "Fereastra care se închidea s-a închis deja; nu s-a închis nimic altceva."
+        }
+        "Expand the editor" => "Extindere editor",
+        "Collapse the editor to this box" => "Restrângere editor la această casetă",
+        "Stop debugging" => "Oprire depanare",
+        "Keep the changes the macro has made so far? They are one undo step either way." => {
+            "Păstrați modificările făcute până acum de macrocomandă? În ambele cazuri, ele formează un singur pas de anulare."
+        }
+        "Undo Changes" => "Anulare modificări",
+        "Keep Changes" => "Păstrare modificări",
+        "Save changes to macro “{name}”?" => "Salvați modificările din macrocomanda „{name}”?",
+        "Description:" => "Descriere:",
+        "Add Step" => "Adăugare pas",
+        "Add a step after the selected one" => "Adăugare pas după cel selectat",
+        "Duplicate the selected step" => "Duplicare pas selectat",
+        "Delete the selected step" => "Ștergere pas selectat",
+        "Check" => "Verificare",
+        "Check the inputs and show on the grid what the macro would change" => "Verifică intrările și arată pe grilă ce ar modifica macrocomanda",
+        "Run" => "Rulare",
+        "Run the macro as one undo step" => "Rulează macrocomanda ca un singur pas de anulare",
+        "Step" => "Pas",
+        "Run the current step" => "Rulează pasul curent",
+        "Start debugging: stop before the first step" => "Pornește depanarea: oprire înainte de primul pas",
+        "Continue" => "Continuare",
+        "Run to the next breakpoint or the end" => "Rulează până la următorul punct de întrerupere sau până la sfârșit",
+        "Run to Here" => "Rulare până aici",
+        "Run until the selected step" => "Rulează până la pasul selectat",
+        "Paused before step {step}" => "În pauză înainte de pasul {step}",
+        "pass {n} of {total}" => "repetarea {n} din {total}",
+        "at a breakpoint" => "la un punct de întrerupere",
+        "Runs with:" => "Rulează cu:",
+        "Nothing changed so far" => "Nimic modificat până acum",
+        "Changed so far: {cells}" => "Modificate până acum: {cells}",
+        "Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint." => {
+            "Verificare arată pe grilă ce citește și ce scrie macrocomanda. Faceți clic pe marginea unui pas pentru a seta un punct de întrerupere."
+        }
+        "Inputs" => "Intrări",
+        "Writes" => "Scrie",
+        "Writes over data" => "Scrie peste date",
+        "Current step" => "Pasul curent",
+        "No steps yet. Add Step picks a command, or record one with Automate › Record Macro." => {
+            "Încă niciun pas. Adăugare pas vă lasă să alegeți o comandă sau înregistrați una cu Automatizare › Înregistrare macrocomandă."
+        }
+        "Breakpoint" => "Punct de întrerupere",
+        "Breakpoint: the debugger stops before this step" => "Punct de întrerupere: depanatorul se oprește înainte de acest pas",
+        "Run this step (a disabled step is skipped)" => "Rulează acest pas (un pas dezactivat este omis)",
+        "Repeat for each row" => "Repetare pentru fiecare rând",
+        "Control: run steps once per row of a range" => "Control: rulează pașii o dată pentru fiecare rând al unei zone",
+        "If" => "Dacă",
+        "Control: run steps when a cell meets a condition" => "Control: rulează pașii când o celulă îndeplinește o condiție",
+        "Stop with message" => "Oprire cu mesaj",
+        "Control: end the run with a message" => "Control: încheie rularea cu un mesaj",
+        "Change the command" => "Schimbare comandă",
+        "Add a step" => "Adăugare pas",
+        "Search commands, e.g. bold, sort, set…" => "Căutați comenzi, de ex. aldin, sortare, setare…",
+        "No command matches." => "Nicio comandă nu corespunde.",
+        "Rel" => "Rel.",
+        "Relative: a token that follows the input the macro runs on" => "Relativ: un token care urmează intrarea pe care rulează macrocomanda",
+        "Abs" => "Abs.",
+        "Absolute: always these cells" => "Absolut: întotdeauna aceste celule",
+        "Tokens" => "Tokenuri",
+        "= {cells} on the example" => "= {cells} în exemplu",
+        "Select a step to see its settings." => "Selectați un pas pentru a-i vedea setările.",
+        "Steps here run when the If is true. Add Step puts a step in this branch." => {
+            "Pașii de aici rulează când Dacă este adevărat. Adăugare pas pune un pas în această ramură."
+        }
+        "Steps here run when the If is false. Add Step puts a step in this branch." => {
+            "Pașii de aici rulează când Dacă este fals. Adăugare pas pune un pas în această ramură."
+        }
+        "Repeat" => "Repetare",
+        "Change…" => "Modificare…",
+        "Enabled" => "Activat",
+        "For each" => "Pentru fiecare",
+        "At most" => "Cel mult",
+        "Inside, Row (or Column) stands for the current one, e.g. Row.right." => {
+            "În interior, Row (sau Column) reprezintă rândul sau coloana curentă, de ex. Row.right."
+        }
+        "If cell" => "Dacă celula",
+        "doesn't equal" => "nu este egală cu",
+        "is greater than" => "este mai mare decât",
+        "is at least" => "este mai mare sau egală cu",
+        "is less than" => "este mai mică decât",
+        "is at most" => "este mai mică sau egală cu",
+        "is empty" => "este goală",
+        "isn't empty" => "nu este goală",
+        "Message:" => "Mesaj:",
+        "Undo what the macro did before stopping" => "Anulează ce a făcut macrocomanda înainte de oprire",
+        "Remove this parameter" => "Eliminare parametru",
+        "The ranges the macro works on. Each is checked before the macro runs." => {
+            "Zonele cu care lucrează macrocomanda. Fiecare este verificată înainte de rulare."
+        }
+        "No inputs: the macro works on fixed cells only." => "Nicio intrare: macrocomanda lucrează doar cu celule fixe.",
+        "Shape:" => "Formă:",
+        "single cell" => "o singură celulă",
+        "Data rows:" => "Rânduri de date:",
+        "at least" => "cel puțin",
+        "at most" => "cel mult",
+        "Columns:" => "Coloane:",
+        "First row holds column names" => "Primul rând conține numele coloanelor",
+        "Every cell must hold something" => "Fiecare celulă trebuie să conțină ceva",
+        "Each column must hold:" => "Fiecare coloană trebuie să conțină:",
+        "Example (what Check, Run and Debug use here):" => "Exemplu (ce folosesc aici Verificare, Rulare și Depanare):",
+        "Use current selection as example" => "Utilizare selecție curentă ca exemplu",
+        "Always run on this range" => "Rulează întotdeauna pe această zonă",
+        "Otherwise the macro runs on the selection" => "Altfel, macrocomanda rulează pe selecție",
+        "TRUE or FALSE" => "TRUE sau FALSE",
+        "Output anchor (what the Output token stands for):" => "Ancora de ieșire (ce reprezintă tokenul Output):",
+        "When results would land on cells that hold data:" => "Când rezultatele ar ajunge în celule care conțin date:",
+        "Ask (overwrite, shift down or shift right)" => "Întreabă (suprascriere, deplasare în jos sau la dreapta)",
+        "Don't run" => "Nu rula",
+        "Overwrite the data" => "Suprascrie datele",
+        "Shift the data down" => "Deplasează datele în jos",
+        "Shift the data right" => "Deplasează datele la dreapta",
+        "Agents and other programs that run the macro get an error instead of the question." => {
+            "Agenții și alte programe care rulează macrocomanda primesc o eroare în locul întrebării."
+        }
+        "May use files through: {commands}" => "Poate folosi fișiere prin: {commands}",
+        "{n} step" => "{n} pas",
+        "{n} steps" => "{n} pași",
+        "Saved macro “{name}”" => "Macrocomanda „{name}” a fost salvată",
+        "without {keys}: another macro took it while recording" => "fără {keys}: altă macrocomandă a preluat combinația în timpul înregistrării",
+        "Recording stopped" => "Înregistrare oprită",
+        "Overwrite them, or move the data out of the way?" => "Le suprascrieți sau mutați datele din cale?",
+        "Overwrite" => "Suprascriere",
+        "Shift Down" => "Deplasare în jos",
+        "Shift Right" => "Deplasare la dreapta",
+        "Macro “{name}” stopped: {error}" => "Macrocomanda „{name}” s-a oprit: {error}",
+        "Ran macro “{name}”" => "Macrocomanda „{name}” a fost rulată",
+        "The question was about “{workbook}”, which is no longer the active workbook, so nothing was done." => {
+            "Întrebarea se referea la „{workbook}”, care nu mai este registrul activ, așa că nu s-a făcut nimic."
+        }
+        "Debugging “{name}”" => "Depanare „{name}”",
+        "Open the macro in the step editor" => "Deschide macrocomanda în editorul de pași",
+        "Stop recording and save the macro" => "Oprește înregistrarea și salvează macrocomanda",
+        "Scripts in this workbook came from a file and are disabled." => "Scripturile din acest registru provin dintr-un fișier și sunt dezactivate.",
+        "Trust Scripts" => "Încredere în scripturi",
+        "Let this workbook's scripts run for the rest of this session" => {
+            "Permite rularea scripturilor din acest registru până la sfârșitul sesiunii"
+        }
+        "Macro name:" => "Nume macrocomandă:",
+        "Step Into" => "Pas cu pas",
+        "Open the macro in the step editor and stop before its first step" => {
+            "Deschide macrocomanda în editorul de pași și se oprește înainte de primul pas"
+        }
+        "Create" => "Creare",
+        "Write a new macro with this name" => "Scrie o macrocomandă nouă cu acest nume",
+        "Delete Macro" => "Ștergere macrocomandă",
+        "Do you want to delete macro “{name}”?" => "Doriți să ștergeți macrocomanda „{name}”?",
+        "Delete Script" => "Ștergere script",
+        "Do you want to delete script “{name}”?" => "Doriți să ștergeți scriptul „{name}”?",
+        "Options…" => "Opțiuni…",
+        "This workbook also has a VBA project. Local Sheets keeps it when you save but does not run it." => {
+            "Acest registru are și un proiect VBA. Local Sheets îl păstrează la salvare, dar nu îl rulează."
+        }
+        "Run Script" => "Rulare script",
+        "Shortcut key:" => "Tastă de comandă rapidă:",
+        "Use a letter from A to Z." => "Folosiți o literă de la A la Z.",
+        "Macro Options" => "Opțiuni macrocomandă",
+        "Use a letter from A to Z for the shortcut." => "Folosiți o literă de la A la Z pentru comanda rapidă.",
+        "Selection" => "Selecție",
+        "Format Chart Area" => "Formatare zonă diagramă",
+        "No comments on this sheet yet. Select a cell and choose New Comment." => {
+            "Încă niciun comentariu în această foaie. Selectați o celulă și alegeți Comentariu nou."
+        }
+        "Resolved" => "Rezolvat",
+        "Reopen" => "Redeschidere",
+        "Resolve" => "Rezolvare",
+        "Reply…" => "Răspuns…",
+        "Add Watch (active cell)" => "Adăugare urmărire (celula activă)",
+        "There are no shapes, pictures or charts on this sheet." => "Nu există forme, imagini sau diagrame în această foaie.",
+        "Bring Forward" => "Aducere în plan apropiat",
+        "Send Backward" => "Trimitere în plan secundar",
+        "Select a chart to format it." => "Selectați o diagramă pentru a o formata.",
+        "The chart no longer exists." => "Diagrama nu mai există.",
+        "Chart Type" => "Tip diagramă",
+        "Legend" => "Legendă",
+        "Elements" => "Elemente",
+        "Data Labels" => "Etichete de date",
+        "Data Table" => "Tabel de date",
+        "Show Data Table" => "Afișare tabel de date",
+        "Available for column, bar, line, area and compatible combo charts." => {
+            "Disponibil pentru diagrame cu coloane, bare, linii, arie și combinate compatibile."
+        }
+        "Show Legend Keys" => "Afișare chei legendă",
+        "Horizontal Borders" => "Borduri orizontale",
+        "Vertical Borders" => "Borduri verticale",
+        "Fill…" => "Umplere…",
+        "Colors & Layout" => "Culori și aspect",
+        "Colorful" => "Colorat",
+        "Monochrome" => "Monocrom",
+        "Layout {n}" => "Aspect {n}",
+        "Width" => "Lățime",
+        "Height" => "Înălțime",
+        "Σ Values" => "Σ Valori",
+        "Scroll ribbon left" => "Derulare panglică la stânga",
+        "Scroll ribbon right" => "Derulare panglică la dreapta",
+        "Split tabs" => "Scindare file",
+        "Macros preserved (not executed)" => "Macrocomenzi păstrate (nu se execută)",
+        "Click to copy" => "Faceți clic pentru a copia",
+        "Numerical Count" => "Contor numeric",
+        "Minimum" => "Minim",
+        "Maximum" => "Maxim",
+        "The cell or chart you're trying to change is on a protected sheet." => {
+            "Celula sau diagrama pe care încercați să o modificați se află într-o foaie protejată."
+        }
+        "The text box's worksheet is no longer active." => "Foaia de lucru a casetei de text nu mai este activă.",
+        "{name} options" => "Opțiuni {name}",
+        "The picture on the clipboard can't be read." => "Imaginea din clipboard nu poate fi citită.",
+        "The picture on the clipboard is empty." => "Imaginea din clipboard este goală.",
+        "The picture on the clipboard is too large to paste." => "Imaginea din clipboard este prea mare pentru a fi lipită.",
+        "The sheet of the cell being edited was deleted, so the entry was discarded." => {
+            "Foaia celulei în curs de editare a fost ștearsă, așa că textul introdus a fost abandonat."
+        }
+        "Sheet protection now hides the code of the cell being edited, so the entry was discarded." => {
+            "Protecția foii ascunde acum codul celulei în curs de editare, așa că textul introdus a fost abandonat."
+        }
+        "The cell being edited can't be entered." => "Conținutul celulei în curs de editare nu poate fi introdus.",
+        "Python mode doesn't start on a cell inside another cell's spill." => {
+            "Modul Python nu pornește într-o celulă aflată în zona vărsată a altei celule."
+        }
+        "Python mode can't start on this cell: its code is hidden on a protected sheet." => {
+            "Modul Python nu poate porni în această celulă: codul ei este ascuns într-o foaie protejată."
+        }
+        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => {
+            "Macrocomenzile VBA ale acestui registru nu au putut fi încărcate și au fost eliminate, deci nu vor fi în fișierul salvat. Păstrați fișierul original."
+        }
+        "What this means" => "Ce înseamnă acest lucru",
+        "{count} items in this file were handled differently. First: {message}" => {
+            "{count} elemente din acest fișier au fost tratate diferit. Primul: {message}"
+        }
+        "Select an available printer in File > Print before submitting." => {
+            "Selectați o imprimantă disponibilă în Fișier > Imprimare înainte de trimitere."
+        }
+        "The print command did not produce a PDF." => "Comanda de imprimare nu a produs un PDF.",
+        "Couldn't decode the generated PDF." => "PDF-ul generat nu a putut fi decodat.",
+        "A print job is already being submitted." => "O lucrare de imprimare este deja în curs de trimitere.",
+        "Printing is unavailable here; export a PDF instead." => "Imprimarea nu este disponibilă aici; exportați în schimb un PDF.",
+        "A clean-room, open-source, Rust-native spreadsheet. Not affiliated with Microsoft." => {
+            "Un program de calcul tabelar open-source, nativ în Rust, dezvoltat independent. Fără legătură cu Microsoft."
+        }
+        "Report an issue" => "Raportare problemă",
+        "Labels in first row and first column" => "Etichete în primul rând și în prima coloană",
+        "The input range holds column labels in its first row and sample labels in its first column." => {
+            "Zona de intrare conține etichetele coloanelor în primul rând și etichetele eșantioanelor în prima coloană."
+        }
+        "Rows per sample:" => "Rânduri per eșantion:",
+        "Number of Variables:" => "Număr de variabile:",
+        "Number of Random Numbers:" => "Cantitate de numere aleatoare:",
+        "Distribution:" => "Distribuție:",
+        "Uniform" => "Uniformă",
+        "Binomial" => "Binomială",
+        "Patterned" => "Model repetat",
+        "Discrete" => "Discretă",
+        "Mean:" => "Medie:",
+        "Standard deviation:" => "Abatere standard:",
+        "p Value:" => "Valoare p:",
+        "Number of trials:" => "Număr de încercări:",
+        "Lambda:" => "Lambda:",
+        "Each number is repeated, then the whole sequence; together they set how many values are written." => {
+            "Se repetă fiecare număr, apoi întreaga secvență; împreună stabilesc câte valori se scriu."
+        }
+        "From:" => "De la:",
+        "In steps of:" => "În pași de:",
+        "Repeating each number (times):" => "Repetarea fiecărui număr (ori):",
+        "Repeating each sequence (times):" => "Repetarea fiecărei secvențe (ori):",
+        "Value and Probability Input Range:" => "Zonă de intrare pentru valori și probabilități:",
+        "Between:" => "Între:",
+        "And:" => "Și:",
+        "Random Seed (blank for a new sequence):" => "Sămânță aleatoare (gol pentru o secvență nouă):",
+        "Sampling Method:" => "Metodă de eșantionare:",
+        "Periodic" => "Periodică",
+        "Random" => "Aleatoare",
+        "Number of Samples:" => "Număr de eșantioane:",
+        "Period:" => "Perioadă:",
+        "Inverse" => "Inversă",
+        "Variable 1 Variance (known):" => "Dispersia variabilei 1 (cunoscută):",
+        "Variable 2 Variance (known):" => "Dispersia variabilei 2 (cunoscută):",
+        "Max Evaluations:" => "Număr maxim de evaluări:",
+        "Integer Optimality (%):" => "Optimalitate pentru întregi (%):",
+        "Convergence:" => "Convergență:",
+        "Mutation Rate:" => "Rată de mutație:",
+        "Population Size:" => "Dimensiunea populației:",
+        "Random Seed:" => "Sămânță aleatoare:",
+        "Maximum Generations without Improvement:" => "Număr maxim de generații fără îmbunătățire:",
+        "All Methods" => "Toate metodele",
+        "Evolutionary" => "Evolutiv",
+        "Require Bounds on Variables" => "Limite obligatorii pentru variabile",
+        "Solver Options" => "Opțiuni Solver",
+        "The model was saved to {range}." => "Modelul a fost salvat în {range}.",
+        "Constraint Cell Reference" => "Referința de celulă a restricției",
+        "Constraint Operator" => "Operatorul restricției",
+        "Constraint Value" => "Valoarea restricției",
+        "Simplex LP: for linear models; integer and binary constraints by branch and bound." => {
+            "Simplex LP: pentru modele liniare; restricții cu întregi și binare prin ramificare și mărginire."
+        }
+        "Evolutionary: a genetic search for models that aren't smooth; every variable cell needs bounds." => {
+            "Evolutiv: o căutare genetică pentru modele care nu sunt netede; fiecare celulă variabilă are nevoie de limite."
+        }
+        "GRG Nonlinear: a local optimum of a smooth model, from the current values." => {
+            "GRG neliniar: un optim local al unui model neted, pornind de la valorile curente."
+        }
+        "Reset All" => "Reinițializare totală",
+        "Load/Save" => "Încărcare/Salvare",
+        "Model Range:" => "Zona modelului:",
+        "Load" => "Încărcare",
+        "The model was loaded." => "Modelul a fost încărcat.",
+        "{range} already holds data. Replace it with the model?" => "{range} conține deja date. Le înlocuiți cu modelul?",
+        "Don't Replace" => "Nu înlocui",
+        "Needs an optimal or converged solution: Solver stopped before reaching one." => {
+            "Necesită o soluție optimă sau convergentă: Solver s-a oprit înainte de a ajunge la una."
+        }
+        "Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints." => {
+            "Necesită Simplex LP sau GRG neliniar, un obiectiv Max sau Min și nicio restricție cu întregi."
+        }
+        "Reports:" => "Rapoarte:",
+        "Answer" => "Răspuns",
+        "Sensitivity" => "Sensibilitate",
+        "Limits" => "Limite",
+        "{kind}  applies to {ranges}" => "{kind}  se aplică la {ranges}",
+        "Start date:" => "Data de început:",
+        "Date:" => "Dată:",
+        "Start time:" => "Ora de început:",
+        "End time:" => "Ora de sfârșit:",
+        "Time:" => "Oră:",
+        "Minimum:" => "Minim:",
+        "Value:" => "Valoare:",
+        "Show matching rows in place" => "Afișare pe loc a rândurilor potrivite",
+        "Copy matching rows elsewhere" => "Copiere în altă parte a rândurilor potrivite",
+        "List range:" => "Zona listei:",
+        "Criteria range (optional):" => "Zona criteriilor (opțional):",
+        "Copy to:" => "Copiere în:",
+        "Unique rows only" => "Doar rânduri unice",
+        "Sort On" => "Sortare pe baza",
+        "Remove level" => "Eliminare nivel",
+        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => {
+            "Blocarea celulelor sau ascunderea formulelor nu are efect până când nu protejați foaia de lucru (Revizuire › Protejare foaie)."
+        }
+        "Or select a category:" => "Sau selectați o categorie:",
+        "No functions match." => "Nicio funcție nu corespunde.",
+        "Paste name" => "Lipire nume",
+        "Paste List" => "Lipire listă",
+        "The sheet this dialog was opened on was deleted. Cancel, then open the dialog again on the sheet it should use." => {
+            "Foaia în care a fost deschisă această casetă de dialog a fost ștearsă. Anulați, apoi redeschideți caseta de dialog în foaia pe care trebuie să o folosească."
+        }
+        "Local Sheets is fully drivable by agents. Every menu item, button and gesture is a command:" => {
+            "Local Sheets poate fi controlat complet de agenți. Fiecare element de meniu, buton și gest este o comandă:"
+        }
+        "{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md." => {
+            "Sunt disponibile {count} comenzi ale motorului. Consultați docs/mcp.md și docs/control-protocol.md."
+        }
+        "Do you want to save the changes you made to this workbook?" => "Doriți să salvați modificările făcute în acest registru?",
+        "Return to the original worksheet to insert this picture, or cancel and choose another cell." => {
+            "Reveniți la foaia de lucru inițială pentru a insera această imagine sau anulați și alegeți altă celulă."
+        }
+        "Synthetic input from the control channel can't open a link: press OK yourself to open it." => {
+            "Intrarea sintetică de pe canalul de control nu poate deschide un link: apăsați chiar dvs. OK pentru a-l deschide."
+        }
+        "Width: {size} ({pixels} pixels)" => "Lățime: {size} ({pixels} pixeli)",
+        "Height: {size} ({pixels} pixels)" => "Înălțime: {size} ({pixels} pixeli)",
+        "Hyperlink" => "Hyperlink",
+        "(Select All)" => "(Selectare totală)",
+        "(Select All Search Results)" => "(Selectare toate rezultatele căutării)",
+        "(Blanks)" => "(Celule goale)",
+        "Show Details" => "Afișare detalii",
+        "Copy Cells" => "Copiere celule",
+        "Fill Series" => "Umplere serie",
+        "Fill Formatting Only" => "Umplere doar cu formatare",
+        "Fill Without Formatting" => "Umplere fără formatare",
+        "Fill Days" => "Umplere zile",
+        "Fill Weekdays" => "Umplere zile lucrătoare",
+        "Fill Months" => "Umplere luni",
+        "Fill Years" => "Umplere ani",
+        "Auto Fill Options" => "Opțiuni umplere automată",
+        "Click once to follow. Click and hold to select this cell." => {
+            "Faceți clic o dată pentru a urma linkul. Țineți apăsat butonul pentru a selecta această celulă."
+        }
+        "Page {n}" => "Pagina {n}",
+        "Record your actions as a macro" => "Înregistrează acțiunile dvs. ca macrocomandă",
+        "Record steps relative to the cells selected when recording starts, so the macro works on other data" => {
+            "Înregistrează pașii relativ la celulele selectate la începutul înregistrării, pentru ca macrocomanda să funcționeze și pe alte date"
+        }
+        "Write a macro step by step" => "Scrie o macrocomandă pas cu pas",
+        "Run a macro on the selection" => "Rulează o macrocomandă pe selecție",
+        "No macros in this workbook" => "Nicio macrocomandă în acest registru",
+        "Table Name:" => "Nume tabel:",
+        "Table name" => "Nume tabel",
+        "Resize\nTable" => "Redimensionare\ntabel",
+        "Header Row" => "Rând antet",
+        "Total Row" => "Rând total",
+        "Banded Rows" => "Rânduri alternante",
+        "First Column" => "Prima coloană",
+        "Last Column" => "Ultima coloană",
+        "Banded Columns" => "Coloane alternante",
+        "More Table Styles" => "Mai multe stiluri de tabel",
+        "Data Table: With Legend Keys" => "Tabel de date: cu chei legendă",
+        "Data Table: No Legend Keys" => "Tabel de date: fără chei legendă",
+        "Data Table: None" => "Tabel de date: niciunul",
+        "Advanced" => "Avansat",
+        "Outline Settings" => "Setări schiță",
+        "Paste Names…" => "Lipire nume…",
+        "Medium" => "Medie",
+        "Table Style Light {n}" => "Stil de tabel luminos {n}",
+        "Table Style Medium {n}" => "Stil de tabel mediu {n}",
+        "Table Style Dark {n}" => "Stil de tabel întunecat {n}",
+        "¥ Chinese (PRC)" => "¥ Chineză (RPC)",
+        "₹ English (India)" => "₹ Engleză (India)",
+        "CHF German (Switzerland)" => "CHF Germană (Elveția)",
+        "Rp Indonesian" => "Rp Indoneziană",
+        "₩ Korean" => "₩ Coreeană",
+        "R$ Portuguese (Brazil)" => "R$ Portugheză (Brazilia)",
+        "₽ Russian" => "₽ Rusă",
+        "Format Painter" => "Pensulă de formatare",
+        "Border presets" => "Borduri presetate",
+        "Text that Contains" => "Text care conține",
+        "A Date Occurring" => "Dată calendaristică",
+        "New Formatting Rule" => "Regulă nouă de formatare",
+        "Insert an equation, or pick one from the gallery" => "Inserați o ecuație sau alegeți una din galerie",
+        "Insert {symbol}" => "Inserare {symbol}",
+        "Letter" => "Letter",
+        "Legal" => "Legal",
+        "Tabloid" => "Tabloid",
+        "Executive" => "Executive",
+        "Japanese Postcard" => "Carte poștală japoneză",
+        "Japanese Double Postcard" => "Carte poștală japoneză dublă",
+        "Japanese Envelope #3" => "Plic japonez nr. 3",
+        "Japanese Envelope #4" => "Plic japonez nr. 4",
+        "Japanese Envelope Kaku #2" => "Plic japonez Kaku nr. 2",
+        "Japanese Envelope Kaku #3" => "Plic japonez Kaku nr. 3",
+        "B4 (ISO)" => "B4 (ISO)",
+        "B5 (ISO)" => "B5 (ISO)",
+        "B6 (ISO)" => "B6 (ISO)",
+        "Sheet" => "Foaie",
+        "Can't Undo" => "Nu se poate anula",
+        "Undo {action}" => "Anulare {action}",
+        "Theme" => "Temă",
+        "New\nWindow" => "Fereastră\nnouă",
+        "New Window" => "Fereastră nouă",
+        "Arrange\nAll" => "Aranjare\ntotală",
+        "Arrange All" => "Aranjare totală",
+        "Switch\nWindows" => "Comutare\nferestre",
+        "Switch Windows" => "Comutare ferestre",
+        "row" => "rând",
+        "column" => "coloană",
+        "range" => "zonă",
+        "value" => "valoare",
+        "parameter" => "parametru",
+        "times" => "ori",
+        "any" => "oricare",
+        "anything" => "orice",
+        "numbers" => "numere",
+        "text" => "text",
+        "dates" => "date calendaristice",
+        "equals" => "este egală cu",
+        "contains" => "conține",
+        "script" => "script",
+        "Quadratic formula" => "Formula ecuației de gradul doi",
+        "Binomial theorem" => "Teorema binomială",
+        "Area of a circle" => "Aria cercului",
+        "Euler's identity" => "Identitatea lui Euler",
+        "2×2 matrix" => "Matrice 2×2",
+        "Pie chart" => "Diagramă radială",
+        "Plus" => "Plus",
+        "Minus" => "Minus",
+        "Lock" => "Lacăt",
+        "Picture" => "Imagine",
+        "Book" => "Carte",
+        "Folder" => "Folder",
+        "Calculator" => "Calculator",
+        "Pen" => "Pix",
+        "Trace" => "Trasare",
+        "Scroll up" => "Derulare în sus",
+        "Scroll down" => "Derulare în jos",
+        "Scroll left" => "Derulare la stânga",
+        "Scroll right" => "Derulare la dreapta",
+        "Anova: Two-Factor With Replication" => "Anova: doi factori cu replicare",
+        "Anova: Two-Factor Without Replication" => "Anova: doi factori fără replicare",
+        "Fourier Analysis" => "Analiză Fourier",
+        "Random Number Generation" => "Generare de numere aleatoare",
+        "Sampling" => "Eșantionare",
+        "z-Test: Two Sample for Means" => "Test z: două eșantioane pentru medii",
+        "of:" => "din:",
+        "Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data." => {
+            "Lăsați gol când niciun pas nu folosește Output. Un token precum Input.right îl păstrează lângă date."
+        }
+        "Open a workbook first." => "Deschideți mai întâi un registru de lucru.",
+        "Select the table to format first." => "Selectați mai întâi tabelul de formatat.",
+        "Close the macro step editor first: it keeps its window until it closes itself, so its steps and debug run are not lost." => {
+            "Închideți mai întâi editorul de pași al macrocomenzii: fereastra lui rămâne deschisă până când se închide singur, ca să nu se piardă pașii și depanarea."
+        }
         _ => return None,
     })
 }

@@ -515,6 +515,549 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Bu çalışma kitabı VBA makroları içeriyor. Local Sheets, .xlsm olarak kaydettiğinizde bunları korur ancak çalıştırmaz."
         }
+        "Edited" => "Düzenlendi",
+        "Exporting needs a file picker, which this window doesn't have." => "Dışarı aktarmak için bir dosya seçici gerekir; bu pencerede yok.",
+        "Preview" => "Önizleme",
+        "Border preview" => "Kenarlık önizlemesi",
+        "Code Editor" => "Kod Düzenleyici",
+        "Arrange Windows" => "Pencereleri Yerleştir",
+        "Arrange" => "Yerleştir",
+        "Tiled" => "Döşeli",
+        "Cascade" => "Basamaklı",
+        "Windows of active workbook" => "Etkin çalışma kitabının pencereleri",
+        "Row height (points):" => "Satır yüksekliği (punto):",
+        "Select locked cells" => "Kilitli hücreleri seç",
+        "Select unlocked cells" => "Kilitli olmayan hücreleri seç",
+        "Insert columns" => "Sütun ekle",
+        "Delete columns" => "Sütunları sil",
+        "This workbook is protected." => "Bu çalışma kitabı korunuyor.",
+        "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook." => {
+            "Bu çalışma kitabı aşağıdaki adresi açmak istiyor. Bağlantılar zararlı sitelere götürebilir veya başka programları başlatabilir: yalnızca çalışma kitabına güveniyorsanız açın."
+        }
+        "Range:" => "Aralık:",
+        "Advanced Filter" => "Gelişmiş Filtre",
+        "Summary rows below detail" => "Özet satırları ayrıntının altında",
+        "Summary columns to right of detail" => "Özet sütunları ayrıntının sağında",
+        "Resize Table" => "Tabloyu Yeniden Boyutlandır",
+        "New range for the table:" => "Tablonun yeni aralığı:",
+        "Paste Name" => "Ad Yapıştır",
+        "Square root" => "Karekök",
+        "Summation" => "Toplam sembolü",
+        "Integral" => "İntegral",
+        "Limit" => "Limit",
+        "Brackets that grow" => "Büyüyen ayraçlar",
+        "Matrix" => "Matris",
+        "Delta" => "Delta",
+        "Plus or minus" => "Artı veya eksi",
+        "Times" => "Çarpı",
+        "Divided by" => "Bölü",
+        "Less than or equal to" => "Küçük veya eşit",
+        "Greater than or equal to" => "Büyük veya eşit",
+        "Not equal to" => "Eşit değil",
+        "Infinity" => "Sonsuz",
+        "Tends to" => "Yaklaşır",
+        "Edit Equation" => "Denklemi Düzenle",
+        "Insert Equation" => "Denklem Ekle",
+        "Error at character {n}: {error}" => "{n}. karakterde hata: {error}",
+        "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "LaTeX ile bir denklem yazın, örneğin x^2 + y^2 = r^2",
+        "⌘/Ctrl+Enter to apply" => "Uygulamak için ⌘/Ctrl+Enter",
+        "⌘/Ctrl+Enter to insert" => "Eklemek için ⌘/Ctrl+Enter",
+        "Picture in cell" => "Hücredeki resim",
+        "Picture: {name}" => "Resim: {name}",
+        "Most Recently Used" => "En Son Kullanılanlar",
+        "Insert Function…" => "İşlev Ekle…",
+        "Count Numbers" => "Sayıları Say",
+        "Then" => "Öyleyse",
+        "Else" => "Değilse",
+        "Save Macro" => "Makroyu Sakla",
+        "Check Macro" => "Makroyu Denetle",
+        "Run Macro" => "Makroyu Çalıştır",
+        "Debug Macro" => "Makroda Hata Ayıkla",
+        "Macro" => "Makro",
+        "This macro is in “{workbook}”. Switch back to it to edit, check or run the macro." => {
+            "Bu makro “{workbook}” içinde. Makroyu düzenlemek, denetlemek veya çalıştırmak için o çalışma kitabına dönün."
+        }
+        "The window that was closing has closed already; nothing else was closed." => {
+            "Kapanmakta olan pencere zaten kapandı; başka hiçbir şey kapatılmadı."
+        }
+        "Expand the editor" => "Düzenleyiciyi genişlet",
+        "Collapse the editor to this box" => "Düzenleyiciyi bu kutuya daralt",
+        "Stop debugging" => "Hata ayıklamayı durdur",
+        "Keep the changes the macro has made so far? They are one undo step either way." => {
+            "Makronun şu ana kadar yaptığı değişiklikler korunsun mu? Her iki durumda da tek bir geri alma adımıdır."
+        }
+        "Undo Changes" => "Değişiklikleri Geri Al",
+        "Keep Changes" => "Değişiklikleri Koru",
+        "Save changes to macro “{name}”?" => "“{name}” makrosundaki değişiklikler kaydedilsin mi?",
+        "Description:" => "Açıklama:",
+        "Add Step" => "Adım Ekle",
+        "Add a step after the selected one" => "Seçili adımdan sonra bir adım ekle",
+        "Duplicate the selected step" => "Seçili adımı çoğalt",
+        "Delete the selected step" => "Seçili adımı sil",
+        "Check" => "Denetle",
+        "Check the inputs and show on the grid what the macro would change" => "Girişleri denetle ve makronun neleri değiştireceğini sayfada göster",
+        "Run" => "Çalıştır",
+        "Run the macro as one undo step" => "Makroyu tek bir geri alma adımı olarak çalıştır",
+        "Step" => "Adım",
+        "Run the current step" => "Geçerli adımı çalıştır",
+        "Start debugging: stop before the first step" => "Hata ayıklamayı başlat: ilk adımdan önce dur",
+        "Continue" => "Devam Et",
+        "Run to the next breakpoint or the end" => "Sonraki kesme noktasına veya sona kadar çalıştır",
+        "Run to Here" => "Buraya Kadar Çalıştır",
+        "Run until the selected step" => "Seçili adıma kadar çalıştır",
+        "Paused before step {step}" => "Duraklatıldı, sıradaki adım: {step}",
+        "pass {n} of {total}" => "tur {n} / {total}",
+        "at a breakpoint" => "kesme noktasında",
+        "Runs with:" => "Şununla çalışır:",
+        "Nothing changed so far" => "Şu ana kadar hiçbir şey değişmedi",
+        "Changed so far: {cells}" => "Şu ana kadar değişen: {cells}",
+        "Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint." => {
+            "Denetle, makronun okuduğu ve yazdığı yerleri sayfada gösterir. Kesme noktası koymak için adımın sol kenarına tıklayın."
+        }
+        "Inputs" => "Girişler",
+        "Writes" => "Yazılanlar",
+        "Writes over data" => "Verilerin üzerine yazar",
+        "Current step" => "Geçerli adım",
+        "No steps yet. Add Step picks a command, or record one with Automate › Record Macro." => {
+            "Henüz adım yok. Adım Ekle ile bir komut seçin veya Otomatikleştir › Makro Kaydet ile bir makro kaydedin."
+        }
+        "Breakpoint" => "Kesme noktası",
+        "Breakpoint: the debugger stops before this step" => "Kesme noktası: hata ayıklayıcı bu adımdan önce durur",
+        "Run this step (a disabled step is skipped)" => "Bu adımı çalıştır (devre dışı adım atlanır)",
+        "Repeat for each row" => "Her satır için yinele",
+        "Control: run steps once per row of a range" => "Kontrol: adımları aralığın her satırı için bir kez çalıştır",
+        "If" => "Eğer",
+        "Control: run steps when a cell meets a condition" => "Kontrol: bir hücre koşulu karşıladığında adımları çalıştır",
+        "Stop with message" => "İletiyle durdur",
+        "Control: end the run with a message" => "Kontrol: çalışmayı bir iletiyle bitir",
+        "Change the command" => "Komutu değiştir",
+        "Add a step" => "Adım ekle",
+        "Search commands, e.g. bold, sort, set…" => "Komut ara, ör. kalın, sırala, ayarla…",
+        "No command matches." => "Eşleşen komut yok.",
+        "Rel" => "Gör.",
+        "Relative: a token that follows the input the macro runs on" => "Göreli: makronun çalıştığı girişi izleyen bir belirteç",
+        "Abs" => "Mut.",
+        "Absolute: always these cells" => "Mutlak: her zaman bu hücreler",
+        "Tokens" => "Belirteçler",
+        "= {cells} on the example" => "= örnekte {cells}",
+        "Select a step to see its settings." => "Ayarlarını görmek için bir adım seçin.",
+        "Steps here run when the If is true. Add Step puts a step in this branch." => {
+            "Buradaki adımlar Eğer koşulu doğruysa çalışır. Adım Ekle, bu dala bir adım ekler."
+        }
+        "Steps here run when the If is false. Add Step puts a step in this branch." => {
+            "Buradaki adımlar Eğer koşulu yanlışsa çalışır. Adım Ekle, bu dala bir adım ekler."
+        }
+        "Repeat" => "Yinele",
+        "Change…" => "Değiştir…",
+        "Enabled" => "Etkin",
+        "For each" => "Her",
+        "At most" => "En çok",
+        "Inside, Row (or Column) stands for the current one, e.g. Row.right." => "İçeride Row (veya Column) geçerli olanı gösterir, ör. Row.right.",
+        "If cell" => "Eğer hücre",
+        "doesn't equal" => "eşit değildir",
+        "is greater than" => "büyüktür",
+        "is at least" => "büyük veya eşittir",
+        "is less than" => "küçüktür",
+        "is at most" => "küçük veya eşittir",
+        "is empty" => "boştur",
+        "isn't empty" => "boş değildir",
+        "Message:" => "İleti:",
+        "Undo what the macro did before stopping" => "Durmadan önce makronun yaptıklarını geri al",
+        "Remove this parameter" => "Bu parametreyi kaldır",
+        "The ranges the macro works on. Each is checked before the macro runs." => {
+            "Makronun üzerinde çalıştığı aralıklar. Her biri makro çalışmadan önce denetlenir."
+        }
+        "No inputs: the macro works on fixed cells only." => "Giriş yok: makro yalnızca sabit hücrelerde çalışır.",
+        "Shape:" => "Şekil:",
+        "single cell" => "tek hücre",
+        "Data rows:" => "Veri satırları:",
+        "at least" => "en az",
+        "at most" => "en çok",
+        "Columns:" => "Sütunlar:",
+        "First row holds column names" => "İlk satır sütun adlarını içerir",
+        "Every cell must hold something" => "Her hücre dolu olmalıdır",
+        "Each column must hold:" => "Her sütunun içermesi gereken:",
+        "Example (what Check, Run and Debug use here):" => "Örnek (Denetle, Çalıştır ve Hata Ayıkla burada bunu kullanır):",
+        "Use current selection as example" => "Geçerli seçimi örnek olarak kullan",
+        "Always run on this range" => "Her zaman bu aralıkta çalıştır",
+        "Otherwise the macro runs on the selection" => "Aksi halde makro seçimde çalışır",
+        "TRUE or FALSE" => "TRUE veya FALSE",
+        "Output anchor (what the Output token stands for):" => "Output konumu (Output belirtecinin gösterdiği yer):",
+        "When results would land on cells that hold data:" => "Sonuçlar veri içeren hücrelere denk gelirse:",
+        "Ask (overwrite, shift down or shift right)" => "Sor (üzerine yaz, aşağı kaydır veya sağa kaydır)",
+        "Don't run" => "Makroyu çalıştırma",
+        "Overwrite the data" => "Verilerin üzerine yaz",
+        "Shift the data down" => "Verileri aşağı kaydır",
+        "Shift the data right" => "Verileri sağa kaydır",
+        "Agents and other programs that run the macro get an error instead of the question." => {
+            "Makroyu çalıştıran ajanlar ve diğer programlar soru yerine bir hata alır."
+        }
+        "May use files through: {commands}" => "Şu komutlarla dosya kullanabilir: {commands}",
+        "{n} step" => "{n} adım",
+        "{n} steps" => "{n} adım",
+        "Saved macro “{name}”" => "“{name}” makrosu saklandı",
+        "without {keys}: another macro took it while recording" => "{keys} olmadan: kayıt sırasında başka bir makro bu kısayolu aldı",
+        "Recording stopped" => "Kayıt durduruldu",
+        "Overwrite them, or move the data out of the way?" => "Üzerlerine mi yazılsın, yoksa veriler kaydırılsın mı?",
+        "Overwrite" => "Üzerine Yaz",
+        "Shift Down" => "Aşağı Kaydır",
+        "Shift Right" => "Sağa Kaydır",
+        "Macro “{name}” stopped: {error}" => "“{name}” makrosu durdu: {error}",
+        "Ran macro “{name}”" => "“{name}” makrosu çalıştırıldı",
+        "The question was about “{workbook}”, which is no longer the active workbook, so nothing was done." => {
+            "Soru, artık etkin çalışma kitabı olmayan “{workbook}” hakkındaydı; bu yüzden hiçbir şey yapılmadı."
+        }
+        "Debugging “{name}”" => "“{name}” hatası ayıklanıyor",
+        "Open the macro in the step editor" => "Makroyu adım düzenleyicisinde aç",
+        "Stop recording and save the macro" => "Kaydı durdur ve makroyu sakla",
+        "Scripts in this workbook came from a file and are disabled." => "Bu çalışma kitabındaki betikler bir dosyadan geldi ve devre dışı.",
+        "Trust Scripts" => "Betiklere Güven",
+        "Let this workbook's scripts run for the rest of this session" => "Bu çalışma kitabındaki betiklerin bu oturum boyunca çalışmasına izin ver",
+        "Macro name:" => "Makro adı:",
+        "Step Into" => "Adımla",
+        "Open the macro in the step editor and stop before its first step" => "Makroyu adım düzenleyicisinde aç ve ilk adımından önce dur",
+        "Create" => "Oluştur",
+        "Write a new macro with this name" => "Bu adla yeni bir makro yaz",
+        "Delete Macro" => "Makroyu Sil",
+        "Do you want to delete macro “{name}”?" => "“{name}” makrosunu silmek istiyor musunuz?",
+        "Delete Script" => "Betiği Sil",
+        "Do you want to delete script “{name}”?" => "“{name}” betiğini silmek istiyor musunuz?",
+        "Options…" => "Seçenekler…",
+        "This workbook also has a VBA project. Local Sheets keeps it when you save but does not run it." => {
+            "Bu çalışma kitabında bir VBA projesi de var. Local Sheets kaydettiğinizde onu korur ancak çalıştırmaz."
+        }
+        "Run Script" => "Betiği Çalıştır",
+        "Shortcut key:" => "Kısayol tuşu:",
+        "Use a letter from A to Z." => "A ile Z arasında bir harf kullanın.",
+        "Macro Options" => "Makro Seçenekleri",
+        "Use a letter from A to Z for the shortcut." => "Kısayol için A ile Z arasında bir harf kullanın.",
+        "Selection" => "Seçim",
+        "Format Chart Area" => "Grafik Alanını Biçimlendir",
+        "No comments on this sheet yet. Select a cell and choose New Comment." => {
+            "Bu sayfada henüz açıklama yok. Bir hücre seçip Yeni Açıklama'yı seçin."
+        }
+        "Resolved" => "Çözümlendi",
+        "Reopen" => "Yeniden Aç",
+        "Resolve" => "Çözümle",
+        "Reply…" => "Yanıtla…",
+        "Add Watch (active cell)" => "Gözcü Ekle (etkin hücre)",
+        "There are no shapes, pictures or charts on this sheet." => "Bu sayfada şekil, resim veya grafik yok.",
+        "Bring Forward" => "Öne Getir",
+        "Send Backward" => "Arkaya Gönder",
+        "Select a chart to format it." => "Biçimlendirmek için bir grafik seçin.",
+        "The chart no longer exists." => "Grafik artık yok.",
+        "Chart Type" => "Grafik Türü",
+        "Legend" => "Gösterge",
+        "Elements" => "Öğeler",
+        "Data Labels" => "Veri Etiketleri",
+        "Data Table" => "Veri Tablosu",
+        "Show Data Table" => "Veri Tablosunu Göster",
+        "Available for column, bar, line, area and compatible combo charts." => {
+            "Sütun, çubuk, çizgi, alan ve uyumlu birleşik grafiklerde kullanılabilir."
+        }
+        "Show Legend Keys" => "Gösterge Anahtarlarını Göster",
+        "Horizontal Borders" => "Yatay Kenarlıklar",
+        "Vertical Borders" => "Dikey Kenarlıklar",
+        "Fill…" => "Dolgu…",
+        "Colors & Layout" => "Renkler ve Düzen",
+        "Colorful" => "Renkli",
+        "Monochrome" => "Tek Renkli",
+        "Layout {n}" => "Düzen {n}",
+        "Width" => "Genişlik",
+        "Height" => "Yükseklik",
+        "Σ Values" => "Σ Değerler",
+        "Scroll ribbon left" => "Şeridi sola kaydır",
+        "Scroll ribbon right" => "Şeridi sağa kaydır",
+        "Split tabs" => "Sekmeleri böl",
+        "Macros preserved (not executed)" => "Makrolar korundu (çalıştırılmadı)",
+        "Click to copy" => "Kopyalamak için tıklayın",
+        "Numerical Count" => "Sayısal Sayım",
+        "Minimum" => "En Küçük",
+        "Maximum" => "En Büyük",
+        "The cell or chart you're trying to change is on a protected sheet." => "Değiştirmeye çalıştığınız hücre veya grafik korumalı bir sayfada.",
+        "The text box's worksheet is no longer active." => "Metin kutusunun çalışma sayfası artık etkin değil.",
+        "{name} options" => "{name} seçenekleri",
+        "The picture on the clipboard can't be read." => "Panodaki resim okunamıyor.",
+        "The picture on the clipboard is empty." => "Panodaki resim boş.",
+        "The picture on the clipboard is too large to paste." => "Panodaki resim yapıştırılamayacak kadar büyük.",
+        "The sheet of the cell being edited was deleted, so the entry was discarded." => {
+            "Düzenlenen hücrenin sayfası silindi, bu yüzden giriş atıldı."
+        }
+        "Sheet protection now hides the code of the cell being edited, so the entry was discarded." => {
+            "Sayfa koruması artık düzenlenen hücrenin kodunu gizliyor, bu yüzden giriş atıldı."
+        }
+        "The cell being edited can't be entered." => "Düzenlenen hücreye giriş yapılamıyor.",
+        "Python mode doesn't start on a cell inside another cell's spill." => {
+            "Python modu, başka bir hücrenin taşma alanındaki bir hücrede başlamaz."
+        }
+        "Python mode can't start on this cell: its code is hidden on a protected sheet." => {
+            "Python modu bu hücrede başlatılamıyor: kodu korumalı bir sayfada gizli."
+        }
+        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => {
+            "Bu çalışma kitabının VBA makroları yüklenemedi ve çıkarıldı; kaydedilen dosyada yer almayacaklar. Özgün dosyayı saklayın."
+        }
+        "What this means" => "Bunun anlamı",
+        "{count} items in this file were handled differently. First: {message}" => "Bu dosyadaki {count} öğe farklı işlendi. İlki: {message}",
+        "Select an available printer in File > Print before submitting." => {
+            "Göndermeden önce Dosya > Yazdır bölümünde kullanılabilir bir yazıcı seçin."
+        }
+        "The print command did not produce a PDF." => "Yazdırma komutu bir PDF oluşturmadı.",
+        "Couldn't decode the generated PDF." => "Oluşturulan PDF çözümlenemedi.",
+        "A print job is already being submitted." => "Zaten bir yazdırma işi gönderiliyor.",
+        "Printing is unavailable here; export a PDF instead." => "Yazdırma burada kullanılamıyor; bunun yerine PDF olarak dışarı aktarın.",
+        "A clean-room, open-source, Rust-native spreadsheet. Not affiliated with Microsoft." => {
+            "Sıfırdan, bağımsız olarak Rust ile yazılmış açık kaynaklı bir hesap tablosu. Microsoft ile bağlantılı değildir."
+        }
+        "Report an issue" => "Sorun bildir",
+        "Labels in first row and first column" => "Etiketler ilk satırda ve ilk sütunda",
+        "The input range holds column labels in its first row and sample labels in its first column." => {
+            "Giriş aralığının ilk satırında sütun etiketleri, ilk sütununda örnek etiketleri bulunur."
+        }
+        "Rows per sample:" => "Örnek başına satır:",
+        "Number of Variables:" => "Değişken Sayısı:",
+        "Number of Random Numbers:" => "Rastgele Sayı Adedi:",
+        "Distribution:" => "Dağılım:",
+        "Uniform" => "Tekdüze",
+        "Binomial" => "Binom",
+        "Patterned" => "Desenli",
+        "Discrete" => "Kesikli",
+        "Mean:" => "Ortalama:",
+        "Standard deviation:" => "Standart sapma:",
+        "p Value:" => "p Değeri:",
+        "Number of trials:" => "Deneme sayısı:",
+        "Lambda:" => "Lambda:",
+        "Each number is repeated, then the whole sequence; together they set how many values are written." => {
+            "Önce her sayı, sonra tüm dizi yinelenir; ikisi birlikte kaç değer yazılacağını belirler."
+        }
+        "From:" => "Başlangıç:",
+        "In steps of:" => "Artış:",
+        "Repeating each number (times):" => "Her sayının yinelenmesi (kez):",
+        "Repeating each sequence (times):" => "Her dizinin yinelenmesi (kez):",
+        "Value and Probability Input Range:" => "Değer ve Olasılık Giriş Aralığı:",
+        "Between:" => "Alt sınır:",
+        "And:" => "Üst sınır:",
+        "Random Seed (blank for a new sequence):" => "Rastgele Çekirdek (yeni dizi için boş bırakın):",
+        "Sampling Method:" => "Örnekleme Yöntemi:",
+        "Periodic" => "Dönemsel",
+        "Random" => "Rastgele",
+        "Number of Samples:" => "Örnek Sayısı:",
+        "Period:" => "Dönem:",
+        "Inverse" => "Ters",
+        "Variable 1 Variance (known):" => "Değişken 1 Varyansı (bilinen):",
+        "Variable 2 Variance (known):" => "Değişken 2 Varyansı (bilinen):",
+        "Max Evaluations:" => "En Fazla Değerlendirme:",
+        "Integer Optimality (%):" => "Tamsayı En İyiliği (%):",
+        "Convergence:" => "Yakınsama:",
+        "Mutation Rate:" => "Mutasyon Oranı:",
+        "Population Size:" => "Popülasyon Boyutu:",
+        "Random Seed:" => "Rastgele Çekirdek:",
+        "Maximum Generations without Improvement:" => "İyileşme Olmadan En Fazla Nesil:",
+        "All Methods" => "Tüm Yöntemler",
+        "Evolutionary" => "Evrimsel",
+        "Require Bounds on Variables" => "Değişkenlerde Sınır Gerektir",
+        "Solver Options" => "Çözücü Seçenekleri",
+        "The model was saved to {range}." => "Model {range} aralığına kaydedildi.",
+        "Constraint Cell Reference" => "Kısıtlama Hücre Başvurusu",
+        "Constraint Operator" => "Kısıtlama İşleci",
+        "Constraint Value" => "Kısıtlama Değeri",
+        "Simplex LP: for linear models; integer and binary constraints by branch and bound." => {
+            "Simplex LP: doğrusal modeller için; tamsayı ve ikili kısıtlamalar dal ve sınır yöntemiyle çözülür."
+        }
+        "Evolutionary: a genetic search for models that aren't smooth; every variable cell needs bounds." => {
+            "Evrimsel: düzgün olmayan modeller için genetik arama; her değişken hücresine sınır gerekir."
+        }
+        "GRG Nonlinear: a local optimum of a smooth model, from the current values." => {
+            "GRG Nonlinear: geçerli değerlerden başlayarak düzgün bir modelin yerel en iyi çözümü."
+        }
+        "Reset All" => "Tümünü Sıfırla",
+        "Load/Save" => "Yükle/Kaydet",
+        "Model Range:" => "Model Aralığı:",
+        "Load" => "Yükle",
+        "The model was loaded." => "Model yüklendi.",
+        "{range} already holds data. Replace it with the model?" => "{range} zaten veri içeriyor. Modelle değiştirilsin mi?",
+        "Don't Replace" => "Değiştirme",
+        "Needs an optimal or converged solution: Solver stopped before reaching one." => {
+            "En iyi veya yakınsamış bir çözüm gerekir: Çözücü buna ulaşmadan durdu."
+        }
+        "Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints." => {
+            "Simplex LP veya GRG Nonlinear, En Büyük ya da En Küçük hedefi gerekir; tamsayı kısıtlaması olmamalıdır."
+        }
+        "Reports:" => "Raporlar:",
+        "Answer" => "Yanıt",
+        "Sensitivity" => "Duyarlılık",
+        "Limits" => "Sınırlar",
+        "{kind}  applies to {ranges}" => "{kind}  uygulama yeri: {ranges}",
+        "Start date:" => "Başlangıç tarihi:",
+        "Date:" => "Tarih:",
+        "Start time:" => "Başlangıç saati:",
+        "End time:" => "Bitiş saati:",
+        "Time:" => "Saat:",
+        "Minimum:" => "En küçük:",
+        "Value:" => "Değer:",
+        "Show matching rows in place" => "Eşleşen satırları yerinde göster",
+        "Copy matching rows elsewhere" => "Eşleşen satırları başka yere kopyala",
+        "List range:" => "Liste aralığı:",
+        "Criteria range (optional):" => "Ölçüt aralığı (isteğe bağlı):",
+        "Copy to:" => "Kopyalama yeri:",
+        "Unique rows only" => "Yalnızca benzersiz satırlar",
+        "Sort On" => "Sıralama Koşulu",
+        "Remove level" => "Düzeyi kaldır",
+        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => {
+            "Çalışma sayfasını koruyana kadar (Gözden Geçir › Sayfayı Koru) hücreleri kilitlemenin veya formülleri gizlemenin etkisi olmaz."
+        }
+        "Or select a category:" => "Veya bir kategori seçin:",
+        "No functions match." => "Eşleşen işlev yok.",
+        "Paste name" => "Ad yapıştır",
+        "Paste List" => "Listeyi Yapıştır",
+        "The sheet this dialog was opened on was deleted. Cancel, then open the dialog again on the sheet it should use." => {
+            "Bu iletişim kutusunun açıldığı sayfa silindi. İptal edin, ardından iletişim kutusunu kullanılacak sayfada yeniden açın."
+        }
+        "Local Sheets is fully drivable by agents. Every menu item, button and gesture is a command:" => {
+            "Local Sheets tümüyle ajanlar tarafından kullanılabilir. Her menü öğesi, düğme ve hareket bir komuttur:"
+        }
+        "{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md." => {
+            "{count} motor komutu kullanılabilir. Bkz. docs/mcp.md ve docs/control-protocol.md."
+        }
+        "Do you want to save the changes you made to this workbook?" => "Bu çalışma kitabında yaptığınız değişiklikleri kaydetmek istiyor musunuz?",
+        "Return to the original worksheet to insert this picture, or cancel and choose another cell." => {
+            "Bu resmi eklemek için özgün çalışma sayfasına dönün veya iptal edip başka bir hücre seçin."
+        }
+        "Synthetic input from the control channel can't open a link: press OK yourself to open it." => {
+            "Kontrol kanalından gelen yapay giriş bağlantı açamaz: açmak için OK düğmesine kendiniz basın."
+        }
+        "Width: {size} ({pixels} pixels)" => "Genişlik: {size} ({pixels} piksel)",
+        "Height: {size} ({pixels} pixels)" => "Yükseklik: {size} ({pixels} piksel)",
+        "Hyperlink" => "Köprü",
+        "(Select All)" => "(Tümünü Seç)",
+        "(Select All Search Results)" => "(Tüm Arama Sonuçlarını Seç)",
+        "(Blanks)" => "(Boş Olanlar)",
+        "Show Details" => "Ayrıntıları Göster",
+        "Copy Cells" => "Hücreleri Kopyala",
+        "Fill Series" => "Seriyi Doldur",
+        "Fill Formatting Only" => "Yalnızca Biçimlendirmeyi Doldur",
+        "Fill Without Formatting" => "Biçimlendirme Olmadan Doldur",
+        "Fill Days" => "Günleri Doldur",
+        "Fill Weekdays" => "Hafta İçi Günleri Doldur",
+        "Fill Months" => "Ayları Doldur",
+        "Fill Years" => "Yılları Doldur",
+        "Auto Fill Options" => "Otomatik Doldurma Seçenekleri",
+        "Click once to follow. Click and hold to select this cell." => "İzlemek için bir kez tıklayın. Bu hücreyi seçmek için tıklayıp basılı tutun.",
+        "Page {n}" => "Sayfa {n}",
+        "Record your actions as a macro" => "Eylemlerinizi makro olarak kaydedin",
+        "Record steps relative to the cells selected when recording starts, so the macro works on other data" => {
+            "Makronun başka verilerde de çalışması için adımları, kayıt başladığında seçili olan hücrelere göreli kaydet"
+        }
+        "Write a macro step by step" => "Adım adım makro yaz",
+        "Run a macro on the selection" => "Seçimde bir makro çalıştır",
+        "No macros in this workbook" => "Bu çalışma kitabında makro yok",
+        "Table Name:" => "Tablo Adı:",
+        "Table name" => "Tablo adı",
+        "Resize\nTable" => "Tabloyu Yeniden\nBoyutlandır",
+        "Header Row" => "Üstbilgi Satırı",
+        "Total Row" => "Toplam Satırı",
+        "Banded Rows" => "Şeritli Satırlar",
+        "First Column" => "İlk Sütun",
+        "Last Column" => "Son Sütun",
+        "Banded Columns" => "Şeritli Sütunlar",
+        "More Table Styles" => "Diğer Tablo Stilleri",
+        "Data Table: With Legend Keys" => "Veri Tablosu: Gösterge Anahtarlı",
+        "Data Table: No Legend Keys" => "Veri Tablosu: Gösterge Anahtarsız",
+        "Data Table: None" => "Veri Tablosu: Yok",
+        "Advanced" => "Gelişmiş",
+        "Outline Settings" => "Anahat Ayarları",
+        "Paste Names…" => "Adları Yapıştır…",
+        "Medium" => "Orta",
+        "Table Style Light {n}" => "Tablo Stili Açık {n}",
+        "Table Style Medium {n}" => "Tablo Stili Orta {n}",
+        "Table Style Dark {n}" => "Tablo Stili Koyu {n}",
+        "¥ Chinese (PRC)" => "¥ Çince (ÇHC)",
+        "₹ English (India)" => "₹ İngilizce (Hindistan)",
+        "CHF German (Switzerland)" => "CHF Almanca (İsviçre)",
+        "Rp Indonesian" => "Rp Endonezce",
+        "₩ Korean" => "₩ Korece",
+        "R$ Portuguese (Brazil)" => "R$ Portekizce (Brezilya)",
+        "₽ Russian" => "₽ Rusça",
+        "Format Painter" => "Biçim Boyacısı",
+        "Border presets" => "Hazır kenarlıklar",
+        "Text that Contains" => "Şunu İçeren Metin",
+        "A Date Occurring" => "Şu Tarihte Olan",
+        "New Formatting Rule" => "Yeni Biçimlendirme Kuralı",
+        "Insert an equation, or pick one from the gallery" => "Bir denklem ekleyin veya galeriden seçin",
+        "Insert {symbol}" => "{symbol} ekle",
+        "Letter" => "Letter",
+        "Legal" => "Legal",
+        "Tabloid" => "Tabloid",
+        "Executive" => "Executive",
+        "Japanese Postcard" => "Japon Kartpostalı",
+        "Japanese Double Postcard" => "Japon Çift Kartpostalı",
+        "Japanese Envelope #3" => "Japon Zarfı #3",
+        "Japanese Envelope #4" => "Japon Zarfı #4",
+        "Japanese Envelope Kaku #2" => "Japon Zarfı Kaku #2",
+        "Japanese Envelope Kaku #3" => "Japon Zarfı Kaku #3",
+        "B4 (ISO)" => "B4 (ISO)",
+        "B5 (ISO)" => "B5 (ISO)",
+        "B6 (ISO)" => "B6 (ISO)",
+        "Sheet" => "Çalışma Sayfası",
+        "Can't Undo" => "Geri Alınamıyor",
+        "Undo {action}" => "Geri Al: {action}",
+        "Theme" => "Tema",
+        "New\nWindow" => "Yeni\nPencere",
+        "New Window" => "Yeni Pencere",
+        "Arrange\nAll" => "Tümünü\nYerleştir",
+        "Arrange All" => "Tümünü Yerleştir",
+        "Switch\nWindows" => "Pencere\nDeğiştir",
+        "Switch Windows" => "Pencere Değiştir",
+        "row" => "satır",
+        "column" => "sütun",
+        "range" => "aralık",
+        "value" => "değer",
+        "parameter" => "parametre",
+        "times" => "kez",
+        "any" => "fark etmez",
+        "anything" => "herhangi bir şey",
+        "numbers" => "sayılar",
+        "text" => "metin",
+        "dates" => "tarihler",
+        "equals" => "eşittir",
+        "contains" => "içerir",
+        "script" => "betik",
+        "Quadratic formula" => "İkinci derece denklem formülü",
+        "Binomial theorem" => "Binom teoremi",
+        "Area of a circle" => "Dairenin alanı",
+        "Euler's identity" => "Euler özdeşliği",
+        "2×2 matrix" => "2×2 matris",
+        "Pie chart" => "Pasta grafik",
+        "Plus" => "Artı",
+        "Minus" => "Eksi",
+        "Lock" => "Kilit",
+        "Picture" => "Resim",
+        "Book" => "Kitap",
+        "Folder" => "Klasör",
+        "Calculator" => "Hesap makinesi",
+        "Pen" => "Kalem",
+        "Trace" => "İzleme",
+        "Scroll up" => "Yukarı kaydır",
+        "Scroll down" => "Aşağı kaydır",
+        "Scroll left" => "Sola kaydır",
+        "Scroll right" => "Sağa kaydır",
+        "Anova: Two-Factor With Replication" => "Anova: Yinelemeli Çift Etken",
+        "Anova: Two-Factor Without Replication" => "Anova: Yinelemesiz Çift Etken",
+        "Fourier Analysis" => "Fourier Analizi",
+        "Random Number Generation" => "Rastgele Sayı Üretimi",
+        "Sampling" => "Örnekleme",
+        "z-Test: Two Sample for Means" => "z-Testi: Ortalamalar İçin İki Örnek",
+        "of:" => "aralık:",
+        "Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data." => {
+            "Hiçbir adım Output kullanmıyorsa boş bırakın. Input.right gibi bir belirteç onu verilerin yanında tutar."
+        }
+        "Cancel" => "İptal",
+        "Don't Save" => "Kaydetme",
+        "Do you want to save the changes you made to {title}?" => "{title} dosyasında yaptığınız değişiklikleri kaydetmek istiyor musunuz?",
+        "Open a workbook first." => "Önce bir çalışma kitabı açın.",
+        "Select the table to format first." => "Önce biçimlendirilecek tabloyu seçin.",
+        "Close the macro step editor first: it keeps its window until it closes itself, so its steps and debug run are not lost." => {
+            "Önce makro adım düzenleyicisini kapatın: adımları ve hata ayıklama kaybolmasın diye, kendisi kapanana kadar penceresi açık kalır."
+        }
         _ => return None,
     })
 }

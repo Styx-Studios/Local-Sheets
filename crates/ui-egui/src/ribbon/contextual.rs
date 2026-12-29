@@ -1,6 +1,7 @@
 use super::controls::{act, anchor_keytip, control_keytip, keytip, menu_items, sep};
-use super::galleries::{paint_table_swatch, table_gallery};
+use super::galleries::{paint_table_swatch, table_gallery, table_style_name};
 use super::{Color32, Icon, Sense, SheetApp, Stroke, StrokeKind, Tokens, Ui, big_button, icon_button, json, keytip_table, vec2};
+use crate::widgets::tr;
 
 /// Draws the Table Design tab: rename, resize, remove duplicates, convert to range, slicer, table options and the style strip.
 pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
@@ -12,12 +13,12 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
         return;
     };
     ui.vertical(|ui| {
-        ui.label(egui::RichText::new("Table Name:").small());
+        ui.label(egui::RichText::new(tr(ui, "Table Name:")).small());
         let field = egui::Id::unique(("localsheets.table_name", &tname));
         let committed = crate::widgets::committed_text(ui, field, &tname, Some(120.0));
         if let Some(response) = ui.ctx().read_response(field) {
             // Not `labelled_by` the visible label: the field would answer to "Table Name:" too, and so would the label.
-            response.accessible_name("Table name");
+            response.accessible_name(tr(ui, "Table name"));
         }
         if let Some(name) = committed
             && name != tname
@@ -53,7 +54,7 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
             ("Banded Rows", "table.bandedRows", banded),
         ] {
             let mut on = v;
-            if ui.checkbox(&mut on, label).changed() {
+            if ui.checkbox(&mut on, tr(ui, label)).changed() {
                 act(app, cmd, json!({"table": tname, "on": on}));
             }
         }
@@ -65,7 +66,7 @@ pub(super) fn table_design(app: &mut SheetApp, ui: &mut Ui) {
             ("Banded Columns", "table.bandedColumns", banded_c),
         ] {
             let mut on = v;
-            if ui.checkbox(&mut on, label).changed() {
+            if ui.checkbox(&mut on, tr(ui, label)).changed() {
                 act(app, cmd, json!({"table": tname, "on": on}));
             }
         }
@@ -98,7 +99,7 @@ fn table_style_strip(app: &mut SheetApp, ui: &mut Ui, tname: &str, current: &str
                 if resp.hovered() {
                     ui.painter().rect_stroke(r.expand(1.0), 2.0, Stroke::new(2.0, Color32::from_rgb(0xE8, 0x7D, 0x2B)), StrokeKind::Outside);
                 }
-                if resp.on_hover_text(name).clicked() {
+                if resp.on_hover_text(table_style_name(ui, name)).clicked() {
                     clicked = Some(name);
                 }
             }
@@ -169,7 +170,7 @@ pub(super) fn chart_design(app: &mut SheetApp, ui: &mut Ui) {
             ("Funnel", "funnel", ""),
             ("Treemap", "treemap", ""),
         ] {
-            if ui.button(label).clicked() {
+            if ui.button(tr(ui, label)).clicked() {
                 act(app, "chart.set", json!({"chart": id, "type": k, "subtype": s}));
             }
         }

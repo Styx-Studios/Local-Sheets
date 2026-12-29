@@ -558,6 +558,553 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "This workbook contains VBA macros. Local Sheets keeps them when you save as .xlsm, but does not run them." => {
             "Эта книга содержит макросы VBA. Local Sheets сохраняет их при сохранении в формате .xlsm, но не выполняет."
         }
+        "Edited" => "Изменено",
+        "Exporting needs a file picker, which this window doesn't have." => "Для экспорта нужно окно выбора файла, а здесь оно недоступно.",
+        "Preview" => "Просмотр",
+        "Border preview" => "Образец границ",
+        "Code Editor" => "Редактор кода",
+        "Arrange Windows" => "Расположение окон",
+        "Arrange" => "Расположить",
+        "Tiled" => "Рядом",
+        "Cascade" => "Каскадом",
+        "Windows of active workbook" => "Только окна активной книги",
+        "Row height (points):" => "Высота строки (пункты):",
+        "Select locked cells" => "Выделение заблокированных ячеек",
+        "Select unlocked cells" => "Выделение незаблокированных ячеек",
+        "Insert columns" => "Вставка столбцов",
+        "Delete columns" => "Удаление столбцов",
+        "This workbook is protected." => "Эта книга защищена.",
+        "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook." => {
+            "Эта книга хочет открыть адрес, указанный ниже. Ссылки могут вести на вредоносные сайты или запускать другие программы: открывайте адрес, только если доверяете книге."
+        }
+        "Range:" => "Диапазон:",
+        "Advanced Filter" => "Расширенный фильтр",
+        "Summary rows below detail" => "Итоги в строках под данными",
+        "Summary columns to right of detail" => "Итоги в столбцах справа от данных",
+        "Resize Table" => "Изменение размера таблицы",
+        "New range for the table:" => "Новый диапазон таблицы:",
+        "Paste Name" => "Вставка имени",
+        "Square root" => "Квадратный корень",
+        "Summation" => "Сумма",
+        "Integral" => "Интеграл",
+        "Limit" => "Предел",
+        "Brackets that grow" => "Растягивающиеся скобки",
+        "Matrix" => "Матрица",
+        "Delta" => "Дельта",
+        "Plus or minus" => "Плюс-минус",
+        "Times" => "Умножить",
+        "Divided by" => "Разделить на",
+        "Less than or equal to" => "Меньше или равно",
+        "Greater than or equal to" => "Больше или равно",
+        "Not equal to" => "Не равно",
+        "Infinity" => "Бесконечность",
+        "Tends to" => "Стремится к",
+        "Edit Equation" => "Изменить уравнение",
+        "Insert Equation" => "Вставить уравнение",
+        "Error at character {n}: {error}" => "Ошибка в символе {n}: {error}",
+        "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Введите уравнение в формате LaTeX, например x^2 + y^2 = r^2",
+        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter — применить",
+        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter — вставить",
+        "Picture in cell" => "Изображение в ячейке",
+        "Picture: {name}" => "Изображение: {name}",
+        "Most Recently Used" => "Недавно использовавшиеся",
+        "Insert Function…" => "Вставить функцию…",
+        "Count Numbers" => "Количество чисел",
+        "Then" => "То",
+        "Else" => "Иначе",
+        "Save Macro" => "Сохранить макрос",
+        "Check Macro" => "Проверить макрос",
+        "Run Macro" => "Выполнить макрос",
+        "Debug Macro" => "Отладить макрос",
+        "Macro" => "Макрос",
+        "This macro is in “{workbook}”. Switch back to it to edit, check or run the macro." => {
+            "Этот макрос находится в книге «{workbook}». Вернитесь в неё, чтобы изменить, проверить или выполнить макрос."
+        }
+        "The window that was closing has closed already; nothing else was closed." => {
+            "Окно, которое закрывалось, уже закрыто; больше ничего не закрыто."
+        }
+        "Expand the editor" => "Развернуть редактор",
+        "Collapse the editor to this box" => "Свернуть редактор до этого поля",
+        "Stop debugging" => "Остановить отладку",
+        "Keep the changes the macro has made so far? They are one undo step either way." => {
+            "Сохранить изменения, которые макрос уже внёс? В любом случае они отменяются одним шагом."
+        }
+        "Undo Changes" => "Отменить изменения",
+        "Keep Changes" => "Оставить изменения",
+        "Save changes to macro “{name}”?" => "Сохранить изменения в макросе «{name}»?",
+        "Description:" => "Описание:",
+        "Add Step" => "Добавить шаг",
+        "Add a step after the selected one" => "Добавить шаг после выбранного",
+        "Duplicate the selected step" => "Дублировать выбранный шаг",
+        "Delete the selected step" => "Удалить выбранный шаг",
+        "Check" => "Проверить",
+        "Check the inputs and show on the grid what the macro would change" => "Проверить входные данные и показать на листе, что изменит макрос",
+        "Run" => "Выполнить",
+        "Run the macro as one undo step" => "Выполнить макрос как одно отменяемое действие",
+        "Step" => "Шаг",
+        "Run the current step" => "Выполнить текущий шаг",
+        "Start debugging: stop before the first step" => "Начать отладку: остановиться перед первым шагом",
+        "Continue" => "Продолжить",
+        "Run to the next breakpoint or the end" => "Выполнить до следующей точки останова или до конца",
+        "Run to Here" => "Выполнить до этого места",
+        "Run until the selected step" => "Выполнить до выбранного шага",
+        "Paused before step {step}" => "Пауза перед шагом {step}",
+        "pass {n} of {total}" => "проход {n} из {total}",
+        "at a breakpoint" => "на точке останова",
+        "Runs with:" => "Параметры запуска:",
+        "Nothing changed so far" => "Пока ничего не изменено",
+        "Changed so far: {cells}" => "Уже изменено: {cells}",
+        "Check shows on the grid what the macro reads and writes. Click a step's gutter to set a breakpoint." => {
+            "«Проверить» показывает на листе, что макрос читает и записывает. Чтобы поставить точку останова, щёлкните поле слева от шага."
+        }
+        "Inputs" => "Входные данные",
+        "Writes" => "Записывает",
+        "Writes over data" => "Записывает поверх данных",
+        "Current step" => "Текущий шаг",
+        "No steps yet. Add Step picks a command, or record one with Automate › Record Macro." => {
+            "Шагов пока нет. Выберите команду кнопкой «Добавить шаг» или запишите макрос: «Автоматизация» › «Запись макроса»."
+        }
+        "Breakpoint" => "Точка останова",
+        "Breakpoint: the debugger stops before this step" => "Точка останова: отладчик остановится перед этим шагом",
+        "Run this step (a disabled step is skipped)" => "Выполнять этот шаг (отключённый шаг пропускается)",
+        "Repeat for each row" => "Повторить для каждой строки",
+        "Control: run steps once per row of a range" => "Управление: выполнить шаги по одному разу для каждой строки диапазона",
+        "If" => "Если",
+        "Control: run steps when a cell meets a condition" => "Управление: выполнить шаги, если ячейка отвечает условию",
+        "Stop with message" => "Остановить с сообщением",
+        "Control: end the run with a message" => "Управление: завершить выполнение с сообщением",
+        "Change the command" => "Изменить команду",
+        "Add a step" => "Добавить шаг",
+        "Search commands, e.g. bold, sort, set…" => "Поиск команд, например полужирный, сортировка, задать…",
+        "No command matches." => "Подходящих команд нет.",
+        "Rel" => "Отн.",
+        "Relative: a token that follows the input the macro runs on" => "Относительная: токен, который следует за входными данными макроса",
+        "Abs" => "Абс.",
+        "Absolute: always these cells" => "Абсолютная: всегда эти ячейки",
+        "Tokens" => "Токены",
+        "= {cells} on the example" => "= {cells} в примере",
+        "Select a step to see its settings." => "Выберите шаг, чтобы увидеть его параметры.",
+        "Steps here run when the If is true. Add Step puts a step in this branch." => {
+            "Эти шаги выполняются, если условие «Если» истинно. «Добавить шаг» добавляет шаг в эту ветвь."
+        }
+        "Steps here run when the If is false. Add Step puts a step in this branch." => {
+            "Эти шаги выполняются, если условие «Если» ложно. «Добавить шаг» добавляет шаг в эту ветвь."
+        }
+        "Repeat" => "Повторить",
+        "Change…" => "Изменить…",
+        "Enabled" => "Включён",
+        "For each" => "Для всех",
+        "At most" => "Не более",
+        "Inside, Row (or Column) stands for the current one, e.g. Row.right." => {
+            "Внутри цикла Row (или Column) означает текущую строку (столбец), например Row.right."
+        }
+        "If cell" => "Если ячейка",
+        "doesn't equal" => "не равна",
+        "is greater than" => "больше",
+        "is at least" => "не меньше",
+        "is less than" => "меньше",
+        "is at most" => "не больше",
+        "is empty" => "пуста",
+        "isn't empty" => "не пуста",
+        "Message:" => "Сообщение:",
+        "Undo what the macro did before stopping" => "Перед остановкой отменить то, что сделал макрос",
+        "Remove this parameter" => "Удалить этот параметр",
+        "The ranges the macro works on. Each is checked before the macro runs." => {
+            "Диапазоны, с которыми работает макрос. Каждый проверяется перед выполнением."
+        }
+        "No inputs: the macro works on fixed cells only." => "Входных данных нет: макрос работает только с фиксированными ячейками.",
+        "Shape:" => "Форма:",
+        "single cell" => "одна ячейка",
+        "Data rows:" => "Строки данных:",
+        "at least" => "не менее",
+        "at most" => "не более",
+        "Columns:" => "Столбцы:",
+        "First row holds column names" => "Первая строка содержит имена столбцов",
+        "Every cell must hold something" => "Все ячейки должны быть заполнены",
+        "Each column must hold:" => "Каждый столбец должен содержать:",
+        "Example (what Check, Run and Debug use here):" => "Пример (его используют «Проверить», «Выполнить» и «Отладить»):",
+        "Use current selection as example" => "Взять текущее выделение как пример",
+        "Always run on this range" => "Всегда выполнять для этого диапазона",
+        "Otherwise the macro runs on the selection" => "Иначе макрос выполняется для выделенного диапазона",
+        "TRUE or FALSE" => "TRUE или FALSE",
+        "Output anchor (what the Output token stands for):" => "Начало вывода (что означает токен Output):",
+        "When results would land on cells that hold data:" => "Если результаты попадают на ячейки с данными:",
+        "Ask (overwrite, shift down or shift right)" => "Спросить (перезаписать, сдвинуть вниз или вправо)",
+        "Don't run" => "Не выполнять",
+        "Overwrite the data" => "Перезаписать данные",
+        "Shift the data down" => "Сдвинуть данные вниз",
+        "Shift the data right" => "Сдвинуть данные вправо",
+        "Agents and other programs that run the macro get an error instead of the question." => {
+            "Агенты и другие программы, запускающие макрос, вместо вопроса получают ошибку."
+        }
+        "May use files through: {commands}" => "Может использовать файлы через команды: {commands}",
+        "{n} step" => "{n} шаг",
+        "{n} steps" => "шагов: {n}",
+        "Saved macro “{name}”" => "Макрос «{name}» сохранён",
+        "without {keys}: another macro took it while recording" => "без {keys}: во время записи сочетание занял другой макрос",
+        "Recording stopped" => "Запись остановлена",
+        "Overwrite them, or move the data out of the way?" => "Перезаписать их или сдвинуть данные?",
+        "Overwrite" => "Перезаписать",
+        "Shift Down" => "Сдвинуть вниз",
+        "Shift Right" => "Сдвинуть вправо",
+        "Macro “{name}” stopped: {error}" => "Макрос «{name}» остановлен: {error}",
+        "Ran macro “{name}”" => "Макрос «{name}» выполнен",
+        "The question was about “{workbook}”, which is no longer the active workbook, so nothing was done." => {
+            "Вопрос касался книги «{workbook}», которая больше не активна, поэтому ничего не сделано."
+        }
+        "Debugging “{name}”" => "Отладка «{name}»",
+        "Open the macro in the step editor" => "Открыть макрос в редакторе шагов",
+        "Stop recording and save the macro" => "Остановить запись и сохранить макрос",
+        "Scripts in this workbook came from a file and are disabled." => "Скрипты этой книги получены из файла и отключены.",
+        "Trust Scripts" => "Доверять скриптам",
+        "Let this workbook's scripts run for the rest of this session" => "Разрешить скриптам этой книги выполняться до конца сеанса",
+        "Macro name:" => "Имя макроса:",
+        "Step Into" => "Войти",
+        "Open the macro in the step editor and stop before its first step" => "Открыть макрос в редакторе шагов и остановиться перед первым шагом",
+        "Create" => "Создать",
+        "Write a new macro with this name" => "Написать новый макрос с этим именем",
+        "Delete Macro" => "Удалить макрос",
+        "Do you want to delete macro “{name}”?" => "Удалить макрос «{name}»?",
+        "Delete Script" => "Удалить скрипт",
+        "Do you want to delete script “{name}”?" => "Удалить скрипт «{name}»?",
+        "Options…" => "Параметры…",
+        "This workbook also has a VBA project. Local Sheets keeps it when you save but does not run it." => {
+            "В этой книге есть и проект VBA. Local Sheets сохраняет его вместе с книгой, но не выполняет."
+        }
+        "Run Script" => "Выполнить скрипт",
+        "Shortcut key:" => "Сочетание клавиш:",
+        "Use a letter from A to Z." => "Используйте букву от A до Z.",
+        "Macro Options" => "Параметры макроса",
+        "Use a letter from A to Z for the shortcut." => "Для сочетания клавиш используйте букву от A до Z.",
+        "Selection" => "Выделение",
+        "Format Chart Area" => "Формат области диаграммы",
+        "No comments on this sheet yet. Select a cell and choose New Comment." => {
+            "На этом листе пока нет комментариев. Выделите ячейку и выберите «Новый комментарий»."
+        }
+        "Resolved" => "Решено",
+        "Reopen" => "Открыть снова",
+        "Resolve" => "Решить",
+        "Reply…" => "Ответить…",
+        "Add Watch (active cell)" => "Добавить контрольное значение (активная ячейка)",
+        "There are no shapes, pictures or charts on this sheet." => "На этом листе нет фигур, изображений и диаграмм.",
+        "Bring Forward" => "Переместить вперёд",
+        "Send Backward" => "Переместить назад",
+        "Select a chart to format it." => "Выберите диаграмму, чтобы её отформатировать.",
+        "The chart no longer exists." => "Диаграмма больше не существует.",
+        "Chart Type" => "Тип диаграммы",
+        "Legend" => "Легенда",
+        "Elements" => "Элементы",
+        "Data Labels" => "Подписи данных",
+        "Data Table" => "Таблица данных",
+        "Show Data Table" => "Показать таблицу данных",
+        "Available for column, bar, line, area and compatible combo charts." => {
+            "Доступно для гистограмм, линейчатых диаграмм, графиков, диаграмм с областями и совместимых комбинированных диаграмм."
+        }
+        "Show Legend Keys" => "Показать ключи легенды",
+        "Horizontal Borders" => "Горизонтальные границы",
+        "Vertical Borders" => "Вертикальные границы",
+        "Fill…" => "Заливка…",
+        "Colors & Layout" => "Цвета и макет",
+        "Colorful" => "Цветные",
+        "Monochrome" => "Монохромные",
+        "Layout {n}" => "Макет {n}",
+        "Width" => "Ширина",
+        "Height" => "Высота",
+        "Σ Values" => "Σ Значения",
+        "Scroll ribbon left" => "Прокрутить ленту влево",
+        "Scroll ribbon right" => "Прокрутить ленту вправо",
+        "Split tabs" => "Разделитель ярлычков",
+        "Macros preserved (not executed)" => "Макросы сохранены (не выполняются)",
+        "Click to copy" => "Щёлкните, чтобы скопировать",
+        "Numerical Count" => "Количество чисел",
+        "Minimum" => "Минимум",
+        "Maximum" => "Максимум",
+        "The cell or chart you're trying to change is on a protected sheet." => {
+            "Ячейка или диаграмма, которую вы пытаетесь изменить, находится на защищённом листе."
+        }
+        "The text box's worksheet is no longer active." => "Лист с этой надписью больше не активен.",
+        "{name} options" => "Параметры: {name}",
+        "The picture on the clipboard can't be read." => "Не удалось прочитать изображение из буфера обмена.",
+        "The picture on the clipboard is empty." => "Изображение в буфере обмена пустое.",
+        "The picture on the clipboard is too large to paste." => "Изображение в буфере обмена слишком велико для вставки.",
+        "The sheet of the cell being edited was deleted, so the entry was discarded." => "Лист с изменяемой ячейкой удалён, поэтому ввод отменён.",
+        "Sheet protection now hides the code of the cell being edited, so the entry was discarded." => {
+            "Защита листа теперь скрывает код изменяемой ячейки, поэтому ввод отменён."
+        }
+        "The cell being edited can't be entered." => "Не удаётся завершить ввод в изменяемую ячейку.",
+        "Python mode doesn't start on a cell inside another cell's spill." => {
+            "Режим Python не включается в ячейке, занятой переносом результатов из другой ячейки."
+        }
+        "Python mode can't start on this cell: its code is hidden on a protected sheet." => {
+            "Режим Python нельзя включить в этой ячейке: её код скрыт на защищённом листе."
+        }
+        "This workbook's VBA macros could not be loaded and were dropped, so they will not be in the saved file. Keep the original file." => {
+            "Макросы VBA этой книги не удалось загрузить, и они удалены, поэтому в сохранённом файле их не будет. Сохраните исходный файл."
+        }
+        "What this means" => "Что это значит",
+        "{count} items in this file were handled differently. First: {message}" => {
+            "Элементов этого файла, обработанных иначе: {count}. Первый: {message}"
+        }
+        "Select an available printer in File > Print before submitting." => "Перед отправкой выберите доступный принтер в меню «Файл» > «Печать».",
+        "The print command did not produce a PDF." => "Команда печати не создала PDF.",
+        "Couldn't decode the generated PDF." => "Не удалось декодировать созданный PDF.",
+        "A print job is already being submitted." => "Задание печати уже отправляется.",
+        "Printing is unavailable here; export a PDF instead." => "Печать здесь недоступна; экспортируйте PDF.",
+        "A clean-room, open-source, Rust-native spreadsheet. Not affiliated with Microsoft." => {
+            "Независимо разработанный табличный редактор с открытым кодом, написанный на Rust. Не связан с Microsoft."
+        }
+        "Report an issue" => "Сообщить о проблеме",
+        "Labels in first row and first column" => "Метки в первой строке и первом столбце",
+        "The input range holds column labels in its first row and sample labels in its first column." => {
+            "Первая строка входного интервала содержит метки столбцов, а первый столбец — метки выборок."
+        }
+        "Rows per sample:" => "Число строк для выборки:",
+        "Number of Variables:" => "Число переменных:",
+        "Number of Random Numbers:" => "Число случайных чисел:",
+        "Distribution:" => "Распределение:",
+        "Uniform" => "Равномерное",
+        "Binomial" => "Биномиальное",
+        "Patterned" => "Модельное",
+        "Discrete" => "Дискретное",
+        "Mean:" => "Среднее:",
+        "Standard deviation:" => "Стандартное отклонение:",
+        "p Value:" => "Значение p:",
+        "Number of trials:" => "Число испытаний:",
+        "Lambda:" => "Лямбда:",
+        "Each number is repeated, then the whole sequence; together they set how many values are written." => {
+            "Повторяется каждое число, затем вся последовательность; вместе они определяют, сколько значений будет записано."
+        }
+        "From:" => "От:",
+        "In steps of:" => "С шагом:",
+        "Repeating each number (times):" => "Повторять каждое число (раз):",
+        "Repeating each sequence (times):" => "Повторять каждую последовательность (раз):",
+        "Value and Probability Input Range:" => "Входной интервал значений и вероятностей:",
+        "Between:" => "Между:",
+        "And:" => "И:",
+        "Random Seed (blank for a new sequence):" => "Начальное число (пусто — новая последовательность):",
+        "Sampling Method:" => "Метод выборки:",
+        "Periodic" => "Периодический",
+        "Random" => "Случайный",
+        "Number of Samples:" => "Число выборок:",
+        "Period:" => "Период:",
+        "Inverse" => "Инверсия",
+        "Variable 1 Variance (known):" => "Дисперсия переменной 1 (известная):",
+        "Variable 2 Variance (known):" => "Дисперсия переменной 2 (известная):",
+        "Max Evaluations:" => "Максимум вычислений:",
+        "Integer Optimality (%):" => "Целочисленная оптимальность (%):",
+        "Convergence:" => "Сходимость:",
+        "Mutation Rate:" => "Скорость изменения:",
+        "Population Size:" => "Размер совокупности:",
+        "Random Seed:" => "Начальное случайное число:",
+        "Maximum Generations without Improvement:" => "Максимум поколений без улучшения:",
+        "All Methods" => "Все методы",
+        "Evolutionary" => "Эволюционный",
+        "Require Bounds on Variables" => "Обязательные границы для переменных",
+        "Solver Options" => "Параметры поиска решения",
+        "The model was saved to {range}." => "Модель сохранена в {range}.",
+        "Constraint Cell Reference" => "Ссылка на ячейки ограничения",
+        "Constraint Operator" => "Оператор ограничения",
+        "Constraint Value" => "Значение ограничения",
+        "Simplex LP: for linear models; integer and binary constraints by branch and bound." => {
+            "Simplex LP: для линейных моделей; целочисленные и двоичные ограничения решаются методом ветвей и границ."
+        }
+        "Evolutionary: a genetic search for models that aren't smooth; every variable cell needs bounds." => {
+            "Эволюционный: генетический поиск для негладких моделей; для каждой ячейки переменной нужны границы."
+        }
+        "GRG Nonlinear: a local optimum of a smooth model, from the current values." => {
+            "GRG Nonlinear: локальный оптимум гладкой модели, начиная с текущих значений."
+        }
+        "Reset All" => "Сбросить всё",
+        "Load/Save" => "Загрузить/сохранить",
+        "Model Range:" => "Диапазон модели:",
+        "Load" => "Загрузить",
+        "The model was loaded." => "Модель загружена.",
+        "{range} already holds data. Replace it with the model?" => "{range} уже содержит данные. Заменить их моделью?",
+        "Don't Replace" => "Не заменять",
+        "Needs an optimal or converged solution: Solver stopped before reaching one." => {
+            "Нужно оптимальное или сошедшееся решение: поиск решения остановился раньше."
+        }
+        "Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints." => {
+            "Нужен метод Simplex LP или GRG Nonlinear, цель «максимум» или «минимум» и отсутствие целочисленных ограничений."
+        }
+        "Reports:" => "Отчёты:",
+        "Answer" => "Результаты",
+        "Sensitivity" => "Устойчивость",
+        "Limits" => "Пределы",
+        "{kind}  applies to {ranges}" => "{kind}  применяется к {ranges}",
+        "Start date:" => "Начальная дата:",
+        "Date:" => "Дата:",
+        "Start time:" => "Время начала:",
+        "End time:" => "Время окончания:",
+        "Time:" => "Время:",
+        "Minimum:" => "Минимум:",
+        "Value:" => "Значение:",
+        "Show matching rows in place" => "Фильтровать список на месте",
+        "Copy matching rows elsewhere" => "Скопировать результат в другое место",
+        "List range:" => "Исходный диапазон:",
+        "Criteria range (optional):" => "Диапазон условий (необязательно):",
+        "Copy to:" => "Копировать в:",
+        "Unique rows only" => "Только уникальные записи",
+        "Sort On" => "Сортировка",
+        "Remove level" => "Удалить уровень",
+        "Locking cells or hiding formulas has no effect until you protect the worksheet (Review › Protect Sheet)." => {
+            "Блокировка ячеек и скрытие формул действуют только после защиты листа («Рецензирование» › «Защитить лист»)."
+        }
+        "Or select a category:" => "Или выберите категорию:",
+        "No functions match." => "Подходящих функций нет.",
+        "Paste name" => "Вставить имя",
+        "Paste List" => "Все имена",
+        "The sheet this dialog was opened on was deleted. Cancel, then open the dialog again on the sheet it should use." => {
+            "Лист, на котором открыто это окно, удалён. Нажмите «Отмена» и снова откройте окно на нужном листе."
+        }
+        "Local Sheets is fully drivable by agents. Every menu item, button and gesture is a command:" => {
+            "Агенты могут полностью управлять Local Sheets. Каждый пункт меню, кнопка и жест — это команда:"
+        }
+        "{count} engine commands are available. See docs/mcp.md and docs/control-protocol.md." => {
+            "Доступно команд ядра: {count}. См. docs/mcp.md и docs/control-protocol.md."
+        }
+        "Do you want to save the changes you made to this workbook?" => "Сохранить изменения, внесённые в эту книгу?",
+        "Return to the original worksheet to insert this picture, or cancel and choose another cell." => {
+            "Вернитесь на исходный лист, чтобы вставить это изображение, или отмените вставку и выберите другую ячейку."
+        }
+        "Synthetic input from the control channel can't open a link: press OK yourself to open it." => {
+            "Программный ввод из канала управления не может открыть ссылку: чтобы открыть её, нажмите OK сами."
+        }
+        "Width: {size} ({pixels} pixels)" => "Ширина: {size} ({pixels} пикс.)",
+        "Height: {size} ({pixels} pixels)" => "Высота: {size} ({pixels} пикс.)",
+        "Hyperlink" => "Гиперссылка",
+        "(Select All)" => "(Выделить все)",
+        "(Select All Search Results)" => "(Выделить все результаты поиска)",
+        "(Blanks)" => "(Пустые)",
+        "Show Details" => "Показать детали",
+        "Copy Cells" => "Копировать ячейки",
+        "Fill Series" => "Заполнить",
+        "Fill Formatting Only" => "Заполнить только форматы",
+        "Fill Without Formatting" => "Заполнить без форматирования",
+        "Fill Days" => "Заполнить по дням",
+        "Fill Weekdays" => "Заполнить по рабочим дням",
+        "Fill Months" => "Заполнить по месяцам",
+        "Fill Years" => "Заполнить по годам",
+        "Auto Fill Options" => "Параметры автозаполнения",
+        "Click once to follow. Click and hold to select this cell." => {
+            "Щёлкните один раз, чтобы перейти. Щёлкните и удерживайте, чтобы выделить ячейку."
+        }
+        "Page {n}" => "Страница {n}",
+        "Record your actions as a macro" => "Записать действия как макрос",
+        "Record steps relative to the cells selected when recording starts, so the macro works on other data" => {
+            "Записывать шаги относительно ячеек, выделенных в начале записи, чтобы макрос работал с другими данными"
+        }
+        "Write a macro step by step" => "Написать макрос шаг за шагом",
+        "Run a macro on the selection" => "Выполнить макрос для выделенного диапазона",
+        "No macros in this workbook" => "В этой книге нет макросов",
+        "Table Name:" => "Имя таблицы:",
+        "Table name" => "Имя таблицы",
+        "Resize\nTable" => "Размер\nтаблицы",
+        "Header Row" => "Строка заголовка",
+        "Total Row" => "Строка итогов",
+        "Banded Rows" => "Чередующиеся строки",
+        "First Column" => "Первый столбец",
+        "Last Column" => "Последний столбец",
+        "Banded Columns" => "Чередующиеся столбцы",
+        "More Table Styles" => "Другие стили таблиц",
+        "Data Table: With Legend Keys" => "Таблица данных: с ключами легенды",
+        "Data Table: No Legend Keys" => "Таблица данных: без ключей легенды",
+        "Data Table: None" => "Таблица данных: нет",
+        "Advanced" => "Дополнительно",
+        "Outline Settings" => "Параметры структуры",
+        "Paste Names…" => "Вставить имена…",
+        "Medium" => "Средняя",
+        "Table Style Light {n}" => "Стиль таблицы: светлый {n}",
+        "Table Style Medium {n}" => "Стиль таблицы: средний {n}",
+        "Table Style Dark {n}" => "Стиль таблицы: тёмный {n}",
+        "¥ Chinese (PRC)" => "¥ Китайский (КНР)",
+        "₹ English (India)" => "₹ Английский (Индия)",
+        "CHF German (Switzerland)" => "CHF Немецкий (Швейцария)",
+        "Rp Indonesian" => "Rp Индонезийский",
+        "₩ Korean" => "₩ Корейский",
+        "R$ Portuguese (Brazil)" => "R$ Португальский (Бразилия)",
+        "₽ Russian" => "₽ Русский",
+        "Format Painter" => "Формат по образцу",
+        "Border presets" => "Готовые границы",
+        "Text that Contains" => "Текст содержит",
+        "A Date Occurring" => "Содержит дату",
+        "New Formatting Rule" => "Создание правила форматирования",
+        "Insert an equation, or pick one from the gallery" => "Вставить уравнение или выбрать его из коллекции",
+        "Insert {symbol}" => "Вставить {symbol}",
+        "Letter" => "Letter",
+        "Legal" => "Legal",
+        "Tabloid" => "Tabloid",
+        "Executive" => "Executive",
+        "Japanese Postcard" => "Японская открытка",
+        "Japanese Double Postcard" => "Японская двойная открытка",
+        "Japanese Envelope #3" => "Японский конверт № 3",
+        "Japanese Envelope #4" => "Японский конверт № 4",
+        "Japanese Envelope Kaku #2" => "Японский конверт Kaku № 2",
+        "Japanese Envelope Kaku #3" => "Японский конверт Kaku № 3",
+        "B4 (ISO)" => "B4 (ISO)",
+        "B5 (ISO)" => "B5 (ISO)",
+        "B6 (ISO)" => "B6 (ISO)",
+        "Sheet" => "Лист",
+        "Can't Undo" => "Нельзя отменить",
+        "Undo {action}" => "Отменить: {action}",
+        "Theme" => "Тема",
+        "New\nWindow" => "Новое\nокно",
+        "New Window" => "Новое окно",
+        "Arrange\nAll" => "Упорядочить\nвсе",
+        "Arrange All" => "Упорядочить все",
+        "Switch\nWindows" => "Перейти в\nдругое окно",
+        "Switch Windows" => "Перейти в другое окно",
+        "row" => "строк",
+        "column" => "столбцов",
+        "range" => "диапазон",
+        "value" => "значение",
+        "parameter" => "параметр",
+        "times" => "раз",
+        "any" => "любое",
+        "anything" => "что угодно",
+        "numbers" => "числа",
+        "text" => "текст",
+        "dates" => "даты",
+        "equals" => "равна",
+        "contains" => "содержит",
+        "script" => "скрипт",
+        "Quadratic formula" => "Формула корней квадратного уравнения",
+        "Binomial theorem" => "Бином Ньютона",
+        "Area of a circle" => "Площадь круга",
+        "Euler's identity" => "Тождество Эйлера",
+        "2×2 matrix" => "Матрица 2×2",
+        "Pie chart" => "Круговая диаграмма",
+        "Plus" => "Плюс",
+        "Minus" => "Минус",
+        "Lock" => "Замок",
+        "Picture" => "Изображение",
+        "Book" => "Книга",
+        "Folder" => "Папка",
+        "Calculator" => "Калькулятор",
+        "Pen" => "Перо",
+        "Trace" => "Трассировка",
+        "Scroll up" => "Прокрутить вверх",
+        "Scroll down" => "Прокрутить вниз",
+        "Scroll left" => "Прокрутить влево",
+        "Scroll right" => "Прокрутить вправо",
+        "Anova: Two-Factor With Replication" => "Двухфакторный дисперсионный анализ с повторениями",
+        "Anova: Two-Factor Without Replication" => "Двухфакторный дисперсионный анализ без повторений",
+        "Fourier Analysis" => "Анализ Фурье",
+        "Random Number Generation" => "Генерация случайных чисел",
+        "Sampling" => "Выборка",
+        "z-Test: Two Sample for Means" => "Двухвыборочный z-тест для средних",
+        "of:" => "в:",
+        "Leave it empty when no step uses Output. A token such as Input.right keeps it beside the data." => {
+            "Оставьте пустым, если ни один шаг не использует Output. Токен вроде Input.right размещает вывод рядом с данными."
+        }
+        "Cancel" => "Отмена",
+        "Don't Save" => "Не сохранять",
+        "Do you want to save the changes you made to {title}?" => "Сохранить изменения, внесённые в {title}?",
+        "Open a workbook first." => "Сначала откройте книгу.",
+        "Select the table to format first." => "Сначала выделите таблицу, которую нужно отформатировать.",
+        "Close the macro step editor first: it keeps its window until it closes itself, so its steps and debug run are not lost." => {
+            "Сначала закройте редактор шагов макроса: его окно остаётся открытым, пока он не закроется сам, чтобы не потерять шаги и отладку."
+        }
         _ => return None,
     })
 }
