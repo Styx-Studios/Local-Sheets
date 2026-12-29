@@ -70,6 +70,8 @@ pub struct Dialog {
     /// The first text or number field still has to take keyboard focus (set when a form opens,
     /// used once): like Excel, Column Width opens ready to type, its value selected.
     focus_first_field: bool,
+    /// That field: the ones after it don't ask for the keyboard too, or none of them would have it.
+    first_field: Option<egui::Id>,
     picture_inbox: Option<crate::Inbox>,
     picture_target: Option<(u64, usize)>,
     /// The dialog this one was opened from (Name Manager › New…): it comes back when this closes.
@@ -251,6 +253,7 @@ impl Dialog {
             result: None,
             show_password: false,
             focus_first_field: true,
+            first_field: None,
             picture_inbox: None,
             picture_target: None,
             back: None,
@@ -278,6 +281,7 @@ impl Dialog {
             result: None,
             show_password: false,
             focus_first_field: false,
+            first_field: None,
             picture_inbox: None,
             picture_target: None,
             back: None,

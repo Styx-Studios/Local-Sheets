@@ -631,7 +631,7 @@ pub(super) fn scrolling_body<R>(ui: &mut egui::Ui, id: &str, outside: f32, body:
 /// Keeps asking until the field really has focus: a new window's first frame is an invisible
 /// sizing pass where a focus request is ignored.
 pub(super) fn take_first_focus(d: &mut Dialog, r: &egui::Response) {
-    if !d.focus_first_field {
+    if !d.focus_first_field || *d.first_field.get_or_insert(r.id) != r.id {
         return;
     }
     if !r.has_focus() {
