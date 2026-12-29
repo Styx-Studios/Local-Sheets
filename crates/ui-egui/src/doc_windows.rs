@@ -217,9 +217,9 @@ impl DocWindows {
                 && let Some(previous) = focused.filter(|p| *p != target && app.session.window(*p).is_some())
             {
                 // The user moved to another window: the previous window's draft is entered there,
-                // as Enter would. One its workbook refuses stays open in that window.
+                // as Enter would. One its workbook refuses stays open in that window, which says why.
                 app.enter_window(previous);
-                let _ = app.settle_drafts();
+                app.settled();
             }
             app.enter_window(target);
         }

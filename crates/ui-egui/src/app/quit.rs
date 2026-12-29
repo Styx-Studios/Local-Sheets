@@ -113,8 +113,8 @@ impl SheetApp {
         self.close_saved(quitting, ctx);
     }
 
-    /// [`Self::settle_drafts`] before a close or the File view: whether nothing typed is left, the reason shown when something is.
-    pub(super) fn settled(&mut self) -> bool {
+    /// [`Self::settle_drafts`] before a close, the File view or another window: whether nothing typed is left, the reason shown when something is.
+    pub(crate) fn settled(&mut self) -> bool {
         let Err(e) = self.settle_drafts() else { return true };
         // A refused cell already shows its own message.
         if self.message.is_none() {

@@ -365,6 +365,31 @@ fn menu_commands_follow_the_focused_window_and_leaving_a_window_enters_its_draft
     assert_eq!(desk.app.session.documents()[0].wb.active().unwrap().value(CellRef::new(0, 1)), Value::text("menu"));
 }
 
+/// The name of a sheet that is refused stays open in the window that was left, and that window says why.
+#[test]
+fn leaving_a_window_with_a_refused_sheet_name_says_so_there() {
+    let mut desk = Desk::new(true);
+    desk.app.run("file.new", json!({})).unwrap();
+    desk.frames(3);
+    let (w1, w2) = (desk.window_of(0), desk.window_of(1));
+    (desk.app.grid.renaming_tab, desk.app.grid.rename_text) = (Some(0), "a/b".into());
+    desk.frames(2);
+    assert!(desk.app.grid.renaming_tab.is_some() && desk.app.message.is_none());
+
+    let (v1, v2) = (desk.viewport(w1), desk.viewport(w2));
+    INFOS.with(|i| {
+        let mut i = i.borrow_mut();
+        i.entry(v1).or_default().focused = Some(true);
+        i.entry(v2).or_default().focused = Some(false);
+    });
+    desk.frames(2);
+    assert_eq!(desk.app.session.active_window(), Some(w1), "the person is where they went");
+    assert!(desk.app.message.is_none(), "which has nothing to say");
+    desk.app.enter_window(w2);
+    assert_eq!((desk.app.grid.renaming_tab, desk.app.grid.rename_text.as_str()), (Some(0), "a/b"), "still open");
+    assert!(desk.app.message.is_some(), "and nothing says why it was refused");
+}
+
 #[test]
 fn feedback_from_opening_a_workbook_shows_in_its_new_window() {
     let mut desk = Desk::new(true);
