@@ -536,10 +536,18 @@ pub fn source_path(path: &str) -> Option<std::path::PathBuf> {
     std::path::absolute(path).ok()
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How many paths [`same_file`] looked up on the disk, which can be a network that does not answer.
+    pub(crate) static LOOKED_UP: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Whether the two paths are one file, however each is written: letter case, a relative path, a link. A file
 /// that isn't there is told by its folder and its name.
 pub fn same_file(a: &str, b: &str) -> bool {
     let real = |path: &str| {
+        #[cfg(test)]
+        LOOKED_UP.with(|n| n.set(n.get() + 1));
         let path = std::path::absolute(path).ok()?;
         std::fs::canonicalize(&path).ok().or_else(|| {
             let name = path.file_name()?.to_str()?;

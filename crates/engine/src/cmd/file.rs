@@ -114,7 +114,13 @@ impl Session {
     /// Refuses to write over a file that a workbook has open: the next Save there would silently undo what is
     /// written now. `whole`: the active workbook is saved, so its own file is the one place it may go; an export
     /// goes over no open workbook at all.
+    ///
+    /// A save to the very path the workbook has looks at no other: that is every plain Save and AutoSave, and the
+    /// file of another workbook can be on a network that does not answer.
     pub fn refuse_open_file(&self, path: &str, whole: bool) -> Result<()> {
+        if whole && self.active().is_some_and(|d| d.path.as_deref() == Some(path)) {
+            return Ok(());
+        }
         let has_it = |d: &&DocState| d.path.as_deref().is_some_and(|open| crate::io::same_file(open, path));
         let own = self.active().map(|d| d.uid);
         let Some(open) = self.documents().iter().filter(|d| !whole || Some(d.uid) != own).find(has_it) else { return Ok(()) };

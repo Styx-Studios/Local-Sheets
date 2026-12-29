@@ -5798,3 +5798,25 @@ fn a_file_that_is_open_is_not_opened_twice() {
         assert_eq!((opened["alreadyOpen"].as_bool(), s.documents().len(), s.active_index()), (Some(true), 2, 0), "{way}");
     }
 }
+
+/// A plain save, and AutoSave with it, goes on when the folder of another open workbook does not answer.
+#[test]
+fn saving_a_workbook_where_it_is_looks_up_no_other_file() {
+    let dir = OwnFolder::new("plain-save");
+    let mut s = Session::new();
+    for name in ["Far.xlsx", "Mine.xlsx"] {
+        s.execute("file.new", json!({})).unwrap();
+        s.execute("cell.set", json!({"cell": "A1", "input": name})).unwrap();
+        s.execute("file.save", json!({"path": dir.path(name)})).unwrap();
+    }
+    s.execute("cell.set", json!({"cell": "A1", "input": "mine"})).unwrap();
+    let looked_up = |s: &mut Session, params: serde_json::Value| {
+        crate::io::LOOKED_UP.with(|n| n.set(0));
+        s.execute("file.save", params).unwrap();
+        crate::io::LOOKED_UP.with(std::cell::Cell::get)
+    };
+    assert_eq!(looked_up(&mut s, json!({})), 0);
+    assert_eq!(looked_up(&mut s, json!({"path": dir.path("Mine.xlsx")})), 0);
+    assert!(!s.active().unwrap().is_dirty());
+    assert!(looked_up(&mut s, json!({"path": dir.path("Other.xlsx")})) > 0, "another place is compared with what is open");
+}
