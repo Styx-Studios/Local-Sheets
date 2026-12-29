@@ -156,19 +156,21 @@ fn enter_on_a_focused_cancel_cancels() {
     a_macro_that_asks(&mut h);
     h.get_by_label("Run").click();
     h.run_steps(3);
-    h.get_by_label("Cancel").focus();
+    // The list behind the question has a Cancel too.
+    h.query_all_by_label("Cancel").last().unwrap().focus();
     h.run_steps(2);
     press(&mut h, Key::Enter);
     assert!(h.state().macros.question.is_none());
     assert_eq!(value(&h, "B1"), text("old"));
 
     // The same in a form, whose OK Enter presses from anywhere else.
+    let mut h = harness();
     let height = |h: &App| h.state().session.active().unwrap().wb.active().unwrap().row_height(0);
     let before = height(&h);
     h.state_mut().open_dialog("rowHeight", json!({}));
     h.run_steps(4);
     h.event(Event::Text("60".into()));
-    h.get_by_label_contains("Cancel").focus();
+    h.query_all_by_label_contains("Cancel").last().unwrap().focus();
     h.run_steps(2);
     press(&mut h, Key::Enter);
     assert_eq!((dialog(&h), height(&h)), (None, before));
@@ -415,7 +417,7 @@ fn enter_in_a_text_of_one_line_confirms_the_dialog() {
         h.run_steps(4);
         h.event(Event::Text("Total".into()));
         h.run_steps(2);
-        assert_eq!(h.state().dialog.as_ref().unwrap().values["text"], json!("Total"), "{name}");
+        assert_eq!(h.state().dialog.as_ref().unwrap().values.get("text"), Some(&json!("Total")), "{name}");
         press(&mut h, Key::Enter);
         assert_eq!(dialog(&h), None, "{name}: Enter did not confirm");
         assert!(h.state().message.is_none(), "{name}: {:?}", h.state().message);

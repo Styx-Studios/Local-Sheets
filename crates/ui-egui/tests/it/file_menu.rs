@@ -480,7 +480,8 @@ fn the_palette_export_as_pdf_asks_where_to_save() {
     assert!(h.state().message.is_none());
     let d = h.state().session.active().unwrap();
     assert!(d.path.is_none(), "a PDF is a copy, not the workbook's file");
-    // Other params survive the round trip through the picker.
+    // Other params survive the round trip through the picker. Without the first copy, or it would ask about replacing it.
+    std::fs::remove_file(dir.join("Report.pdf")).unwrap();
     h.state_mut().run_or_alert("file.exportPdf", serde_json::json!({"range": "nope"}));
     assert!(h.state().message.is_some(), "a bad range is reported, not swallowed");
     // A path in the params skips the picker.

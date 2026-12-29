@@ -26,7 +26,8 @@ fn the_question_before_closing_a_workbook_is_in_portuguese() {
     for text in ["Do you want to save", "Don't Save", "Cancel"] {
         assert!(h.query_all_by_label(text).next().is_none(), "{text:?} is still in English");
     }
-    h.get_by_label("Cancelar").click();
+    // The formula bar has a Cancelar of its own, drawn before.
+    h.query_all_by_label("Cancelar").last().unwrap().click();
     h.run_steps(3);
     assert!(h.state().dialog.is_none(), "the translated button still answers");
 }

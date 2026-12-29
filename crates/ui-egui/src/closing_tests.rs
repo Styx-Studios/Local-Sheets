@@ -509,7 +509,7 @@ fn the_update_card_of_the_frame_refuses_over_an_unsaved_workbook() {
     h.run_steps(3);
     h.get_by_label("UPDATE AND RESTART").click();
     h.run_steps(3);
-    h.get_by_label_contains("Save or close your open work first");
+    h.get_by_label_contains("Save or close your workbooks first");
     assert!(h.state().session.documents().iter().any(localsheets_engine::DocState::is_dirty) && !h.state().allow_close);
 }
 
@@ -786,6 +786,16 @@ fn asks_to_save(app: &SheetApp) -> bool {
 
 fn header_typed(app: &mut SheetApp) {
     crate::paper_view::start_editing(app);
+    // The page is found, and the editor opened, as the sheet is drawn.
+    let ctx = egui::Context::default();
+    for _ in 0..4 {
+        let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 900.0)));
+        let mut output = ctx.run_ui(egui::RawInput { screen_rect, ..Default::default() }, |ui| {
+            app.logic(ui.ctx());
+            app.ui(ui);
+        });
+        output.textures_delta.clear();
+    }
     saved(app);
     app.grid.hf_edit.as_mut().unwrap().texts[1] = "Typed".into();
 }
@@ -887,7 +897,9 @@ fn a_save_that_leaves_changes_brings_the_question_back() {
         h.run_steps(3);
         let app = h.state();
         if what == "saved" {
-            assert!(app.allow_close && app.session.documents().is_empty() && book.exists());
+            // The frames after the last workbook closed drew a new one.
+            let left = app.session.documents().iter().any(|d| d.is_dirty() || d.path.is_some());
+            assert_eq!((app.allow_close, left, book.exists(), &app.message), (true, false, true, &None));
         } else {
             assert!(asks_to_save(app) && !app.allow_close, "{what}: the question is gone");
             assert!(app.session.active().unwrap().is_dirty(), "{what}");

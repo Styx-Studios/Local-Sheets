@@ -202,6 +202,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Protect\nWorkbook" => "Proteger\nPasta de Trabalho",
         "Allow Edit\nRanges" => "Permitir Edição\nde Intervalos",
         "Allow Edit Ranges" => "Permitir Edição de Intervalos",
+        "Allow Edit Ranges…" => "Permitir Edição de Intervalos…",
         "Unprotect\nSheet" => "Desproteger\nPlanilha",
         "Protect Sheet…" => "Proteger Planilha…",
         "Unprotect Sheet…" => "Desproteger Planilha…",

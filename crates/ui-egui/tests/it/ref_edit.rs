@@ -441,6 +441,7 @@ fn a_deleted_sheet_is_not_taken_for_one_inserted_in_its_place() {
 
     // Cancel doesn't put the old selection onto the new sheet.
     h.state_mut().message = None;
+    h.run_steps(1); // The dialog hears the keyboard once it is seen with nothing over it.
     key(&mut h, Key::Escape, Modifiers::NONE);
     assert!(h.state().dialog.is_none());
     assert_eq!(selection(&h), (0, "C3".into()), "the selection on the new sheet is left alone");
@@ -1117,6 +1118,7 @@ fn a_sheet_deleted_and_another_inserted_in_one_batch_is_not_taken_for_a_rename()
     let message = h.state().message.as_ref().map(|m| m.1.clone()).unwrap_or_default();
     assert!(message.contains("was deleted"), "{message}");
     h.state_mut().message = None;
+    h.run_steps(1); // The dialog hears the keyboard once it is seen with nothing over it.
     key(&mut h, Key::Escape, Modifiers::NONE);
     assert!(h.state().dialog.is_none());
     assert_eq!(selection(&h), (0, "C3".into()), "cancelling does not put the old selection onto the new sheet");
@@ -1175,6 +1177,7 @@ fn replacement_is_refused(h: &mut H, index: usize) {
     let b2 = h.state().session.active().unwrap().wb.sheets[index].value(CellRef::parse("B2").unwrap());
     assert!(b2.is_empty(), "Goal Seek changed nothing on the new sheet: {b2:?}");
     h.state_mut().message = None;
+    h.run_steps(1); // The dialog hears the keyboard once it is seen with nothing over it.
     key(h, Key::Escape, Modifiers::NONE);
     assert!(h.state().dialog.is_none());
     assert_eq!(selection(h), (index, "C3".into()), "cancelling does not put the old selection onto the new sheet");
