@@ -217,6 +217,12 @@ fn every_dialog_fits_the_narrow_window() {
             h.state_mut().open_dialog(name, params);
             h.run_steps(4);
             assert_eq!(h.state().dialog.as_ref().map(|d| d.name.as_str()), Some(name), "{name} did not open");
+            if name == "saveChanges" {
+                // A question, not a window that is moved about.
+                let area = h.ctx.memory(|m| m.area_rect(egui::Id::unique("dialog").with(name))).expect("saveChanges draws no question");
+                assert!(h.ctx.content_rect().contains_rect(area), "{name}: {area:?}");
+                return;
+            }
             assert!(assert_windows_inside(&h, name, MIN_WIDTH) >= 1, "{name} draws no window");
         }));
         if let Err(panic) = outcome {

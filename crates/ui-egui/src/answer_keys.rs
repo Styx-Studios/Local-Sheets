@@ -254,6 +254,12 @@ pub(crate) fn forget(ctx: &Context, place: Id) {
     ctx.data_mut(|d| d.get_temp_mut_or_default::<Shown>(shown_id()).remove(&key));
 }
 
+/// From now on `viewport` draws another window. What was asked there was about the one before it, so what the
+/// new one asks is new, even when it looks the same and the keyboard is on the same button.
+pub(crate) fn another_window(ctx: &Context, viewport: ViewportId) {
+    ctx.data_mut(|d| d.get_temp_mut_or_default::<Shown>(shown_id()).retain(|(window, _), _| *window != viewport));
+}
+
 /// What [`asking`] said in this pass of the question at `place`; one that never called it is not asking.
 pub(crate) fn turn_of(ctx: &Context, place: Id) -> Turn {
     let key = (ctx.viewport_id(), place);

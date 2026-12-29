@@ -25,6 +25,7 @@ mod insert_function;
 mod names;
 mod paste;
 mod ref_edit;
+mod save_changes;
 mod show;
 mod spelling;
 mod zoom;

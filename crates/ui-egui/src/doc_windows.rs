@@ -122,6 +122,7 @@ impl DocWindows {
         if root_closed {
             // The window the engine brought forward, else the most recently focused.
             let next = app.session.active_window().and_then(|w| self.find(w)).or_else(|| self.list.active());
+            crate::answer_keys::another_window(ctx, egui::ViewportId::ROOT);
             match next {
                 Some(id) => self.viewports.adopt(ctx, &self.list, id),
                 None => self.viewports.set_root(None),

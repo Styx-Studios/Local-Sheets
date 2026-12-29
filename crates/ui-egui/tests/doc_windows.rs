@@ -19,6 +19,9 @@ thread_local! {
     static SENT: RefCell<Vec<(ViewportId, ViewportCommand)>> = const { RefCell::new(Vec::new()) };
     /// Input events for a window's next frame (a key pressed in it).
     static EVENTS: RefCell<Vec<(ViewportId, egui::Event)>> = const { RefCell::new(Vec::new()) };
+    /// What a screen reader hears of each viewport: the name of what has the keyboard, once
+    /// [`Desk::listen`] turned it on.
+    static FOCUSED: RefCell<egui::ViewportIdMap<String>> = RefCell::new(egui::ViewportIdMap::default());
 }
 
 fn take_events(viewport: ViewportId) -> Vec<egui::Event> {
@@ -28,8 +31,12 @@ fn take_events(viewport: ViewportId) -> Vec<egui::Event> {
     its.into_iter().map(|(_, event)| event).collect()
 }
 
-fn record(mut out: egui::FullOutput) {
+fn record(viewport: ViewportId, mut out: egui::FullOutput) {
     out.textures_delta.clear(); // not painted
+    if let Some(tree) = &out.platform_output.accesskit_update {
+        let name = tree.nodes.iter().find(|(id, _)| *id == tree.focus).and_then(|(_, node)| node.label()).unwrap_or_default().to_owned();
+        FOCUSED.with(|f| f.borrow_mut().insert(viewport, name));
+    }
     SENT.with(|s| {
         let mut s = s.borrow_mut();
         for (id, v) in &out.viewport_output {
@@ -56,7 +63,7 @@ impl Desk {
             input.viewports.entry(id).or_default().parent = Some(viewport.ids.parent);
             input.events = take_events(id);
             let mut cb = viewport.viewport_ui_cb;
-            record(ctx.run_ui(input, |ui| cb(ui)));
+            record(id, ctx.run_ui(input, |ui| cb(ui)));
         });
         let mut session = Session::new();
         session.new_workbook();
@@ -86,7 +93,7 @@ impl Desk {
             windows.logic(app, &ctx);
             windows.show(app, ui);
         });
-        record(out);
+        record(ViewportId::ROOT, out);
         // Close buttons are one-shot events.
         INFOS.with(|i| i.borrow_mut().values_mut().for_each(|v| v.events.clear()));
         SENT.with(|s| s.borrow().clone())
@@ -146,6 +153,25 @@ impl Desk {
         for pressed in [true, false] {
             self.events(viewport, [egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers }]);
         }
+    }
+
+    /// The name of what has the keyboard in window `window`.
+    fn focused(&mut self, window: u64) -> String {
+        self.ctx.enable_accesskit();
+        self.frames(1);
+        let viewport = self.viewport(window);
+        FOCUSED.with(|f| f.borrow().get(&viewport).cloned()).unwrap_or_default()
+    }
+
+    /// Tab, in window `window`, until the control called `name` has the keyboard.
+    fn tab_to(&mut self, window: u64, name: &str) {
+        for _ in 0..12 {
+            if self.focused(window) == name {
+                return;
+            }
+            self.key_in(window, egui::Key::Tab, egui::Modifiers::NONE);
+        }
+        panic!("Tab does not reach {name}");
     }
 
     fn type_in(&mut self, window: u64, text: &str) {
@@ -295,6 +321,34 @@ fn quit_asks_about_each_unsaved_workbook_in_its_window_and_cancel_stops() {
     assert_eq!(desk.app.dialog.as_ref().map(|d| d.name()), Some("saveChanges"));
     let sent = desk.answer(SaveAnswer::DontSave);
     assert!(sent_to(&sent, ViewportId::ROOT, &ViewportCommand::Close), "both answered: the app quits: {sent:?}");
+}
+
+/// The window of the first workbook goes with the answer, and the next one takes its place in the same native
+/// window, where the keyboard was on the same button of the same question.
+#[test]
+fn the_enter_that_does_not_save_one_workbook_is_not_the_answer_about_the_next() {
+    use egui::{Key, Modifiers};
+    for from_file_view in [true, false] {
+        let mut desk = Desk::new(true);
+        desk.app.run("cell.set", json!({"cell": "A1", "input": "1"})).unwrap();
+        desk.app.run("file.new", json!({})).unwrap();
+        desk.app.run("cell.set", json!({"cell": "A1", "input": "2"})).unwrap();
+        desk.frames(3);
+        let (w1, w2) = (desk.window_of(0), desk.window_of(1));
+        assert_eq!(desk.windows.root_window(), Some(w1));
+        desk.app.enter_window(w1);
+        if from_file_view {
+            desk.app.open_backstage(localsheets_ui_egui::backstage::Page::Home);
+        }
+        desk.frames(2);
+        desk.frame_with(|app, ctx| app.request_quit(ctx));
+        desk.frames(2);
+        desk.tab_to(w1, "Don't Save");
+        desk.key_in(w1, Key::Enter, Modifiers::NONE);
+        assert_eq!(desk.app.session.documents().len(), 1, "the one that was read");
+        assert_eq!(desk.app.dialog.as_ref().map(|d| d.name()), Some("saveChanges"));
+        assert_ne!(desk.focused(w2), "Don't Save", "from the File view: {from_file_view}: nobody went to that button of this question");
+    }
 }
 
 #[test]

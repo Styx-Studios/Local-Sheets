@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use egui::Modifiers;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable as _;
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use localsheets_engine::Session;
 use localsheets_engine::core::{CellRef, Value};
 use serde_json::json;
@@ -249,6 +249,80 @@ fn a_held_key_answers_about_one_workbook_only() {
         press(&mut h, key);
         assert_eq!(dialog(&h), Some("saveChanges"), "{key:?}: no button of the new question has the focus yet");
     }
+}
+
+/// What has the keyboard, as a screen reader names it.
+fn focused(h: &App) -> String {
+    let named = |label: &&str| h.query_all_by_label(label).any(|node| node.accesskit_node().is_focused());
+    ["Don't Save", "Cancel", "Save"].iter().find(|label| named(label)).map_or_else(|| "something else".to_owned(), |label| (*label).to_owned())
+}
+
+/// Asked about over the sheet and over the File view, with what they draw behind it.
+#[test]
+fn tab_goes_round_the_three_buttons_of_save_changes() {
+    for from_file_view in [false, true] {
+        let mut h = harness();
+        run(&mut h, "cell.set", json!({"cell": "A1", "input": "mine"}));
+        if from_file_view {
+            h.state_mut().open_backstage(crate::backstage::Page::Home);
+            h.run_steps(2);
+        }
+        h.state_mut().run_or_alert("file.close", json!({}));
+        h.run_steps(3);
+        assert_eq!(dialog(&h), Some("saveChanges"));
+        let was = active(&h);
+        let mut reached = Vec::new();
+        for _ in 0..6 {
+            press(&mut h, Key::Tab);
+            reached.push(focused(&h));
+        }
+        assert_eq!(reached, ["Don't Save", "Cancel", "Save", "Don't Save", "Cancel", "Save"], "from the File view: {from_file_view}");
+        assert_eq!(active(&h), was, "Tab moved the cell behind the question");
+    }
+}
+
+/// Enter saves when the focus is on no button; on one it is that button's click. Escape cancels.
+#[test]
+fn enter_on_save_changes_saves_and_escape_cancels() {
+    for (tabs, key, saves, open) in [(0, Key::Enter, 1, true), (0, Key::Escape, 0, false), (2, Key::Enter, 0, false), (2, Key::Escape, 0, false)] {
+        let asked = std::rc::Rc::new(std::cell::Cell::new(0));
+        let count = asked.clone();
+        let mut h = harness_with(Services {
+            pick_save: Some(Box::new(move |_| {
+                count.set(count.get() + 1);
+                None
+            })),
+            ..Default::default()
+        });
+        run(&mut h, "cell.set", json!({"cell": "A1", "input": "mine"}));
+        h.state_mut().run_or_alert("file.close", json!({}));
+        h.run_steps(3);
+        for _ in 0..tabs {
+            press(&mut h, Key::Tab);
+        }
+        press(&mut h, key);
+        assert_eq!((asked.get(), dialog(&h).is_some()), (saves, open), "{tabs} tabs, {key:?}");
+        assert_eq!(value(&h, "A1"), text("mine"), "{tabs} tabs, {key:?}");
+    }
+}
+
+/// A message over the question hears the keys alone, and the question hears them again after it.
+#[test]
+fn a_message_over_save_changes_answers_first() {
+    let mut h = harness();
+    run(&mut h, "cell.set", json!({"cell": "A1", "input": "mine"}));
+    h.state_mut().run_or_alert("file.close", json!({}));
+    h.run_steps(3);
+    // The second time its layer is one egui knows already.
+    for _ in 0..2 {
+        h.state_mut().message = Some(("Local Sheets".into(), "Not saved".into()));
+        h.run_steps(3);
+        press(&mut h, Key::Escape);
+        assert!(h.state().message.is_none());
+        assert_eq!(dialog(&h), Some("saveChanges"), "one Escape closed both");
+    }
+    press(&mut h, Key::Escape);
+    assert_eq!(dialog(&h), None);
 }
 
 /// A message over a dialog, and over the question of a macro: only the one on top hears each key.

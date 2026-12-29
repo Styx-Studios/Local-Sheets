@@ -10,6 +10,7 @@ use super::insert_function::insert_function;
 use super::names::{name_manager, paste_name};
 use super::paste::{paste_special, paste_special_shortcuts};
 use super::ref_edit::{RefLabel, SHEET_DELETED, end_pick, home_sheet_deleted, place_window, ref_edit, window_shown};
+use super::save_changes;
 use super::spelling::spelling;
 use super::zoom::zoom;
 use super::{Dialog, Field, Json, Map, RefPick, SheetApp, json, vec2};
@@ -190,7 +191,8 @@ fn begin_pass(app: &mut SheetApp, ctx: &egui::Context, d: &mut Dialog, window_id
         // Another of the same kind may have been here in the last pass.
         answer_keys::forget(ctx, window_id);
     }
-    let turn = answer_keys::asking(ctx, egui::LayerId::new(egui::Order::Middle, window_id), window_id, window_id);
+    let order = if d.name == save_changes::NAME { egui::Order::Foreground } else { egui::Order::Middle };
+    let turn = answer_keys::asking(ctx, egui::LayerId::new(order, window_id), window_id, window_id);
     if turn == answer_keys::Turn::New {
         crate::app_menus::close_all(app, ctx);
     }
@@ -222,6 +224,10 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
             app.dialog = Some(d);
         }
         return;
+    }
+    if d.name == save_changes::NAME {
+        let settled = save_changes::save_changes(app, ctx, &d, window_id, turn);
+        return leave(app, home, d, !settled);
     }
     if d.name == "pasteSpecial" && turn == answer_keys::Turn::Ours {
         paste_special_shortcuts(&mut d, ctx);
@@ -405,22 +411,6 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                         save_copy(app, &fmt, path);
                     }
                 }
-                "saveChanges" => {
-                    ui.label(match d.values.get("title").and_then(Json::as_str) {
-                        Some(title) => tr(ui, "Do you want to save the changes you made to {title}?").replace("{title}", title),
-                        None => tr(ui, "Do you want to save the changes you made to this workbook?").to_owned(),
-                    });
-                    let quitting = d.values.get("quit").and_then(Json::as_bool) == Some(true);
-                    ui.horizontal(|ui| {
-                        for (label, answer) in
-                            [("Don't Save", crate::SaveAnswer::DontSave), ("Cancel", crate::SaveAnswer::Cancel), ("Save", crate::SaveAnswer::Save)]
-                        {
-                            if ui.button(tr(ui, label)).clicked() && app.answer_save_changes(answer, quitting, ui.ctx()) {
-                                open = false;
-                            }
-                        }
-                    });
-                }
                 "start" => {
                     ui.heading(tr(ui, "Start a new workbook"));
                     ui.horizontal_wrapped(|ui| {
@@ -528,6 +518,12 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
         // `ui.dialog.cancel` gets the error instead and keeps the dialog, so it can act on it.
         app.message = Some((d.title.clone(), crate::clean_error(&e)));
     }
+    leave(app, home, d, open);
+}
+
+/// End of the pass of the dialog `d` of the window `home`: it stays, waits behind the one it opened, or gives
+/// way to the one it came from.
+fn leave(app: &mut SheetApp, home: Option<u64>, mut d: Dialog, open: bool) {
     if app.ui_window() != home {
         // A command run from the dialog switched windows: whatever it opened shows in the new
         // window, and this dialog (or the one it returns to) stays in its own.
