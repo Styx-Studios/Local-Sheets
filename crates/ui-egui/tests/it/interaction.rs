@@ -35,7 +35,8 @@ fn vertical_scrollbar_pages_and_drags_without_changing_selection() {
 
     h.state_mut().view_mut().unwrap().scroll.y = 0.0;
     h.run_steps(2);
-    let start = egui::pos2(grid.right() + 7.0, cells.top() + 8.0);
+    // Below the arrow at the top of the bar.
+    let start = egui::pos2(grid.right() + 7.0, cells.top() + 22.0);
     h.input_mut().events.push(Event::PointerMoved(start));
     h.input_mut().events.push(Event::PointerButton { pos: start, button: egui::PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
     h.run_steps(2);
@@ -87,21 +88,22 @@ fn horizontal_scrollbar_pages_and_drags_across_a_wide_sheet() {
         let geo = h.state().grid.geo.as_ref().unwrap();
         (geo.cells.width() - geo.frozen_w) / geo.z
     };
-    click(&mut h, egui::pos2(track.right() - 6.0, track.center().y));
+    // The arrows at the ends of the bar scroll one column; the track between them scrolls a page.
+    click(&mut h, egui::pos2(track.right() - 20.0, track.center().y));
     let scrolled = h.state().view().scroll.x;
     assert!((scrolled - page).abs() < 0.5, "clicking the track right of the thumb scrolls one page: {scrolled} vs {page}");
     assert!(first_scrolled_col(&h) > 1);
     let geo = h.state().grid.geo.clone().unwrap();
     let sheet = h.state().session.active().unwrap().wb.active().unwrap().clone();
     assert_eq!(geo.x(&sheet, 0), geo.cells.left(), "the frozen column stays put");
-    click(&mut h, egui::pos2(track.right() - 6.0, track.center().y));
+    click(&mut h, egui::pos2(track.right() - 20.0, track.center().y));
     let further = h.state().view().scroll.x;
-    click(&mut h, egui::pos2(track.left() + 2.0, track.center().y));
+    click(&mut h, egui::pos2(track.left() + 16.0, track.center().y));
     assert!(h.state().view().scroll.x < further, "clicking left of the thumb scrolls back");
 
     h.state_mut().view_mut().unwrap().scroll.x = 0.0;
     h.run_steps(2);
-    let start = egui::pos2(track.left() + 6.0, track.center().y);
+    let start = egui::pos2(track.left() + 20.0, track.center().y);
     h.input_mut().events.push(Event::PointerMoved(start));
     h.input_mut().events.push(Event::PointerButton { pos: start, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
     h.run_steps(2);

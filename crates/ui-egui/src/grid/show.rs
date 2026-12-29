@@ -5,6 +5,7 @@ use super::geo::Geo;
 use super::interact::{interact, paint_freeze_handles};
 use super::menus::{context_menu, error_check_tag, fill_menu, fill_options_tag, filter_menu, header_menu, object_menu};
 use super::quadrant::{QuadrantPaint, mirror_painted, paint_quadrant};
+use super::scroll_arrows::bar_arrows;
 use super::selection::{SelectionPaintInput, paint_selection};
 use super::tables::{TableHeading, paint_filter_button, table_headings};
 use super::{
@@ -442,12 +443,15 @@ fn vertical_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, sh: &Sheet, geo: &G
     if track_x.1 <= track_x.0 {
         return;
     }
-    let track = Rect::from_min_max(pos2(track_x.0, geo.cells.top() + geo.frozen_h), pos2(track_x.1, geo.cells.bottom()));
-    if track.height() <= 0.0 || track.width() <= 0.0 {
+    let bar = Rect::from_min_max(pos2(track_x.0, geo.cells.top() + geo.frozen_h), pos2(track_x.1, geo.cells.bottom()));
+    if bar.height() <= 0.0 || bar.width() <= 0.0 {
         return;
     }
-    let visible = track.height() / geo.z;
+    let visible = bar.height() / geo.z;
     let scroll = app.view().scroll.y;
+    let step = |forward| Some(geo.line_step(true, scroll, forward).clamp(0.0, limit)).filter(|to| *to != scroll);
+    let arrows = bar_arrows(ui, bar, true, [step(false), step(true)], t);
+    let track = arrows.track;
     let last = sh.used_range().map(|r| r.end.row.saturating_add(10)).unwrap_or(100).clamp(100, MAX_ROWS - 1);
     let content = geo.scroll_top_of(sh, last);
     let extent = (content - visible).max(scroll).max(0.0).min(limit);
@@ -476,9 +480,10 @@ fn vertical_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, sh: &Sheet, geo: &G
             next += visible;
         }
     }
-    if resp.hovered() {
+    if resp.hovered() || arrows.hovered {
         next -= ui.input(|i| i.smooth_scroll_delta.y) / geo.z;
     }
+    next = arrows.scroll.unwrap_or(next);
     next = next.clamp(0.0, limit);
     if next != scroll {
         if let Some(v) = app.view_mut() {
@@ -491,9 +496,9 @@ fn vertical_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, sh: &Sheet, geo: &G
 /// The horizontal counterpart of `vertical_scrollbar`, drawn in the sheet tab bar as in Excel. The tab
 /// bar is laid out before the grid, so this reads the last frame's geometry and leaves clamping the
 /// far end to the grid, which runs later in the same frame.
-pub(crate) fn horizontal_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, track: Rect, t: &Tokens) {
-    app.grid.hscroll = Some(track);
-    if track.height() <= 0.0 || track.width() <= 0.0 {
+pub(crate) fn horizontal_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, bar: Rect, t: &Tokens) {
+    app.grid.hscroll = Some(bar);
+    if bar.height() <= 0.0 || bar.width() <= 0.0 {
         return;
     }
     let Some(geo) = app.grid.geo.clone() else { return };
@@ -501,6 +506,12 @@ pub(crate) fn horizontal_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, track:
     let Some(sh) = wb.active() else { return };
     let visible = ((geo.cells.width() - geo.frozen_w) / geo.z).max(0.0);
     let scroll = app.view().scroll.x;
+    // How far the grid scrolls (`show`); on paper it knows only once the pages reach the last column.
+    let limit = if geo.paper.is_none() { sh.col_left(MAX_COLS - 20) as f32 } else { f32::INFINITY };
+    let step = |forward| Some(geo.line_step(false, scroll, forward).clamp(0.0, limit)).filter(|to| *to != scroll);
+    // On a right-to-left sheet the columns go on to the left.
+    let arrows = bar_arrows(ui, bar, false, [step(geo.rtl), step(!geo.rtl)], t);
+    let track = arrows.track;
     let last = sh.used_range().map(|r| r.end.col.saturating_add(10)).unwrap_or(26).clamp(26, MAX_COLS - 1);
     let content = geo.scroll_left_of(sh, last);
     let extent = (content - visible).max(scroll).max(0.0);
@@ -532,11 +543,11 @@ pub(crate) fn horizontal_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, track:
             next += dir * visible;
         }
     }
-    if resp.hovered() {
+    if resp.hovered() || arrows.hovered {
         let d = ui.input(|i| i.smooth_scroll_delta);
         next -= (if d.x != 0.0 { dir * d.x } else { d.y }) / geo.z;
     }
-    next = next.max(0.0);
+    next = arrows.scroll.unwrap_or(next).max(0.0);
     if next != scroll {
         if let Some(v) = app.view_mut() {
             v.scroll.x = next;

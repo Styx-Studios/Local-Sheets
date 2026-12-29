@@ -124,6 +124,46 @@ impl Geo {
             None => (sh.col_left(col) - sh.col_left(self.fc)) as f32,
         }
     }
+    /// The scroll offset one line on from `scroll`, down or right (`forward`) or up or left, for rows
+    /// or columns: the next line the sheet shows starts the scrolled area. Hidden lines take no room,
+    /// so they are passed over. `scroll` itself when only hidden lines are left.
+    pub(super) fn line_step(&self, rows: bool, scroll: f32, forward: bool) -> f32 {
+        let (index, first, count) = if rows { (&self.ri, self.fr, MAX_ROWS) } else { (&self.ci, self.fc, MAX_COLS) };
+        let start = |line: u32| match &self.paper {
+            Some(pg) if rows => pg.row_y(line),
+            Some(pg) => pg.col_x(line),
+            None => index.start(line) - index.start(first),
+        };
+        let line_at = |pos: f64| match &self.paper {
+            Some(pg) if rows => pg.row_at(pos),
+            Some(pg) => pg.col_at(pos),
+            None => index.at(index.start(first) + pos).max(first),
+        };
+        let scroll_at = f64::from(scroll);
+        // An offset is an `f32`: far down the sheet it is a little off the start of its line.
+        let near = (scroll_at * 2.0 * f64::from(f32::EPSILON)).max(0.5);
+        let target = if forward {
+            let line = line_at(scroll_at + near);
+            // On paper the point may be in the margin above its line.
+            let next = if start(line) > scroll_at + near { start(line) } else { start(line + 1) };
+            if self.paper.is_none() && next + near >= start(count) {
+                return scroll;
+            }
+            next
+        } else if scroll_at <= near {
+            0.0
+        } else {
+            let line = line_at(scroll_at - near);
+            if start(line) <= scroll_at - near {
+                start(line)
+            } else if line == 0 {
+                0.0
+            } else {
+                start(line - 1)
+            }
+        };
+        target as f32
+    }
     /// Screen x for a logical x (and back): identity unless the sheet is right-to-left.
     pub fn mirror_x(&self, x: f32) -> f32 {
         if self.rtl { self.rect.left() + self.rect.right() - x } else { x }

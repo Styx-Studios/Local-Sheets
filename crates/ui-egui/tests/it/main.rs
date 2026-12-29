@@ -101,6 +101,7 @@ mod recovery_pref;
 mod ref_edit;
 mod ribbon_layout;
 mod right_to_left;
+mod scroll_arrows;
 mod scroll_position;
 mod scrollbar_column_fill;
 mod selection;

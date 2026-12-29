@@ -76,6 +76,9 @@ drawing its own:
   `cmd::formulas::function_list`, and the menus of Formulas › Function Library, including the
   AutoSum menu that Home › Editing shares. Recently Used and the Insert Function dialog's Most
   Recently Used category list what `formulas.recentlyUsed` returns.
+- **Grid scroll bars** (`grid/show.rs`): the sheet is painted virtually, so the grid draws its own. The
+  arrows at their ends (`grid/scroll_arrows.rs`) go one line on by `Geo::line_step`, which passes over
+  hidden lines, and repeat while held; they never take the keyboard from the sheet.
 - **Code editor**: `widgets::code_editor(ui, id, &mut text, Lang, max_lines)` (`code_editor.rs`)
   edits code in the monospace font with `Tokens::syntax` colours: Python (keywords, strings
   including triple-quoted ones, numbers, comments, builtins) and LaTeX (commands, scripts,

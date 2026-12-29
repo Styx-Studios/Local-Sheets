@@ -32,6 +32,7 @@ mod interact;
 mod keyboard;
 mod menus;
 mod quadrant;
+mod scroll_arrows;
 mod selection;
 mod show;
 mod tables;
@@ -298,7 +299,7 @@ pub struct GridState {
     pub hf_start: bool,
     /// The grid geometry of the last frame (hit-testing for agents and tests).
     pub geo: Option<Geo>,
-    /// The horizontal scrollbar's track in the sheet tab bar (hit-testing for tests).
+    /// The horizontal scrollbar, arrows included, in the sheet tab bar (hit-testing for tests).
     pub hscroll: Option<Rect>,
     /// The handle between the sheet tabs and the horizontal scrollbar (hit-testing for tests).
     pub tab_split: Option<Rect>,
