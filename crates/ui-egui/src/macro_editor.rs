@@ -2067,6 +2067,11 @@ fn command_fields(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Edit
     }
 }
 
+/// What stands for the header of column `n` (from 1) of an input that has none.
+fn column_name(language: Language, n: usize) -> String {
+    language.tr("Column {n}").replace("{n}", &n.to_string())
+}
+
 fn inputs_tab(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor) {
     let t = Tokens::get(ui.ctx());
     ui.label(egui::RichText::new(tr(ui, "The ranges the macro works on. Each is checked before the macro runs.")).small().color(t.text_dim));
@@ -2144,7 +2149,7 @@ fn inputs_tab(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor) 
         let headers = if k == 0 { example_headers(app, &ed.example, i.header) } else { vec![] };
         egui::Grid::new("me_types").num_columns(2).show(ui, |ui| {
             for c in 0..ncols {
-                let label = headers.get(c).filter(|h| !h.is_empty()).cloned().unwrap_or_else(|| format!("{} {}", tr(ui, "Column"), c + 1));
+                let label = headers.get(c).filter(|h| !h.is_empty()).cloned().unwrap_or_else(|| column_name(app.ui.language, c + 1));
                 ui.label(label);
                 let mut ty = i.col_types.get(c).copied().unwrap_or(ColType::Any);
                 let before_ty = ty;
@@ -2541,6 +2546,13 @@ mod tests {
         let long = Step::command("home.bold", json!({"range": "A1:B2"}));
         assert_eq!(summary(&long, Language::En), "Bold · range: A1:B2");
         assert_eq!(summary(&long, Language::PtBr), "Negrito · range: A1:B2");
+    }
+
+    /// Not "Column", the kind of chart, which is a plural in some languages.
+    #[test]
+    fn a_column_without_a_header_goes_by_its_number() {
+        assert_eq!(column_name(Language::En, 2), "Column 2");
+        assert_eq!(column_name(Language::PtBr, 2), "Coluna 2");
     }
 
     #[test]

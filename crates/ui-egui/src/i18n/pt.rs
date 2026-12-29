@@ -2087,6 +2087,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Tools" => "Ferramentas",
         "Window" => "Janela",
         "Workbook Views" => "Modos de Exibição de Pasta de Trabalho",
+        "Column {n}" => "Coluna {n}",
         _ => return None,
     })
 }
