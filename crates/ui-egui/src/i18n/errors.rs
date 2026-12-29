@@ -202,7 +202,9 @@ mod tests {
              A pasta de trabalho voltou ao que era; o arquivo gravado na etapa 1 (file.exportCsv) permanece."
         );
         assert_eq!(
-            portuguese("Macro 'M' can't run on these inputs. Data needs exactly 2 columns; A1:C9 has 3. Rate must be a single cell; B1:B2 is 2 cells."),
+            portuguese(
+                "Macro 'M' can't run on these inputs. Data needs exactly 2 columns; A1:C9 has 3. Rate must be a single cell; B1:B2 is 2 cells."
+            ),
             "A macro 'M' não pode ser executada com estas entradas. Data precisa de exatamente 2 colunas; A1:C9 tem 3. \
              Rate deve ser uma única célula; B1:B2 tem 2 células."
         );

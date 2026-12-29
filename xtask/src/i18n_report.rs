@@ -108,8 +108,7 @@ const ENGLISH_ERRORS: &[(&str, &[&str])] = &[
 ];
 
 /// What an error's text is given to: the error itself or a helper that makes it.
-const ERRORS: &[&str] =
-    &["Other(", "Confirm(", "Refused(", "Bad(", "Edge(", "Err(", "err(", "other(", "bad(", "fail(", "refuse(", "ok_or(", "msg:"];
+const ERRORS: &[&str] = &["Other(", "Confirm(", "Refused(", "Bad(", "Edge(", "Err(", "err(", "other(", "bad(", "fail(", "refuse(", "ok_or(", "msg:"];
 
 /// The ones whose first argument is the command, or the parameter, at fault.
 const ERRORS_OF_COMMAND: &[&str] = &["bad", "Disabled"];
