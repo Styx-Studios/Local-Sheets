@@ -488,8 +488,8 @@
   },
   {
    "seq": "HFDM",
-   "kind": "command",
-   "target": "edit.find",
+   "kind": "dialog",
+   "target": "find",
    "excel": "Find Notes",
    "note": "containment(Find)"
   },

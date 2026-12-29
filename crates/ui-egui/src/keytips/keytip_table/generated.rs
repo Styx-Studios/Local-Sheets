@@ -72,7 +72,7 @@ pub const SEQUENCES: &[(&str, Entry)] = &[
     ("HFDC", Entry::Finish(Action::Command("home.conditionalFormat"))), // Excel: Find Conditional Formatting; containment(Conditional Formatting)
     ("HFDF", Entry::Finish(Action::Dialog("find"))),                 // Excel: Find
     ("HFDG", Entry::Finish(Action::Dialog("goTo"))),                 // Excel: Go To
-    ("HFDM", Entry::Finish(Action::Command("edit.find"))),           // Excel: Find Notes; containment(Find)
+    ("HFDM", Entry::Finish(Action::Dialog("find"))),                 // Excel: Find Notes; containment(Find)
     ("HFDO", Entry::Finish(Action::Pending("home.selectObjects"))), // pending; Excel: Select Objects; Select Objects; reserved until the command lands
     ("HFDP", Entry::Finish(Action::Command("arrange.selectionPane"))), // Excel: Selection Pane
     ("HFDR", Entry::Finish(Action::Dialog("find"))),                // Excel: Replace; opens Find and Replace

@@ -528,7 +528,7 @@ fn keytip_hfdg_() {
 fn keytip_hfdm_() {
     let mut h = harness(blank());
     sequence(&mut h, "HFDM", false);
-    assert!(h.state().message.is_some() || h.state().toast.is_some(), "HFDM must invoke edit.find and surface its missing-params error");
+    assert!(h.state().dialog.is_some(), "HFDM must open the find dialog");
 }
 
 #[test]
