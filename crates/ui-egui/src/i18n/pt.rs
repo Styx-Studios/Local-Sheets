@@ -2272,6 +2272,11 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "choose a valid PNG or JPEG picture" => "escolha uma imagem PNG ou JPEG válida",
         "cell pictures support PNG and JPEG" => "imagens na célula aceitam PNG e JPEG",
         "invalid image dimensions" => "dimensões de imagem inválidas",
+        "invalid base64" => "base64 inválido",
+        "kind must be chart, image, shape, slicer or equation" => "kind deve ser chart, image, shape, slicer ou equation",
+        "placement must be cell or overCells" => "placement deve ser cell ou overCells",
+        "mode must be moveAndSize, moveOnly or absolute" => "mode deve ser moveAndSize, moveOnly ou absolute",
+        "expected exclusive or inclusive" => "o valor deve ser exclusive ou inclusive",
         "cell pictures are limited to 8192 pixels per side and 16 million pixels" => {
             "imagens na célula têm limite de 8192 pixels por lado e 16 milhões de pixels"
         }
