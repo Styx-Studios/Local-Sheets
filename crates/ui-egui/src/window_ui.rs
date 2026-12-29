@@ -50,6 +50,10 @@ impl WindowUi {
             ..Default::default()
         }
     }
+
+    fn open(&self) -> closing::Open<'_> {
+        closing::Open { dialog: self.dialog.as_ref(), editor: self.editor.as_ref(), text_box: self.text_box_editor.as_ref(), grid: &self.grid }
+    }
 }
 
 impl SheetApp {
@@ -178,11 +182,17 @@ impl SheetApp {
     /// The dialog, cell draft, text-box draft and grid gestures of every open window but the current one.
     pub(crate) fn parked_windows(&self) -> impl Iterator<Item = closing::Open<'_>> {
         let open = self.parked.iter().filter(|(id, _)| self.session.window(**id).is_some());
-        open.map(|(_, w)| closing::Open { dialog: w.dialog.as_ref(), editor: w.editor.as_ref(), text_box: w.text_box_editor.as_ref(), grid: &w.grid })
+        open.map(|(_, w)| w.open())
     }
 
-    /// Whether a window other than the current one has a cell or text-box draft open.
+    /// The first window other than the current one with something typed over its sheet that is in no workbook yet.
     pub fn parked_window_with_draft(&self) -> Option<u64> {
-        self.parked.iter().filter(|(_, w)| w.editor.is_some() || w.text_box_editor.is_some()).map(|(id, _)| *id).min()
+        self.parked_window(|open| open.typing())
+    }
+
+    /// The first open window other than the current one that `is` true of.
+    pub(crate) fn parked_window(&self, is: impl Fn(&closing::Open<'_>) -> bool) -> Option<u64> {
+        let open = self.parked.iter().filter(|(id, _)| self.session.window(**id).is_some());
+        open.filter(|(_, w)| is(&w.open())).map(|(id, _)| *id).min()
     }
 }

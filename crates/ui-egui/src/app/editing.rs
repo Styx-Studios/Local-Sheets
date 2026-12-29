@@ -107,14 +107,17 @@ impl SheetApp {
         })
     }
 
-    /// Commits the cell and text-box drafts, as Enter would, before a command that can show
-    /// another workbook or write this one to a file, so a draft never lands in another workbook.
+    /// Commits what is being typed over the sheet (a cell, a text box, a header or footer, a sheet's name),
+    /// as Enter would, before a command that can show another workbook, write this one to a file or close it,
+    /// so a draft never lands in another workbook and none is lost with its own.
     /// A draft its workbook refuses stays open with the reason shown, and the command doesn't run.
     pub(crate) fn settle_drafts(&mut self) -> Result<(), String> {
         if !self.commit_edit(0, 0, false, false) {
             return Err(self.message.as_ref().map(|(_, m)| m.clone()).unwrap_or_else(|| "The cell being edited can't be entered.".into()));
         }
-        self.commit_text_box_edit()
+        self.commit_text_box_edit()?;
+        crate::paper_view::settle(self)?;
+        crate::tabs::settle_rename(self)
     }
 
     fn commit_edit_here(&mut self, dr: i64, dc: i64, array: bool, fill_selection: bool) -> bool {

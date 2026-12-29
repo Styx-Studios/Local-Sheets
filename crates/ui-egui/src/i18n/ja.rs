@@ -1271,6 +1271,15 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
         "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes.",
         "{name}: ファイルにパスワードがあるブックの回復用コピーは作成されません。変更を失わないよう、こまめに保存してください。",
     ),
+    ("Answer or close the open dialog before closing.", "閉じる前に、開いているダイアログに回答するか、ダイアログを閉じてください。"),
+    (
+        "Stop recording the macro before closing: its steps are not saved yet.",
+        "閉じる前にマクロの記録を停止してください。手順はまだ保存されていません。",
+    ),
+    (
+        "Send or clear the reply typed in the Comments pane before closing.",
+        "閉じる前に、コメント ウィンドウに入力した返信を送信するか消去してください。",
+    ),
     (
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them.",
         "復元されました: このブックには、Local Sheets の終了時に保存されていない変更がありました。保持するには保存してください。",

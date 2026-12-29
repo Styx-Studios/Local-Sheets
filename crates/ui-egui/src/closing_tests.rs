@@ -764,3 +764,206 @@ fn nothing_else_opens_the_question_about_saving() {
     }
     assert!(matches!(&asking[..], [one] if one.contains("Dialog::open(self,other,params)")), "not by `open_dialog`: {asking:#?}");
 }
+
+// ── What a close asked by the person does with it ───────────────────────────────────────────────────────
+
+/// The ways the person closes: the workbook (`Ctrl+W`, File ▸ Close, the button of its window) and the app.
+const CLOSES: [(&str, fn(&mut SheetApp)); 3] = [
+    ("the workbook", |app| app.run_or_alert("file.close", json!({}))),
+    ("its window", |app| {
+        let window = app.session.active_window();
+        app.run_or_alert("window.close", json!({"window": window}));
+    }),
+    ("the app", |app| app.request_quit(&egui::Context::default())),
+];
+
+fn asks_to_save(app: &SheetApp) -> bool {
+    app.dialog.as_ref().is_some_and(|d| d.name == "saveChanges")
+}
+
+fn header_typed(app: &mut SheetApp) {
+    crate::paper_view::start_editing(app);
+    saved(app);
+    app.grid.hf_edit.as_mut().unwrap().texts[1] = "Typed".into();
+}
+
+fn sheet_name_typed(app: &mut SheetApp) {
+    app.grid.renaming_tab = Some(0);
+    app.grid.rename_text = "Typed".into();
+}
+
+/// A header and the name of a sheet were in no workbook yet, so a close with nothing else to save lost them
+/// without a word.
+#[test]
+fn what_is_typed_over_the_sheet_is_part_of_what_a_close_asks_about() {
+    type Kept = fn(&SheetApp) -> bool;
+    let cases: [(&str, fn(&mut SheetApp), Kept); 2] = [
+        ("a header", header_typed, |app| {
+            let sheet = app.session.active().unwrap().wb.active().unwrap();
+            app.grid.hf_edit.is_none() && format!("{:?}", sheet.print).contains("Typed")
+        }),
+        ("the name of a sheet", sheet_name_typed, |app| {
+            app.grid.renaming_tab.is_none() && app.session.active().unwrap().wb.active().unwrap().name == "Typed"
+        }),
+    ];
+    let mut wrong = Vec::new();
+    for (what, open, kept) in cases {
+        for (way, close) in CLOSES {
+            let mut app = app();
+            open(&mut app);
+            assert!(!app.session.active().unwrap().is_dirty(), "{what}: before");
+            close(&mut app);
+            if !asks_to_save(&app) || !kept(&app) {
+                wrong.push(format!("{what}, closing {way}: {:?}", app.message));
+            }
+        }
+        let mut app = app();
+        open(&mut app);
+        another_window_beside(&mut app);
+        app.request_quit(&egui::Context::default());
+        if !asks_to_save(&app) || !kept(&app) {
+            wrong.push(format!("{what} in another window"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Another window comes forward without a command, which would settle what is typed in this one.
+fn another_window_beside(app: &mut SheetApp) {
+    app.session.new_workbook();
+    app.follow_active_window();
+}
+
+/// A name the workbook refuses keeps the workbook open, with the name still there and the reason shown.
+#[test]
+fn a_sheet_name_that_is_refused_stops_the_close() {
+    for (way, close) in CLOSES {
+        let mut app = app();
+        sheet_name_typed(&mut app);
+        app.grid.rename_text = "a/b".into();
+        close(&mut app);
+        assert_eq!((app.session.documents().len(), app.allow_close, asks_to_save(&app)), (1, false, false), "{way}");
+        assert_eq!((app.grid.renaming_tab, app.grid.rename_text.as_str()), (Some(0), "a/b"), "{way}");
+        assert!(app.message.is_some(), "{way}: nothing said");
+    }
+}
+
+/// Save that did not save: called off, to a place that can't be written, or a copy in another format. The
+/// question used to go away with the quit, as if it had been answered.
+#[test]
+fn a_save_that_leaves_changes_brings_the_question_back() {
+    let folder = Folder::new();
+    let nowhere = folder.0.join("missing").join("Book.xlsx");
+    let copy = folder.0.join("Book.csv");
+    let book = folder.0.join("Book.xlsx");
+    let answers = [("called off", None), ("not written", Some(nowhere)), ("a copy", Some(copy)), ("saved", Some(book.clone()))];
+    for (what, path) in answers {
+        let mut app = app();
+        change(&mut app);
+        let told = path.is_some_and(|path| {
+            let refused = path.parent().is_some_and(|folder| !folder.exists());
+            let path = path.to_string_lossy().into_owned();
+            app.services.pick_save = Some(Box::new(move |_| Some(path.clone())));
+            refused
+        });
+        if app.services.pick_save.is_none() {
+            app.services.pick_save = Some(Box::new(|_| None));
+        }
+        let mut h = harness(app);
+        let ctx = h.ctx.clone();
+        h.state_mut().request_quit(&ctx);
+        h.run_steps(3);
+        h.get_by_role_and_label(egui::accesskit::Role::Button, "Save").click();
+        h.run_steps(3);
+        let app = h.state();
+        if what == "saved" {
+            assert!(app.allow_close && app.session.documents().is_empty() && book.exists());
+        } else {
+            assert!(asks_to_save(app) && !app.allow_close, "{what}: the question is gone");
+            assert!(app.session.active().unwrap().is_dirty(), "{what}");
+            assert_eq!(app.message.is_some(), told, "{what}: {:?}", app.message);
+            // Still the quit's question: the answer goes on with it.
+            h.state_mut().message = None;
+            h.run_steps(2);
+            h.get_by_role_and_label(egui::accesskit::Role::Button, "Don't Save").click();
+            h.run_steps(3);
+            assert!(h.state().allow_close, "{what}");
+        }
+    }
+}
+
+/// What neither goes into the workbook by itself nor has a question of its own: the close says so and waits.
+#[test]
+fn a_close_waits_for_what_nothing_would_ask_about() {
+    fn reply(app: &mut SheetApp) {
+        run(app, "review.newComment", json!({"cell": "A1", "text": "First"}));
+        saved(app);
+        app.grid.pane = Some("comments".into());
+        let doc = app.session.active().unwrap();
+        let key = (doc.uid, doc.wb.active().unwrap().uid.get(), "A1".to_string());
+        app.replies.insert(key, "Typed".into());
+    }
+    let cases: [(&str, fn(&mut SheetApp), &str); 3] = [
+        ("a dialog", |app| app.open_dialog("rowHeight", json!({})), "Answer or close the open dialog before closing."),
+        (
+            "a macro being recorded",
+            |app| {
+                run(app, "macro.record", json!({"name": "Steps"}));
+                change(app);
+                saved(app);
+            },
+            "Stop recording the macro before closing: its steps are not saved yet.",
+        ),
+        ("a reply to a comment", reply, "Send or clear the reply typed in the Comments pane before closing."),
+    ];
+    let mut wrong = Vec::new();
+    for (what, open, says) in cases {
+        for (way, close) in CLOSES {
+            let mut app = app();
+            open(&mut app);
+            let dialog = app.dialog.as_ref().map(|d| d.name.clone());
+            close(&mut app);
+            let told = app.message.as_ref().map(|(_, says)| says.clone());
+            let stays = app.session.documents().len() == 1 && !app.allow_close && app.dialog.as_ref().map(|d| d.name.clone()) == dialog;
+            if told.as_deref() != Some(says) || !stays {
+                wrong.push(format!("{what}, closing {way}: {told:?}"));
+            }
+        }
+        for language in crate::i18n::Language::ALL.into_iter().filter(|language| *language != crate::i18n::Language::En) {
+            assert_ne!(language.tr(says), says, "{language:?}");
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The dialog is in a window behind: the quit brings it forward. Closing the window in front loses nothing of it.
+#[test]
+fn a_dialog_in_another_window_stops_the_quit_alone() {
+    let mut app = app();
+    let home = app.ui_window();
+    app.open_dialog("rowHeight", json!({}));
+    another_window_beside(&mut app);
+    app.request_quit(&egui::Context::default());
+    assert_eq!((app.ui_window(), app.allow_close, app.message.is_some()), (home, false, true));
+    assert!(app.dialog.as_ref().is_some_and(|d| d.name == "rowHeight"));
+    app.message = None;
+    let other = app.session.windows().iter().map(|window| window.id).find(|id| Some(*id) != home).unwrap();
+    app.enter_window(other);
+    app.run_or_alert("file.close", json!({}));
+    assert_eq!((app.session.documents().len(), app.message.is_some()), (1, false));
+}
+
+/// Find stays open beside the work, and nothing is lost with it. A script's close is not the person's.
+#[test]
+fn a_close_does_not_wait_for_find_nor_for_a_script() {
+    for (way, close) in CLOSES {
+        let mut app = app();
+        app.open_dialog("find", json!({}));
+        close(&mut app);
+        assert!(app.allow_close || app.session.documents().is_empty(), "{way}: {:?}", app.message);
+    }
+    let mut app = app();
+    app.open_dialog("rowHeight", json!({}));
+    run(&mut app, "file.close", json!({}));
+    assert!(app.session.documents().is_empty());
+}

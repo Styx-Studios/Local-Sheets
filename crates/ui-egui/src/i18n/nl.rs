@@ -603,6 +603,13 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
             "{name}: van een werkmap waarvan het bestand een wachtwoord heeft, wordt geen herstelkopie gemaakt. Sla de werkmap vaak op om je wijzigingen te behouden."
         }
+        "Answer or close the open dialog before closing." => "Beantwoord of sluit het geopende dialoogvenster voordat u afsluit.",
+        "Stop recording the macro before closing: its steps are not saved yet." => {
+            "Stop de opname van de macro voordat u afsluit: de stappen zijn nog niet opgeslagen."
+        }
+        "Send or clear the reply typed in the Comments pane before closing." => {
+            "Verzend of wis het antwoord dat u in het deelvenster Opmerkingen hebt getypt voordat u afsluit."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Hersteld: deze werkmap had niet-opgeslagen wijzigingen toen Local Sheets werd afgesloten. Sla de werkmap op om ze te behouden."
         }

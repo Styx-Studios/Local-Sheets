@@ -1061,6 +1061,13 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
             "{name}: δεν δημιουργείται αντίγραφο ανάκτησης για βιβλίο εργασίας του οποίου το αρχείο έχει κωδικό πρόσβασης. Αποθηκεύετέ το συχνά για να διατηρήσετε τις αλλαγές σας."
         }
+        "Answer or close the open dialog before closing." => "Απαντήστε ή κλείστε το ανοιχτό παράθυρο διαλόγου πριν από το κλείσιμο.",
+        "Stop recording the macro before closing: its steps are not saved yet." => {
+            "Διακόψτε την εγγραφή της μακροεντολής πριν από το κλείσιμο: τα βήματά της δεν έχουν αποθηκευτεί ακόμη."
+        }
+        "Send or clear the reply typed in the Comments pane before closing." => {
+            "Στείλτε ή διαγράψτε την απάντηση που πληκτρολογήσατε στο παράθυρο σχολίων πριν από το κλείσιμο."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Ανακτήθηκε: αυτό το βιβλίο εργασίας είχε μη αποθηκευμένες αλλαγές όταν έκλεισε το Local Sheets. Αποθηκεύστε το για να τις διατηρήσετε."
         }

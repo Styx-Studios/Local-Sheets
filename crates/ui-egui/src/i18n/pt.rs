@@ -1127,6 +1127,13 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
             "{name}: não é feita cópia de recuperação de uma pasta de trabalho cujo arquivo tem senha. Salve-a com frequência para manter suas alterações."
         }
+        "Answer or close the open dialog before closing." => "Responda ou feche a caixa de diálogo aberta antes de fechar.",
+        "Stop recording the macro before closing: its steps are not saved yet." => {
+            "Pare a gravação da macro antes de fechar: os passos dela ainda não foram salvos."
+        }
+        "Send or clear the reply typed in the Comments pane before closing." => {
+            "Envie ou apague a resposta digitada no painel Comentários antes de fechar."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Recuperada: esta pasta de trabalho tinha alterações não salvas quando o Local Sheets foi encerrado. Salve-a para mantê-las."
         }

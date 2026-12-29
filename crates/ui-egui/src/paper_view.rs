@@ -423,18 +423,32 @@ pub fn begin(app: &mut SheetApp, sheet: usize, sh: &Sheet, page: (usize, usize),
     app.ui.ribbon_collapsed = false;
 }
 
-/// Ends editing and writes the header or footer when it changed (one undo step).
-pub fn commit(app: &mut SheetApp) {
-    let Some(e) = app.grid.hf_edit.take() else { return };
-    if app.ui.ribbon_tab == TAB {
-        app.ui.ribbon_tab = e.prev_tab.clone();
-    }
+/// The command that writes the header or footer as it was typed, when it changed.
+fn written(e: &HfEdit) -> Option<serde_json::Value> {
     if e.texts == e.original {
-        return;
+        return None;
     }
     let spec = print::join_header_footer(&e.texts.clone().map(|s| print::fields_to_codes(&s)));
     let key = hf_key(e.kind, e.footer);
-    app.run_or_alert("pageLayout.headerFooter", json!({"sheet": e.sheet, key: spec}));
+    Some(json!({"sheet": e.sheet, key: spec}))
+}
+
+/// Ends editing and writes the header or footer when it changed (one undo step).
+pub fn commit(app: &mut SheetApp) {
+    let params = app.grid.hf_edit.as_ref().and_then(written);
+    cancel(app);
+    if let Some(params) = params {
+        app.run_or_alert("pageLayout.headerFooter", params);
+    }
+}
+
+/// [`commit`] before the workbook is saved or closed: one that is refused stays open.
+pub(crate) fn settle(app: &mut SheetApp) -> Result<(), String> {
+    if let Some(params) = app.grid.hf_edit.as_ref().and_then(written) {
+        app.run("pageLayout.headerFooter", params)?;
+    }
+    cancel(app);
+    Ok(())
 }
 
 /// Ends editing without writing.

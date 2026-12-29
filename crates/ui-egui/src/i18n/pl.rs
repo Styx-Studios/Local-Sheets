@@ -1051,6 +1051,13 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
             "{name}: nie jest tworzona kopia odzyskiwania skoroszytu, którego plik ma hasło. Zapisuj go często, aby zachować zmiany."
         }
+        "Answer or close the open dialog before closing." => "Przed zamknięciem odpowiedz w otwartym oknie dialogowym lub je zamknij.",
+        "Stop recording the macro before closing: its steps are not saved yet." => {
+            "Przed zamknięciem zatrzymaj rejestrowanie makra: jego kroki nie są jeszcze zapisane."
+        }
+        "Send or clear the reply typed in the Comments pane before closing." => {
+            "Przed zamknięciem wyślij lub usuń odpowiedź wpisaną w okienku Komentarze."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Odzyskano: ten skoroszyt miał niezapisane zmiany, gdy program Local Sheets został zamknięty. Zapisz go, aby je zachować."
         }

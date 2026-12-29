@@ -537,6 +537,11 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
             "{name}: 파일에 암호가 있는 통합 문서는 복구용 복사본을 만들지 않습니다. 변경 내용을 유지하려면 자주 저장하세요."
         }
+        "Answer or close the open dialog before closing." => "닫기 전에 열려 있는 대화 상자에 응답하거나 대화 상자를 닫으세요.",
+        "Stop recording the macro before closing: its steps are not saved yet." => {
+            "닫기 전에 매크로 기록을 중지하세요. 단계가 아직 저장되지 않았습니다."
+        }
+        "Send or clear the reply typed in the Comments pane before closing." => "닫기 전에 메모 창에 입력한 회신을 보내거나 지우세요.",
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "복구됨: Local Sheets가 종료될 때 이 통합 문서에 저장되지 않은 변경 내용이 있었습니다. 유지하려면 저장하세요."
         }

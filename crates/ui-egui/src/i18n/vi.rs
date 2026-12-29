@@ -498,6 +498,13 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
             "{name}: không tạo bản sao khôi phục cho sổ làm việc có tệp đặt mật khẩu. Hãy lưu thường xuyên để giữ các thay đổi của bạn."
         }
+        "Answer or close the open dialog before closing." => "Hãy trả lời hoặc đóng hộp thoại đang mở trước khi đóng.",
+        "Stop recording the macro before closing: its steps are not saved yet." => {
+            "Hãy dừng ghi macro trước khi đóng: các bước của macro chưa được lưu."
+        }
+        "Send or clear the reply typed in the Comments pane before closing." => {
+            "Hãy gửi hoặc xóa câu trả lời đã nhập trong ngăn Chú thích trước khi đóng."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Đã khôi phục: sổ làm việc này có thay đổi chưa lưu khi Local Sheets đóng. Hãy lưu để giữ lại các thay đổi đó."
         }

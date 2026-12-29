@@ -121,6 +121,10 @@ impl SheetApp {
             }
             return self.print_now(params);
         }
+        // A close the person asked for; a script's, and the one after an answer, don't ask again.
+        if matches!(id, "file.close" | "window.close") && params.get("force").and_then(Json::as_bool) != Some(true) && self.close_has_to_wait(false) {
+            return;
+        }
         // Menu-style Export as PDF with no file named: ask where to save, like Save As does.
         // Programmatic callers use `run` and keep getting the PDF bytes back.
         if id == "file.exportPdf" && self.services.pick_save.is_some() && params.get("path").and_then(Json::as_str).is_none_or(str::is_empty) {
@@ -462,13 +466,13 @@ impl SheetApp {
         }
     }
 
-    /// Opens the File tab's Backstage view on `page`, committing a cell still being edited first
+    /// Opens the File tab's Backstage view on `page`, committing what is still being typed first
     /// (File actions work on the whole workbook). A draft that can't be committed keeps the sheet.
     pub fn open_backstage(&mut self, page: backstage::Page) {
         if !self.chrome.file_tab {
             return;
         }
-        if !self.commit_edit(0, 0, false, false) {
+        if !self.settled() {
             return;
         }
         match &mut self.backstage {

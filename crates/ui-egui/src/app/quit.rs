@@ -7,8 +7,8 @@ impl SheetApp {
         if self.native_windows || self.allow_close || !ctx.input(|i| i.viewport().close_requested()) {
             return;
         }
-        // A cell still being edited is part of the workbook, as for File › Close.
-        if !self.commit_edit(0, 0, false, false) {
+        // What is being typed over the sheet is part of the workbook, as for File › Close.
+        if !self.settled() || self.close_has_to_wait(true) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             return;
         }
@@ -53,8 +53,9 @@ impl SheetApp {
 
     /// Answers the Save Changes question about the active workbook (its buttons). While quitting,
     /// the next unsaved workbook is asked about once this one is answered; Cancel stops the quit.
-    /// Returns whether the question is settled: Save keeps it open when the cell being edited
-    /// can't be entered.
+    /// Returns whether the question is settled: a Save that left the workbook unsaved (what is being
+    /// typed can't be entered, the file can't be written, Save As was called off or made a copy in a
+    /// format that doesn't hold a workbook) keeps it open, under the message that says why.
     pub fn answer_save_changes(&mut self, answer: SaveAnswer, quitting: bool, ctx: &egui::Context) -> bool {
         match answer {
             SaveAnswer::Cancel => {}
@@ -65,34 +66,45 @@ impl SheetApp {
                 }
             }
             SaveAnswer::Save => {
-                // File operations include the cell still being edited, as File › Save does.
-                if !self.commit_edit(0, 0, false, false) {
+                // File operations include what is still being typed, as File › Save does.
+                if !self.settled() {
                     return false;
                 }
                 self.run_or_alert("file.save", json!({}));
-                if self.session.active().is_some_and(|x| !x.is_dirty()) {
-                    self.run_or_alert("file.close", json!({"force": true, "document": true}));
-                    if quitting {
-                        self.continue_quit(ctx);
-                    }
+                if self.session.active().is_some_and(|x| x.is_dirty()) {
+                    return false;
+                }
+                self.run_or_alert("file.close", json!({"force": true, "document": true}));
+                if quitting {
+                    self.continue_quit(ctx);
                 }
             }
         }
         true
     }
 
-    /// Quit (the macOS app menu, ⌘Q): commits every window's cell draft as Enter would, lets the
+    /// [`Self::settle_drafts`] before a close or the File view: whether nothing typed is left, the reason shown when something is.
+    pub(super) fn settled(&mut self) -> bool {
+        let Err(e) = self.settle_drafts() else { return true };
+        // A refused cell already shows its own message.
+        if self.message.is_none() {
+            self.alert(e);
+        }
+        false
+    }
+
+    /// Quit (the macOS app menu, ⌘Q): commits every window's drafts as Enter would, lets the
     /// macro step editor ask about its unsaved steps, then asks about each unsaved workbook in its
     /// window; Cancel on any of them stops the quit. A draft its
     /// workbook refuses stops the quit too, with its window in front and the reason shown.
     pub fn request_quit(&mut self, ctx: &egui::Context) {
         while let Some(window) = self.parked_window_with_draft() {
             self.enter_window(window);
-            if self.settle_drafts().is_err() {
+            if !self.settled() {
                 return;
             }
         }
-        if self.settle_drafts().is_err() {
+        if !self.settled() || self.close_has_to_wait(true) {
             return;
         }
         // The macro step editor asks about its own unsaved steps and debug run first, as for the

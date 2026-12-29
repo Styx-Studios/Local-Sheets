@@ -10,6 +10,20 @@ use crate::SheetApp;
 use crate::icons::{self, Icon};
 use crate::theme::{self, Tokens};
 
+/// Gives the sheet whose tab is being renamed the name typed, and ends the typing. A name that is refused stays there.
+pub(crate) fn settle_rename(app: &mut SheetApp) -> Result<(), String> {
+    let Some(sheet) = app.grid.renaming_tab.take() else { return Ok(()) };
+    let Some(before) = app.session.active().and_then(|d| d.wb.sheets.get(sheet)).map(|s| s.name.clone()) else { return Ok(()) };
+    if app.grid.rename_text == before.as_str() {
+        return Ok(());
+    }
+    let renamed = app.run("sheet.rename", json!({"sheet": sheet, "name": app.grid.rename_text.clone()}));
+    if renamed.is_err() {
+        app.grid.renaming_tab = Some(sheet);
+    }
+    renamed.map(|_| ())
+}
+
 /// The rename field asks for focus only while it has not got it yet. Asking again on the frame it lost focus (Enter or a click elsewhere)
 /// would keep the field focused after it is closed, so the keyboard stayed stuck in the sheet name.
 fn rename_needs_focus(has_focus: bool, lost_focus: bool) -> bool {
@@ -233,8 +247,10 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                                             ed.request_focus();
                                         }
                                         if !under_a_modal && ed.lost_focus() {
-                                            if !ui.input(|i| i.key_pressed(egui::Key::Escape)) && text != name {
-                                                app.run_or_alert("sheet.rename", json!({"sheet": i, "name": text}));
+                                            if !ui.input(|i| i.key_pressed(egui::Key::Escape))
+                                                && let Err(e) = settle_rename(app)
+                                            {
+                                                app.message = Some(("Local Sheets".into(), crate::clean_error(&e)));
                                             }
                                             app.grid.renaming_tab = None;
                                         }

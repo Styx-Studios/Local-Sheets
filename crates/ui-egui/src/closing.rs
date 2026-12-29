@@ -46,6 +46,9 @@ fn holds(dialog: &Dialog) -> bool {
     this || dialog.opened_from().is_some_and(holds)
 }
 
+/// Dialogs that only look for something in the sheet, which stays in use under them: closing asks nothing.
+const ONLY_LOOK: [&str; 2] = ["find", "goTo"];
+
 /// What one window has open over its sheet, whichever window is drawn.
 pub(crate) struct Open<'a> {
     pub dialog: Option<&'a Dialog>,
@@ -59,8 +62,14 @@ impl Open<'_> {
         self.dialog.is_some_and(holds)
     }
 
+    /// A dialog that would go with its window, and what was typed in it. The question about saving is asked
+    /// again by the close itself.
+    fn keeps_open(&self) -> bool {
+        self.dialog.is_some_and(|dialog| dialog.name != "saveChanges" && !ONLY_LOOK.contains(&dialog.name.as_str()) && holds(dialog))
+    }
+
     /// A text that is being typed and is in no workbook yet.
-    fn typing(&self) -> bool {
+    pub(crate) fn typing(&self) -> bool {
         // In the cell or in the formula bar.
         self.editor.is_some()
             || self.text_box.is_some()
@@ -118,6 +127,41 @@ impl SheetApp {
         } else {
             None
         }
+    }
+
+    /// Whether a close the person asked for (of the active window, or of the app when `quitting`) has to wait
+    /// for something that neither goes into the workbook by itself nor has a question of its own: it is said,
+    /// with its window in front, and nothing closes. What is typed over a sheet is settled before.
+    pub(crate) fn close_has_to_wait(&mut self, quitting: bool) -> bool {
+        let last_window = self.session.windows().len() == 1;
+        let quitting = quitting || last_window;
+        let mut dialog = self.drawn().keeps_open();
+        if quitting && !dialog {
+            dialog = self.ai.dialog.is_some() || self.ai.settings_open || self.macros.question.is_some();
+            if !dialog && let Some(window) = self.parked_window(|open| open.keeps_open()) {
+                self.enter_window(window);
+                dialog = true;
+            }
+        }
+        let recorded = quitting && crate::macro_ui::recorded_steps(self).is_some_and(|steps| steps > 0);
+        let says = if dialog {
+            "Answer or close the open dialog before closing."
+        } else if recorded {
+            "Stop recording the macro before closing: its steps are not saved yet."
+        } else if (quitting || self.on_its_last_window()) && self.reply_at_risk() {
+            "Send or clear the reply typed in the Comments pane before closing."
+        } else {
+            return false;
+        };
+        self.message = Some(("Local Sheets".into(), self.ui.language.tr(says).to_string()));
+        self.bring_forward = true;
+        true
+    }
+
+    /// The active workbook closes with the active window.
+    fn on_its_last_window(&self) -> bool {
+        let Some(uid) = self.session.active().map(|doc| doc.uid) else { return false };
+        self.session.windows().iter().filter(|window| window.doc_uid == uid).count() == 1
     }
 
     /// What the window drawn has open over its sheet.

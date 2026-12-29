@@ -528,6 +528,13 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
             "{name}: ne pravi se kopija za oporavak radne sveske čija datoteka ima lozinku. Čuvajte je često da biste zadržali izmene."
         }
+        "Answer or close the open dialog before closing." => "Pre zatvaranja odgovorite u otvorenom dijalogu ili ga zatvorite.",
+        "Stop recording the macro before closing: its steps are not saved yet." => {
+            "Pre zatvaranja zaustavite snimanje makroa: njegovi koraci još nisu sačuvani."
+        }
+        "Send or clear the reply typed in the Comments pane before closing." => {
+            "Pre zatvaranja pošaljite ili obrišite odgovor otkucan u oknu Komentari."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Oporavljeno: ova radna sveska je imala nesačuvane izmene kada se Local Sheets zatvorio. Sačuvajte je da biste ih zadržali."
         }

@@ -517,6 +517,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
             "{name}：文件设有密码的工作簿不会创建恢复副本。请经常保存以保留更改。"
         }
+        "Answer or close the open dialog before closing." => "关闭前，请先回应或关闭打开的对话框。",
+        "Stop recording the macro before closing: its steps are not saved yet." => "关闭前，请先停止录制宏：其步骤尚未保存。",
+        "Send or clear the reply typed in the Comments pane before closing." => "关闭前，请先发送或清除在“批注”窗格中键入的回复。",
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "已恢复：Local Sheets 关闭时，此工作簿有未保存的更改。请保存以保留这些更改。"
         }
