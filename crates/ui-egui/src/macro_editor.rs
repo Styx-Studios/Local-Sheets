@@ -1423,7 +1423,8 @@ fn step_list(app: &mut SheetApp, ui: &mut Ui, ed: &mut Editor, debugging: bool) 
                 let c = pos2(gutter.right() + 1.0, gutter.center().y);
                 p.add(egui::Shape::convex_polygon(vec![c + vec2(-6.0, -5.0), c + vec2(1.0, 0.0), c + vec2(-6.0, 5.0)], t.accent, Stroke::NONE));
             }
-            g.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, st.breakpoint, format!("{} {}", tr(ui, "Breakpoint"), row.key)));
+            let breakpoint = tr(ui, "Breakpoint");
+            g.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, st.breakpoint, format!("{} {}", breakpoint, row.key)));
             if g.on_hover_text(tr(ui, "Breakpoint: the debugger stops before this step")).clicked()
                 && let Some(s) = step_mut(&mut ed.draft.steps, &row.key)
             {
@@ -1438,7 +1439,8 @@ fn step_list(app: &mut SheetApp, ui: &mut Ui, ed: &mut Editor, debugging: bool) 
             let text_left = rect.left() + 76.0 + indent;
             let text_clip = Rect::from_min_max(pos2(text_left, rect.top()), pos2(rect.right() - 46.0, rect.bottom()));
             p.with_clip_rect(text_clip).text(pos2(text_left, rect.center().y), egui::Align2::LEFT_CENTER, &text, theme::ui_font(12.5), text_color);
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{} {}: {text}", tr(ui, "Step"), row.key)));
+            let step = tr(ui, "Step");
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{} {}: {text}", step, row.key)));
             // Error marker.
             let error = ed.errors.get(&row.key).cloned().or_else(|| static_error(&ed.draft, &st));
             if let Some(err) = error {

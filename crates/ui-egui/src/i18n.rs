@@ -328,6 +328,50 @@ mod tests {
         }
     }
 
+    /// The rest of the call whose `(` was just before `code`.
+    fn call(code: &str) -> &str {
+        let (mut depth, mut text, mut escaped) = (1, false, false);
+        for (at, c) in code.char_indices() {
+            match c {
+                _ if escaped => escaped = false,
+                '\\' => escaped = true,
+                '"' => text = !text,
+                '(' if !text => depth += 1,
+                ')' if !text => depth -= 1,
+                _ => {}
+            }
+            if depth == 0 {
+                return &code[..at];
+            }
+        }
+        code
+    }
+
+    /// egui runs these closures with its context locked, and [`current`] locks it again: the app stops there, in
+    /// `widget_info` only for who has a screen reader on.
+    #[test]
+    fn nothing_is_translated_with_the_context_locked() {
+        const LOCKED: [&str; 10] =
+            ["widget_info", "data", "data_mut", "memory", "memory_mut", "input", "input_mut", "options", "options_mut", "output_mut"];
+        let (mut seen, mut wrong) = (0, vec![]);
+        for name in crate::system_tests::sources().iter().filter(|name| name.starts_with("crates/ui-egui/src/")) {
+            let code = crate::system_tests::squeezed(&crate::system_tests::source(name));
+            for method in LOCKED {
+                for opening in [format!(".{method}(|"), format!(".{method}(move|")] {
+                    for (at, _) in code.match_indices(&opening) {
+                        let closure = call(&code[at + method.len() + 2..]);
+                        seen += 1;
+                        if ["tr(ui", "tr(ctx", "tip_text(ui", "current("].iter().any(|locks| closure.contains(locks)) {
+                            wrong.push(format!("{name}: {closure}"));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(seen > 100, "only {seen} closures were found");
+        assert!(wrong.is_empty(), "translate before the call: {wrong:#?}");
+    }
+
     #[test]
     fn untranslated_text_falls_back_to_english() {
         let label = |key: &'static str| key.rsplit_once('|').map_or(key, |(_, label)| label);
