@@ -899,6 +899,21 @@ fn ruler_margins(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, pg: &PageGrid
     }
 }
 
+/// The ready-made headers and footers, each as the list shows it (with sample values, as the result
+/// will read) and as the sheet keeps it. Both are in the interface language, as in Excel.
+fn presets(language: crate::i18n::Language, sheet_name: &str, file: &str) -> [(String, String); 7] {
+    let (page, page_code) = (language.tr("Page 1"), language.tr("Page &P"));
+    [
+        (language.tr("(none)").into(), String::new()),
+        (page.into(), format!("&C{page_code}")),
+        (language.tr("Page 1 of ?").into(), format!("&C{}", language.tr("Page &P of &N"))),
+        (sheet_name.into(), "&C&A".into()),
+        (file.into(), "&C&F".into()),
+        (format!("{sheet_name}, {page}"), format!("&C&A, {page_code}")),
+        (format!("{file}, {page}"), format!("&C&F, {page_code}")),
+    ]
+}
+
 /// The Header & Footer contextual ribbon tab.
 pub fn ribbon_tab(app: &mut SheetApp, ui: &mut egui::Ui) {
     use crate::widgets::big_button;
@@ -906,20 +921,10 @@ pub fn ribbon_tab(app: &mut SheetApp, ui: &mut egui::Ui) {
     let (footer, kind) = (e.footer, e.kind);
     let (sheet_name, file) =
         app.session.active().map(|d| (d.wb.sheet(e.sheet).map(|s| s.name.clone()).unwrap_or_default(), d.display_title())).unwrap_or_default();
-    // Header & Footer presets (shown with sample values, as the result will read).
     for (label, part) in [("Header", false), ("Footer", true)] {
         let r = big_button(ui, if part { Icon::Footer } else { Icon::Header }, label, label, true);
         egui::Popup::menu(&r).show(|ui| {
-            let presets: [(String, &str); 7] = [
-                (tr(app, "(none)").to_string(), ""),
-                ("Page 1".into(), "&CPage &P"),
-                ("Page 1 of ?".into(), "&CPage &P of &N"),
-                (sheet_name.clone(), "&C&A"),
-                (file.clone(), "&C&F"),
-                (format!("{sheet_name}, Page 1"), "&C&A, Page &P"),
-                (format!("{file}, Page 1"), "&C&F, Page &P"),
-            ];
-            for (text, spec) in presets {
+            for (text, spec) in presets(app.ui.language, &sheet_name, &file) {
                 if ui.button(text).clicked() {
                     let sheet = app.grid.hf_edit.as_ref().map(|e| e.sheet).unwrap_or(0);
                     cancel(app);

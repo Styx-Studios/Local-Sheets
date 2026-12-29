@@ -2088,6 +2088,11 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Window" => "Janela",
         "Workbook Views" => "Modos de Exibição de Pasta de Trabalho",
         "Column {n}" => "Coluna {n}",
+        // Ready-made headers and footers: how they read, and what the sheet keeps.
+        "Page 1" => "Página 1",
+        "Page 1 of ?" => "Página 1 de ?",
+        "Page &P" => "Página &P",
+        "Page &P of &N" => "Página &P de &N",
         _ => return None,
     })
 }

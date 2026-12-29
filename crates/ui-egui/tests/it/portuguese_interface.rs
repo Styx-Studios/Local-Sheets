@@ -88,3 +88,33 @@ fn a_command_found_by_its_portuguese_name_runs() {
     let sheet = h.state().session.active().and_then(|doc| doc.wb.active()).expect("a sheet");
     assert_eq!(sheet.freeze, Some((1, 0)), "Freeze Top Row ran");
 }
+
+#[test]
+fn the_ready_made_workbooks_are_listed_in_portuguese() {
+    let mut h = portuguese();
+    h.state_mut().open_backstage(localsheets_ui_egui::backstage::Page::New);
+    h.run_steps(3);
+    for (_, english) in localsheets_engine::sample::SAMPLES {
+        let name = h.state().ui.language.tr(english).to_owned();
+        assert_ne!(name, *english);
+        assert!(h.query_all_by_label(&name).next().is_some(), "no {name:?}");
+        assert!(h.query_all_by_label(english).next().is_none(), "{english:?} is still in English");
+    }
+}
+
+/// The list of ready-made headers, and the text that the one chosen leaves on the sheet.
+#[test]
+fn a_ready_made_header_is_in_portuguese_on_the_list_and_on_the_sheet() {
+    let mut h = portuguese();
+    h.state_mut().run("view.pageLayout", json!({})).unwrap();
+    h.run_steps(3);
+    localsheets_ui_egui::paper_view::start_editing(h.state_mut());
+    h.run_steps(3);
+    h.get_by_label("Cabeçalho").click();
+    h.run_steps(3);
+    assert!(h.query_all_by_label("Page 1 of ?").next().is_none(), "still in English");
+    h.get_by_label("Página 1 de ?").click();
+    h.run_steps(3);
+    let header = h.state().session.active().and_then(|doc| doc.wb.active()).map(|sheet| sheet.print.header.clone());
+    assert_eq!(header.as_deref(), Some("&CPágina &P de &N"));
+}
