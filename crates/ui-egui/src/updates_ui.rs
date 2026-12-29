@@ -78,7 +78,7 @@ pub(crate) fn tick(app: &mut SheetApp, ctx: &egui::Context) {
 }
 
 pub(crate) fn show(app: &mut SheetApp, ctx: &egui::Context) {
-    app.update_step(ctx, Updater::show_if);
+    app.update_step(ctx, Updater::show_unless);
     if app.updates_rt.result_open {
         let rt = &mut app.updates_rt;
         match craft_update::CheckResultDialog::new(&crate::UPDATE_APP, VERSION).show(ctx, rt.updater.status()) {

@@ -621,6 +621,21 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "Tuto grafiku zvolila proměnná prostředí WGPU_BACKEND, proto se nic dalšího nezkoušelo. Odstraňte ji a otevřete {app} znovu."
         }
         "The details are in this file:" => "Podrobnosti jsou v tomto souboru:",
+        "Answer or close the open dialog first; the update restarts the app." => {
+            "Nejprve odpovězte na otevřené dialogové okno nebo je zavřete; aktualizace aplikaci restartuje."
+        }
+        "Finish or cancel what you are drawing or typing first; the update restarts the app." => {
+            "Nejprve dokončete nebo zrušte to, co kreslíte nebo píšete; aktualizace aplikaci restartuje."
+        }
+        "Save or cancel the macro you are recording or editing first; the update restarts the app." => {
+            "Nejprve uložte nebo zrušte makro, které zaznamenáváte nebo upravujete; aktualizace aplikaci restartuje."
+        }
+        "Save or close your workbooks first; the update restarts the app." => {
+            "Nejprve uložte nebo zavřete své sešity; aktualizace aplikaci restartuje."
+        }
+        "Wait for the work in progress to finish first; the update restarts the app." => {
+            "Nejprve počkejte na dokončení probíhající práce; aktualizace aplikaci restartuje."
+        }
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Obnoveno: tento sešit měl při vypnutí počítače neuložené změny. Chcete-li je zachovat, uložte ho."
         }

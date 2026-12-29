@@ -1,6 +1,6 @@
 //! What a close would lose. An update closes the app through the normal path, whose question covers
 //! the workbooks alone, so it waits while anything else would go too
-//! ([`SheetApp::holds_open_work`]).
+//! ([`SheetApp::open_work`]).
 
 use std::time::Duration;
 
@@ -55,10 +55,14 @@ pub(crate) struct Open<'a> {
 }
 
 impl Open<'_> {
-    fn holds(&self) -> bool {
+    fn asks(&self) -> bool {
         self.dialog.is_some_and(holds)
-            // In the cell or in the formula bar.
-            || self.editor.is_some()
+    }
+
+    /// A text that is being typed and is in no workbook yet.
+    fn typing(&self) -> bool {
+        // In the cell or in the formula bar.
+        self.editor.is_some()
             || self.text_box.is_some()
             // The name of a sheet, and a header or footer in the page.
             || self.grid.renaming_tab.is_some()
@@ -67,11 +71,11 @@ impl Open<'_> {
 }
 
 impl SheetApp {
-    /// The update card for this frame (`show` is [`Updater::show_if`]).
-    pub(crate) fn update_step(&mut self, ctx: &egui::Context, show: impl FnOnce(&mut Updater, &egui::Context, bool) -> Action) {
+    /// The update card for this frame (`show` is [`Updater::show_unless`]).
+    pub(crate) fn update_step(&mut self, ctx: &egui::Context, show: impl FnOnce(&mut Updater, &egui::Context, Option<&str>) -> Action) {
         // The restart helper is scheduled before the app closes, so no update starts over open work.
-        let can_start = !self.holds_open_work(ctx, crate::monotonic_ms());
-        match show(&mut self.updates_rt.updater, ctx, can_start) {
+        let held_by = self.open_work(ctx, crate::monotonic_ms()).map(|says| self.ui.language.tr(says));
+        match show(&mut self.updates_rt.updater, ctx, held_by) {
             Action::OpenUrl(url) => {
                 if let Some(open) = &self.services.open_url {
                     open(&url);
@@ -88,11 +92,12 @@ impl SheetApp {
         }
     }
 
-    /// Whether closing the app now would lose something the person started. Each line ends by itself in
+    /// What the person started that closing the app now would lose, in the words the update's card refuses
+    /// with: what to do about it, the nearest to them first. `None`: nothing. Each line ends by itself in
     /// a bounded time or is on the screen for the person to end: what can stay for good out of sight is
     /// not here, or an update would never install and nobody would know why. What a close loses all the
     /// same is in `AGENTS.md`.
-    pub(crate) fn holds_open_work(&mut self, ctx: &egui::Context, now: f64) -> bool {
+    pub(crate) fn open_work(&mut self, ctx: &egui::Context, now: f64) -> Option<&'static str> {
         let says = self.ai.progress();
         let working = self.closing_progress.moving(says, now);
         // A stroke of ink, a drag; text being typed in a box or a pane, which the click on the card ends.
@@ -100,17 +105,38 @@ impl SheetApp {
         // The app does not close while it prints either.
         let printing = self.printing.busy();
         let unsaved = self.session.documents().iter().any(localsheets_engine::DocState::is_dirty);
-        unsaved || printing || working || hands || self.asking() || self.macro_at_risk() || self.reply_at_risk()
+        if self.asking() {
+            Some("Answer or close the open dialog first; the update restarts the app.")
+        } else if self.macro_at_risk() {
+            Some("Save or cancel the macro you are recording or editing first; the update restarts the app.")
+        } else if hands || self.typing() || self.reply_at_risk() {
+            Some("Finish or cancel what you are drawing or typing first; the update restarts the app.")
+        } else if unsaved {
+            Some("Save or close your workbooks first; the update restarts the app.")
+        } else if printing || working {
+            Some("Wait for the work in progress to finish first; the update restarts the app.")
+        } else {
+            None
+        }
     }
 
-    /// Something typed, chosen or asked waits for the person, in any window.
+    /// What the window drawn has open over its sheet.
+    fn drawn(&self) -> Open<'_> {
+        Open { dialog: self.dialog.as_ref(), editor: self.editor.as_ref(), text_box: self.text_box_editor.as_ref(), grid: &self.grid }
+    }
+
+    /// Something chosen or asked waits for the person, in any window.
     fn asking(&self) -> bool {
-        let drawn = Open { dialog: self.dialog.as_ref(), editor: self.editor.as_ref(), text_box: self.text_box_editor.as_ref(), grid: &self.grid };
-        drawn.holds()
-            || self.parked_windows().any(|window| window.holds())
+        self.drawn().asks()
+            || self.parked_windows().any(|window| window.asks())
             || self.ai.dialog.is_some()
             || self.ai.settings_open
             || self.macros.question.is_some()
+    }
+
+    /// A text typed over a sheet and in no workbook yet, in any window.
+    fn typing(&self) -> bool {
+        self.drawn().typing() || self.parked_windows().any(|window| window.typing())
     }
 
     /// The macro step editor has steps not saved, a debug run is open (both in its window), or steps were

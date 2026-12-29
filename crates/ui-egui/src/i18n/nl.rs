@@ -582,6 +582,19 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "De omgevingsvariabele WGPU_BACKEND heeft deze grafische weergave gekozen, dus er is niets anders geprobeerd. Verwijder de variabele en open {app} opnieuw."
         }
         "The details are in this file:" => "De details staan in dit bestand:",
+        "Answer or close the open dialog first; the update restarts the app." => {
+            "Beantwoord of sluit eerst het geopende dialoogvenster; de update start de app opnieuw."
+        }
+        "Finish or cancel what you are drawing or typing first; the update restarts the app." => {
+            "Voltooi of annuleer eerst wat je aan het tekenen of typen bent; de update start de app opnieuw."
+        }
+        "Save or cancel the macro you are recording or editing first; the update restarts the app." => {
+            "Bewaar of annuleer eerst de macro die je opneemt of bewerkt; de update start de app opnieuw."
+        }
+        "Save or close your workbooks first; the update restarts the app." => "Bewaar of sluit eerst je werkmappen; de update start de app opnieuw.",
+        "Wait for the work in progress to finish first; the update restarts the app." => {
+            "Wacht eerst tot het lopende werk klaar is; de update start de app opnieuw."
+        }
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Hersteld: deze werkmap had niet-opgeslagen wijzigingen toen de computer werd afgesloten. Sla de werkmap op om ze te behouden."
         }

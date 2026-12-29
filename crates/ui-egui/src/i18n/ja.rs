@@ -1245,6 +1245,23 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
     ),
     ("The details are in this file:", "詳細は次のファイルにあります:"),
     (
+        "Answer or close the open dialog first; the update restarts the app.",
+        "先に開いているダイアログに回答するか閉じてください。更新するとアプリが再起動します。",
+    ),
+    (
+        "Finish or cancel what you are drawing or typing first; the update restarts the app.",
+        "先に描画中または入力中の内容を確定するかキャンセルしてください。更新するとアプリが再起動します。",
+    ),
+    (
+        "Save or cancel the macro you are recording or editing first; the update restarts the app.",
+        "先に記録中または編集中のマクロを保存するかキャンセルしてください。更新するとアプリが再起動します。",
+    ),
+    ("Save or close your workbooks first; the update restarts the app.", "先にブックを保存するか閉じてください。更新するとアプリが再起動します。"),
+    (
+        "Wait for the work in progress to finish first; the update restarts the app.",
+        "先に進行中の処理が終わるまでお待ちください。更新するとアプリが再起動します。",
+    ),
+    (
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them.",
         "復元されました: このブックには、コンピューターの終了時に保存されていない変更がありました。保持するには保存してください。",
     ),

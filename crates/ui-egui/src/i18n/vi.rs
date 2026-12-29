@@ -475,6 +475,21 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "Biến môi trường WGPU_BACKEND đã chọn đồ họa này nên không thử gì khác. Hãy xóa biến đó rồi mở lại {app}."
         }
         "The details are in this file:" => "Chi tiết nằm trong tệp này:",
+        "Answer or close the open dialog first; the update restarts the app." => {
+            "Trước tiên hãy trả lời hoặc đóng hộp thoại đang mở; bản cập nhật sẽ khởi động lại ứng dụng."
+        }
+        "Finish or cancel what you are drawing or typing first; the update restarts the app." => {
+            "Trước tiên hãy hoàn tất hoặc hủy những gì bạn đang vẽ hoặc nhập; bản cập nhật sẽ khởi động lại ứng dụng."
+        }
+        "Save or cancel the macro you are recording or editing first; the update restarts the app." => {
+            "Trước tiên hãy lưu hoặc hủy macro bạn đang ghi hoặc chỉnh sửa; bản cập nhật sẽ khởi động lại ứng dụng."
+        }
+        "Save or close your workbooks first; the update restarts the app." => {
+            "Trước tiên hãy lưu hoặc đóng các sổ làm việc của bạn; bản cập nhật sẽ khởi động lại ứng dụng."
+        }
+        "Wait for the work in progress to finish first; the update restarts the app." => {
+            "Trước tiên hãy chờ công việc đang chạy hoàn tất; bản cập nhật sẽ khởi động lại ứng dụng."
+        }
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Đã khôi phục: sổ làm việc này có thay đổi chưa lưu khi máy tính tắt. Hãy lưu để giữ lại các thay đổi đó."
         }

@@ -65,15 +65,15 @@ fn another_window(app: &mut SheetApp) {
 }
 
 /// One turn of the update card, with `answer` in the place of the real card's. Returns what the card was
-/// told about closing the app, and what the windows were asked.
-fn update_step(app: &mut SheetApp, input: egui::RawInput, answer: Action) -> (bool, Vec<egui::ViewportCommand>) {
+/// told that holds the close of the app, and what the windows were asked.
+fn held_by(app: &mut SheetApp, input: egui::RawInput, answer: Action) -> (Option<String>, Vec<egui::ViewportCommand>) {
     let ctx = egui::Context::default();
     let mut answer = Some(answer);
     let mut told = None;
     let mut output = ctx.run_ui(input, |ui| {
         if let Some(answer) = answer.take() {
-            app.update_step(ui.ctx(), |_, _, can_start| {
-                told = Some(can_start);
+            app.update_step(ui.ctx(), |_, _, held_by| {
+                told = Some(held_by.map(str::to_owned));
                 answer
             });
         }
@@ -83,6 +83,12 @@ fn update_step(app: &mut SheetApp, input: egui::RawInput, answer: Action) -> (bo
     // egui itself tells the window its theme in the first frame.
     let theirs = |command: &egui::ViewportCommand| matches!(command, egui::ViewportCommand::SetTheme(_));
     (told.unwrap(), output.viewport_output.into_values().flat_map(|view| view.commands).filter(|c| !theirs(c)).collect())
+}
+
+/// [`held_by`], for the tests that only ask whether the app can close.
+fn update_step(app: &mut SheetApp, input: egui::RawInput, answer: Action) -> (bool, Vec<egui::ViewportCommand>) {
+    let (held_by, asked) = held_by(app, input, answer);
+    (held_by.is_none(), asked)
 }
 
 fn can_close(app: &mut SheetApp) -> bool {
@@ -204,6 +210,60 @@ fn an_update_waits_for_what_a_close_would_lose() {
     assert!(missed.is_empty(), "closes over {missed:?}");
 }
 
+const SENTENCES: [&str; 5] = [
+    "Answer or close the open dialog first; the update restarts the app.",
+    "Save or cancel the macro you are recording or editing first; the update restarts the app.",
+    "Finish or cancel what you are drawing or typing first; the update restarts the app.",
+    "Save or close your workbooks first; the update restarts the app.",
+    "Wait for the work in progress to finish first; the update restarts the app.",
+];
+
+/// The card says what to do about what holds the update: "your open work" sent people to look for a
+/// workbook to save. With more than one thing, the one on top: a dialog can only be left first.
+#[test]
+fn the_card_says_what_holds_the_update() {
+    let says = |open: fn(&mut SheetApp)| {
+        let mut app = app();
+        open(&mut app);
+        held_by(&mut app, egui::RawInput::default(), Action::None).0.unwrap()
+    };
+    let [dialog, recording, typing, unsaved, working] = SENTENCES;
+    assert_eq!(says(|app| app.open_dialog("rowHeight", json!({}))), dialog);
+    assert_eq!(says(|app| app.begin_edit(Some("12".into()), false)), typing);
+    assert_eq!(says(change), unsaved);
+    assert_eq!(says(|app| std::mem::forget(app.ai.chat_by_hand())), working);
+    let recorded = |app: &mut SheetApp| {
+        run(app, "macro.record", json!({"name": "Steps"}));
+        change(app);
+    };
+    assert_eq!(says(recorded), recording, "the workbook is not saved either, but saving it leaves the macro");
+    let both = |app: &mut SheetApp| {
+        change(app);
+        app.begin_edit(Some("12".into()), false);
+    };
+    assert_eq!(says(both), typing);
+    let three = |app: &mut SheetApp| {
+        change(app);
+        app.grid.renaming_tab = Some(0);
+        app.open_dialog("rowHeight", json!({}));
+    };
+    assert_eq!(says(three), dialog);
+}
+
+#[test]
+fn what_holds_the_update_is_said_in_every_language() {
+    for language in crate::i18n::Language::ALL.into_iter().filter(|language| *language != crate::i18n::Language::En) {
+        for sentence in SENTENCES {
+            assert_ne!(language.tr(sentence), sentence, "{language:?}");
+        }
+    }
+    let mut app = app();
+    change(&mut app);
+    app.ui.language = crate::i18n::Language::PtBr;
+    let says = held_by(&mut app, egui::RawInput::default(), Action::None).0.unwrap();
+    assert_eq!(says, "Salve ou feche suas pastas de trabalho primeiro; a atualização reinicia o app.");
+}
+
 /// The dialogs that hold an update. A new one goes here or into `ONLY_SHOW`.
 const ASK: [&str; 61] = [
     "advancedFilter",
@@ -320,20 +380,20 @@ fn work_that_stopped_moving_holds_an_update_for_a_while_only() {
     let ctx = egui::Context::default();
     let minutes = |n: u32| f64::from(n) * 60_000.0;
     let answer = app.ai.chat_by_hand();
-    assert!(app.holds_open_work(&ctx, 0.0) && app.holds_open_work(&ctx, minutes(9)));
+    assert!(app.open_work(&ctx, 0.0).is_some() && app.open_work(&ctx, minutes(9)).is_some());
     answer(Some("One more sentence."));
     app.ai.tick(&mut app.session);
-    assert!(app.holds_open_work(&ctx, minutes(12)) && app.holds_open_work(&ctx, minutes(21)), "it moved at 12");
-    assert!(!app.holds_open_work(&ctx, minutes(23)), "nothing new in 11 minutes");
+    assert!(app.open_work(&ctx, minutes(12)).is_some() && app.open_work(&ctx, minutes(21)).is_some(), "it moved at 12");
+    assert!(app.open_work(&ctx, minutes(23)).is_none(), "nothing new in 11 minutes");
     answer(None);
     app.ai.tick(&mut app.session);
-    assert!(!app.holds_open_work(&ctx, minutes(24)));
+    assert!(app.open_work(&ctx, minutes(24)).is_none());
     // The next piece of work starts anew.
     let action = app.ai.action_by_hand(formula_request());
-    assert!(app.holds_open_work(&ctx, minutes(25)) && !app.holds_open_work(&ctx, minutes(36)));
+    assert!(app.open_work(&ctx, minutes(25)).is_some() && app.open_work(&ctx, minutes(36)).is_none());
     action("{");
     app.ai.tick(&mut app.session);
-    assert!(app.holds_open_work(&ctx, minutes(37)));
+    assert!(app.open_work(&ctx, minutes(37)).is_some());
 }
 
 #[test]
@@ -660,7 +720,7 @@ fn a_field_left_with_the_keyboard_does_not_hold_the_card() {
     h.state_mut().updates_rt.updater.offer_without_a_pause(a_release());
     h.run_steps(3);
     let ctx = h.ctx.clone();
-    assert!(!h.state_mut().holds_open_work(&ctx, 0.0));
+    assert!(h.state_mut().open_work(&ctx, 0.0).is_none());
 }
 
 /// The offer is drawn over everything: it goes before the app asks whether to save, whichever way it is

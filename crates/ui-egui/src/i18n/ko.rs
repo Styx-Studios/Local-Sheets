@@ -514,6 +514,21 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "환경 변수 WGPU_BACKEND가 이 그래픽을 선택했으므로 다른 것은 시도하지 않았습니다. 변수를 제거하고 {app}을(를) 다시 여십시오."
         }
         "The details are in this file:" => "자세한 내용은 이 파일에 있습니다:",
+        "Answer or close the open dialog first; the update restarts the app." => {
+            "먼저 열려 있는 대화 상자에 응답하거나 닫으세요. 업데이트하면 앱이 다시 시작됩니다."
+        }
+        "Finish or cancel what you are drawing or typing first; the update restarts the app." => {
+            "먼저 그리거나 입력 중인 내용을 완료하거나 취소하세요. 업데이트하면 앱이 다시 시작됩니다."
+        }
+        "Save or cancel the macro you are recording or editing first; the update restarts the app." => {
+            "먼저 기록하거나 편집 중인 매크로를 저장하거나 취소하세요. 업데이트하면 앱이 다시 시작됩니다."
+        }
+        "Save or close your workbooks first; the update restarts the app." => {
+            "먼저 통합 문서를 저장하거나 닫으세요. 업데이트하면 앱이 다시 시작됩니다."
+        }
+        "Wait for the work in progress to finish first; the update restarts the app." => {
+            "먼저 진행 중인 작업이 끝날 때까지 기다리세요. 업데이트하면 앱이 다시 시작됩니다."
+        }
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "복구됨: 컴퓨터가 종료될 때 이 통합 문서에 저장되지 않은 변경 내용이 있었습니다. 유지하려면 저장하세요."
         }

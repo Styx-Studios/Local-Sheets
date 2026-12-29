@@ -85,7 +85,7 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
 
 ## Closing the app (`crates/ui-egui/src/closing.rs`)
 - **An update** closes every window through the normal quit, whose question covers workbooks alone, so it waits while
-  `holds_open_work` says so: an unsaved workbook; in any window, a cell, a text box, a sheet's name or a header being typed and a
+  `open_work` says what holds it, in the words the card shows (a new sentence goes into every catalogue): an unsaved workbook; in any window, a cell, a text box, a sheet's name or a header being typed and a
   dialog that takes something (`ONLY_SHOW` lists those that don't; a new dialog holds until it is placed there); the AI's
   dialogs and connections; steps of a macro not saved, recorded or being debugged, and a macro's question; a reply typed in the
   Comments pane; printing; the button of the mouse down or a text field with the keyboard; an answer of the AI. Everything

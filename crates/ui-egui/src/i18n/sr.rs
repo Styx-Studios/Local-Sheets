@@ -505,6 +505,21 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "Ovu grafiku je izabrala promenljiva okruženja WGPU_BACKEND, pa ništa drugo nije pokušano. Uklonite je i ponovo otvorite {app}."
         }
         "The details are in this file:" => "Detalji su u ovoj datoteci:",
+        "Answer or close the open dialog first; the update restarts the app." => {
+            "Prvo odgovorite na otvoreni dijalog ili ga zatvorite; ažuriranje ponovo pokreće aplikaciju."
+        }
+        "Finish or cancel what you are drawing or typing first; the update restarts the app." => {
+            "Prvo završite ili otkažite ono što crtate ili kucate; ažuriranje ponovo pokreće aplikaciju."
+        }
+        "Save or cancel the macro you are recording or editing first; the update restarts the app." => {
+            "Prvo sačuvajte ili otkažite makro koji snimate ili uređujete; ažuriranje ponovo pokreće aplikaciju."
+        }
+        "Save or close your workbooks first; the update restarts the app." => {
+            "Prvo sačuvajte ili zatvorite radne sveske; ažuriranje ponovo pokreće aplikaciju."
+        }
+        "Wait for the work in progress to finish first; the update restarts the app." => {
+            "Prvo sačekajte da se završi posao koji je u toku; ažuriranje ponovo pokreće aplikaciju."
+        }
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Oporavljeno: ova radna sveska je imala nesačuvane izmene kada se računar isključio. Sačuvajte je da biste ih zadržali."
         }

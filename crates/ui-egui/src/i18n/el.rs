@@ -1036,6 +1036,21 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "Η μεταβλητή περιβάλλοντος WGPU_BACKEND επέλεξε αυτά τα γραφικά, οπότε δεν δοκιμάστηκε τίποτε άλλο. Καταργήστε την και ανοίξτε ξανά το {app}."
         }
         "The details are in this file:" => "Οι λεπτομέρειες βρίσκονται σε αυτό το αρχείο:",
+        "Answer or close the open dialog first; the update restarts the app." => {
+            "Απαντήστε πρώτα στο ανοιχτό παράθυρο διαλόγου ή κλείστε το· η ενημέρωση επανεκκινεί την εφαρμογή."
+        }
+        "Finish or cancel what you are drawing or typing first; the update restarts the app." => {
+            "Ολοκληρώστε ή ακυρώστε πρώτα αυτό που σχεδιάζετε ή πληκτρολογείτε· η ενημέρωση επανεκκινεί την εφαρμογή."
+        }
+        "Save or cancel the macro you are recording or editing first; the update restarts the app." => {
+            "Αποθηκεύστε ή ακυρώστε πρώτα τη μακροεντολή που καταγράφετε ή επεξεργάζεστε· η ενημέρωση επανεκκινεί την εφαρμογή."
+        }
+        "Save or close your workbooks first; the update restarts the app." => {
+            "Αποθηκεύστε ή κλείστε πρώτα τα βιβλία εργασίας σας· η ενημέρωση επανεκκινεί την εφαρμογή."
+        }
+        "Wait for the work in progress to finish first; the update restarts the app." => {
+            "Περιμένετε πρώτα να ολοκληρωθεί η εργασία που εκτελείται· η ενημέρωση επανεκκινεί την εφαρμογή."
+        }
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Ανακτήθηκε: αυτό το βιβλίο εργασίας είχε μη αποθηκευμένες αλλαγές όταν έκλεισε ο υπολογιστής. Αποθηκεύστε το για να τις διατηρήσετε."
         }

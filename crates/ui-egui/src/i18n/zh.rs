@@ -502,6 +502,15 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "这种图形方式由环境变量 WGPU_BACKEND 选定，因此没有尝试其他方式。请删除该变量，然后重新打开 {app}。"
         }
         "The details are in this file:" => "详细信息在此文件中：",
+        "Answer or close the open dialog first; the update restarts the app." => "请先回答或关闭打开的对话框；更新会重新启动应用。",
+        "Finish or cancel what you are drawing or typing first; the update restarts the app." => {
+            "请先完成或取消正在绘制或输入的内容；更新会重新启动应用。"
+        }
+        "Save or cancel the macro you are recording or editing first; the update restarts the app." => {
+            "请先保存或取消正在录制或编辑的宏；更新会重新启动应用。"
+        }
+        "Save or close your workbooks first; the update restarts the app." => "请先保存或关闭工作簿；更新会重新启动应用。",
+        "Wait for the work in progress to finish first; the update restarts the app." => "请先等待正在进行的工作完成；更新会重新启动应用。",
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "已恢复：计算机关机时，此工作簿有未保存的更改。请保存以保留这些更改。"
         }

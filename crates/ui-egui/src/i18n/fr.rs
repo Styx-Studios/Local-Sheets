@@ -510,6 +510,21 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "La variable d’environnement WGPU_BACKEND a choisi cet affichage, donc rien d’autre n’a été essayé. Supprimez-la et rouvrez {app}."
         }
         "The details are in this file:" => "Les détails sont dans ce fichier :",
+        "Answer or close the open dialog first; the update restarts the app." => {
+            "Répondez d'abord à la boîte de dialogue ouverte ou fermez-la ; la mise à jour redémarre l'application."
+        }
+        "Finish or cancel what you are drawing or typing first; the update restarts the app." => {
+            "Terminez ou annulez d'abord ce que vous êtes en train de dessiner ou de saisir ; la mise à jour redémarre l'application."
+        }
+        "Save or cancel the macro you are recording or editing first; the update restarts the app." => {
+            "Enregistrez ou annulez d'abord la macro en cours d'enregistrement ou de modification ; la mise à jour redémarre l'application."
+        }
+        "Save or close your workbooks first; the update restarts the app." => {
+            "Enregistrez ou fermez d'abord vos classeurs ; la mise à jour redémarre l'application."
+        }
+        "Wait for the work in progress to finish first; the update restarts the app." => {
+            "Attendez d'abord la fin du travail en cours ; la mise à jour redémarre l'application."
+        }
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Récupéré : ce classeur contenait des modifications non enregistrées à l'arrêt de l'ordinateur. Enregistrez-le pour les conserver."
         }

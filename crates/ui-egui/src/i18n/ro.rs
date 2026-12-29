@@ -1088,6 +1088,21 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "Variabila de mediu WGPU_BACKEND a ales această grafică, așa că nu s-a încercat altceva. Eliminați-o și deschideți din nou {app}."
         }
         "The details are in this file:" => "Detaliile sunt în acest fișier:",
+        "Answer or close the open dialog first; the update restarts the app." => {
+            "Răspundeți mai întâi la caseta de dialog deschisă sau închideți-o; actualizarea repornește aplicația."
+        }
+        "Finish or cancel what you are drawing or typing first; the update restarts the app." => {
+            "Terminați sau anulați mai întâi ceea ce desenați sau introduceți; actualizarea repornește aplicația."
+        }
+        "Save or cancel the macro you are recording or editing first; the update restarts the app." => {
+            "Salvați sau anulați mai întâi macrocomanda pe care o înregistrați sau o editați; actualizarea repornește aplicația."
+        }
+        "Save or close your workbooks first; the update restarts the app." => {
+            "Salvați sau închideți mai întâi registrele de lucru; actualizarea repornește aplicația."
+        }
+        "Wait for the work in progress to finish first; the update restarts the app." => {
+            "Așteptați mai întâi să se termine operațiunea în curs; actualizarea repornește aplicația."
+        }
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Recuperat: acest registru de lucru avea modificări nesalvate când computerul s-a închis. Salvați-l pentru a le păstra."
         }

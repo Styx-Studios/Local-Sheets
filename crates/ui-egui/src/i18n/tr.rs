@@ -471,6 +471,21 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "Bu grafiği WGPU_BACKEND ortam değişkeni seçti, bu yüzden başka bir şey denenmedi. Değişkeni kaldırın ve {app} uygulamasını yeniden açın."
         }
         "The details are in this file:" => "Ayrıntılar bu dosyada:",
+        "Answer or close the open dialog first; the update restarts the app." => {
+            "Önce açık iletişim kutusunu yanıtlayın veya kapatın; güncelleme uygulamayı yeniden başlatır."
+        }
+        "Finish or cancel what you are drawing or typing first; the update restarts the app." => {
+            "Önce çizdiğiniz veya yazdığınız şeyi bitirin ya da iptal edin; güncelleme uygulamayı yeniden başlatır."
+        }
+        "Save or cancel the macro you are recording or editing first; the update restarts the app." => {
+            "Önce kaydettiğiniz veya düzenlediğiniz makroyu saklayın ya da iptal edin; güncelleme uygulamayı yeniden başlatır."
+        }
+        "Save or close your workbooks first; the update restarts the app." => {
+            "Önce çalışma kitaplarınızı kaydedin veya kapatın; güncelleme uygulamayı yeniden başlatır."
+        }
+        "Wait for the work in progress to finish first; the update restarts the app." => {
+            "Önce devam eden işin bitmesini bekleyin; güncelleme uygulamayı yeniden başlatır."
+        }
         "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
             "Kurtarıldı: Bilgisayar kapandığında bu çalışma kitabında kaydedilmemiş değişiklikler vardı. Korumak için kaydedin."
         }
