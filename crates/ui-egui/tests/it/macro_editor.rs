@@ -56,6 +56,11 @@ fn draft_cells(h: &Harness) -> Vec<String> {
         .collect()
 }
 
+/// Enter down and up: without the release, the next press would be a repeat of this one.
+fn enter() -> [Event; 2] {
+    [true, false].map(|pressed| Event::Key { key: Key::Enter, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE })
+}
+
 fn click(h: &mut Harness, label: &str) {
     h.get_by_label(label).click();
     h.run_steps(3);
@@ -69,7 +74,7 @@ fn new_macro_add_step_through_the_picker_and_save() {
     click(&mut h, "Add Step");
     h.input_mut().events.push(Event::Text("bold".into()));
     h.run_steps(2);
-    h.input_mut().events.push(Event::Key { key: Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE });
+    h.input_mut().events.extend(enter());
     h.run_steps(3);
     let ed = h.state().macros.editor.clone().unwrap();
     assert!(matches!(&ed.draft.steps[..], [s] if matches!(&s.kind, StepKind::Command { id, .. } if id == "home.bold")));
@@ -348,7 +353,6 @@ fn another_dialog_never_replaces_the_open_editor() {
 fn enter_in_change_never_picks_a_control_step() {
     let mut h = harness();
     three(&mut h);
-    let enter = Event::Key { key: Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE };
     for search in ["", "stop"] {
         h.state_mut().macros.editor.as_mut().unwrap().selected = Some("1".into());
         h.run_steps(2);
@@ -357,7 +361,7 @@ fn enter_in_change_never_picks_a_control_step() {
             h.input_mut().events.push(Event::Text(search.into()));
             h.run_steps(2);
         }
-        h.input_mut().events.push(enter.clone());
+        h.input_mut().events.extend(enter());
         h.run_steps(3);
         let ed = h.state().macros.editor.as_ref().unwrap();
         assert!(matches!(&ed.draft.steps[0].kind, StepKind::Command { .. }), "{search:?}: {:?}", ed.draft.steps[0].kind);
