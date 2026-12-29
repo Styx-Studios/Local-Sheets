@@ -615,6 +615,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
             "{name} is opgeslagen, maar de indeling bevat niet de hele werkmap. Sla de werkmap op als .xlsx om alles te behouden."
         }
+        "Recovery copies can't be written. Save often. Reason: {why}" => "Herstelkopieën kunnen niet worden geschreven. Sla vaak op. Reden: {why}",
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Hersteld: deze werkmap had niet-opgeslagen wijzigingen toen Local Sheets werd afgesloten. Sla de werkmap op om ze te behouden."
         }

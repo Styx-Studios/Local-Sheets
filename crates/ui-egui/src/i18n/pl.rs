@@ -1062,6 +1062,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
             "Plik {name} został zapisany, ale jego format nie mieści całego skoroszytu. Aby zachować wszystko, zapisz skoroszyt jako .xlsx."
         }
+        "Recovery copies can't be written. Save often. Reason: {why}" => "Nie można zapisać kopii odzyskiwania. Zapisuj często. Przyczyna: {why}",
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Odzyskano: ten skoroszyt miał niezapisane zmiany, gdy program Local Sheets został zamknięty. Zapisz go, aby je zachować."
         }

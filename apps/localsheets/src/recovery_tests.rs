@@ -1,5 +1,5 @@
 use localsheets_engine::Session;
-use localsheets_ui_egui::Services;
+use localsheets_ui_egui::{Notice, NoticeKind, Services};
 
 use super::*;
 use crate::test_temp::Folder;
@@ -596,6 +596,77 @@ fn a_copy_that_fails_leaves_the_one_before_and_is_tried_again() {
     }
     let (mut app, _recovery) = started(&dir);
     assert_eq!(value(&mut app, "A1"), json!("good"));
+}
+
+/// A disk with no room: said once, with the reason, and not at every interval. A copy that is written ends it.
+#[test]
+fn copies_that_are_not_written_are_told_once_until_they_are() {
+    let dir = Folder::new("recovery-timed-told");
+    let (mut app, mut recovery) = started(&dir);
+    app.session.active_mut().unwrap().title = "Full".into();
+    let start = Instant::now();
+    let mut at = 0u32;
+    // Another change, and its copy tried: what the person was told.
+    let mut round = |app: &mut SheetApp, recovery: &mut Recovery| {
+        for doc in 0..app.session.documents().len() {
+            app.session.set_active(doc);
+            set(app, "A1", &at.to_string());
+        }
+        for later in [at, at + 1] {
+            frame(app, recovery, start + INTERVAL * later);
+        }
+        written(app, recovery, start + INTERVAL * (at + 1));
+        at += 2;
+        app.notice.take().map(|notice| notice.text)
+    };
+    let writes = recovery.fill.clone();
+    let fails: Fill = Arc::new(|dir: &Path, work: &Unsaved| if work.title == "Full" { Err("no space left".into()) } else { fill(dir, work) });
+
+    // Another notice is on the screen: this one waits for it.
+    recovery.fill = fails.clone();
+    app.notice = Some(Notice { text: "Another".into(), kind: NoticeKind::Info, action: None });
+    assert_eq!(round(&mut app, &mut recovery).as_deref(), Some("Another"));
+    recovery.tick(&mut app);
+    let said = app.notice.take().expect("it is told").text;
+    assert!(said.contains("Save often") && said.ends_with("no space left"), "{said}");
+    assert_eq!(round(&mut app, &mut recovery), None, "told already");
+    // Nor when the copy of another workbook is written.
+    app.run("file.new", json!({})).unwrap();
+    assert_eq!(round(&mut app, &mut recovery), None);
+    assert_eq!(copies(&dir).len(), 1, "the other one's");
+    assert_eq!(round(&mut app, &mut recovery), None);
+
+    recovery.fill = writes;
+    assert_eq!(round(&mut app, &mut recovery), None);
+    assert_eq!(copies(&dir).len(), 2);
+    recovery.fill = fails;
+    assert!(round(&mut app, &mut recovery).is_some(), "it fails again after it worked");
+}
+
+/// What failed is no longer unsaved when it could be said, or the person turned the copies off.
+#[test]
+fn a_copy_nobody_needs_any_more_is_not_told_of() {
+    for off in [false, true] {
+        let dir = Folder::new("recovery-timed-not-told");
+        let (mut app, mut recovery) = started(&dir);
+        let start = Instant::now();
+        set(&mut app, "A1", "mine");
+        recovery.fill = Arc::new(|_, _| Err("no space left".into()));
+        frame(&mut app, &mut recovery, start);
+        frame(&mut app, &mut recovery, start + INTERVAL);
+        recovery.wait(soon());
+        assert!(recovery.failed.is_some());
+        app.notice = Some(Notice { text: "Another".into(), kind: NoticeKind::Info, action: None });
+        if off {
+            app.ui.recovery_copies = false;
+        } else {
+            app.run("file.save", json!({"path": dir.path().join("Kept.xlsx")})).unwrap();
+        }
+        frame(&mut app, &mut recovery, start + INTERVAL);
+        app.notice = None;
+        frame(&mut app, &mut recovery, start + INTERVAL);
+        assert!(app.notice.is_none(), "off: {off}: {:?}", app.notice);
+    }
 }
 
 /// The file with a password: nothing of it goes to the disk, and the person is told, once.

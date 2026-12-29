@@ -121,7 +121,8 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   for each).
 - **The same copies are made while the app works** (`Recovery::keep_up`, on by default, 5 minutes; File › Settings › Save): the
   first change that no copy has starts the clock, only what changed since its copy is written, on the same thread, and an app
-  with nothing to write asks for no frame. A copy replaces the one before by rename, after its bytes are on the disk. With
+  with nothing to write asks for no frame. A copy replaces the one before by rename, after its bytes are on the disk. One that
+  can't be written is told in a notice, with the reason, once until all of them are written again. With
   the option on, a shutdown that is called off deletes no copy.
 
 ## Keyboard over the sheet (`crates/ui-egui`)

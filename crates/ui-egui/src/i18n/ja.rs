@@ -1284,6 +1284,7 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
         "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx.",
         "{name} を保存しましたが、この形式ではブック全体を保存できません。すべてを保持するには、ブックを .xlsx として保存してください。",
     ),
+    ("Recovery copies can't be written. Save often. Reason: {why}", "回復用コピーを書き込めません。こまめに保存してください。理由: {why}"),
     (
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them.",
         "復元されました: このブックには、Local Sheets の終了時に保存されていない変更がありました。保持するには保存してください。",

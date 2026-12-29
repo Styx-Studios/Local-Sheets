@@ -510,6 +510,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
             "{name} đã được lưu, nhưng định dạng này không chứa được toàn bộ sổ làm việc. Để giữ mọi thứ, hãy lưu sổ làm việc dưới dạng .xlsx."
         }
+        "Recovery copies can't be written. Save often. Reason: {why}" => "Không thể ghi bản sao khôi phục. Hãy lưu thường xuyên. Lý do: {why}",
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Đã khôi phục: sổ làm việc này có thay đổi chưa lưu khi Local Sheets đóng. Hãy lưu để giữ lại các thay đổi đó."
         }

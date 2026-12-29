@@ -1072,6 +1072,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
             "Το {name} αποθηκεύτηκε, αλλά η μορφή του δεν χωρά ολόκληρο το βιβλίο εργασίας. Για να κρατήσετε τα πάντα, αποθηκεύστε το βιβλίο εργασίας ως .xlsx."
         }
+        "Recovery copies can't be written. Save often. Reason: {why}" => {
+            "Δεν είναι δυνατή η εγγραφή αντιγράφων ανάκτησης. Αποθηκεύετε συχνά. Αιτία: {why}"
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Ανακτήθηκε: αυτό το βιβλίο εργασίας είχε μη αποθηκευμένες αλλαγές όταν έκλεισε το Local Sheets. Αποθηκεύστε το για να τις διατηρήσετε."
         }

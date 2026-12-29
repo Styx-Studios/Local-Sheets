@@ -506,6 +506,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
             "{name} kaydedildi, ancak biçimi çalışma kitabının tamamını tutmuyor. Her şeyi korumak için çalışma kitabını .xlsx olarak kaydedin."
         }
+        "Recovery copies can't be written. Save often. Reason: {why}" => "Kurtarma kopyaları yazılamıyor. Sık sık kaydedin. Neden: {why}",
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Kurtarıldı: Local Sheets kapandığında bu çalışma kitabında kaydedilmemiş değişiklikler vardı. Korumak için kaydedin."
         }

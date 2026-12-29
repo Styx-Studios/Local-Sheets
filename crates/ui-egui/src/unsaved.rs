@@ -20,6 +20,9 @@ const UNOPENED: &str = "Copies of workbooks with unsaved changes could not be op
 /// The notice about a workbook that gets no copy.
 const NO_COPY: &str = "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes.";
 
+/// The notice when copies are not being written. What to do comes before the reason, which can be long.
+const COPY_FAILED: &str = "Recovery copies can't be written. Save often. Reason: {why}";
+
 /// Engine commands that enter one draft (a cell or a text box) into the copy of its workbook.
 #[derive(Clone, Debug, PartialEq)]
 struct Draft {
@@ -202,10 +205,19 @@ impl SheetApp {
     /// Says that `work`, from a file with a password, has no copy. `false` while another notice is on the
     /// screen: to be tried again.
     pub fn tell_no_copy(&mut self, work: &Unsaved) -> bool {
+        self.tell(self.ui.language.tr(NO_COPY).replace("{name}", &work.title))
+    }
+
+    /// Says that a copy was not written, and `why`. `false` as in [`SheetApp::tell_no_copy`].
+    pub fn tell_copy_failed(&mut self, why: &str) -> bool {
+        let language = self.ui.language;
+        self.tell(language.tr(COPY_FAILED).replace("{why}", &language.tr_error(why)))
+    }
+
+    fn tell(&mut self, text: String) -> bool {
         if self.notice.is_some() {
             return false;
         }
-        let text = self.ui.language.tr(NO_COPY).replace("{name}", &work.title);
         self.notice = Some(Notice { text, kind: NoticeKind::Info, action: None });
         true
     }
@@ -315,8 +327,12 @@ mod tests {
     fn what_is_said_of_the_copies_is_translated() {
         let vba = vba_notice(&["macros (VBA project) were kept but not executed"]).unwrap().text;
         for language in crate::i18n::Language::ALL.into_iter().filter(|language| *language != crate::i18n::Language::En) {
-            for text in [RECOVERED, UNOPENED, NO_COPY, &vba] {
-                assert_ne!(language.tr(text), text, "{language:?}");
+            for text in [RECOVERED, UNOPENED, NO_COPY, COPY_FAILED, &vba] {
+                let translated = language.tr(text);
+                assert_ne!(translated, text, "{language:?}");
+                for hole in ["{name}", "{why}"] {
+                    assert_eq!(translated.contains(hole), text.contains(hole), "{language:?}: {translated}");
+                }
             }
         }
     }

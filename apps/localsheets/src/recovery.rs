@@ -66,7 +66,8 @@ struct Copy {
     tries: u32,
 }
 
-/// What a workbook's thread has to say: the copy, or why there is none, with the one it was to replace.
+/// What a workbook's thread has to say: the copy, or why there is none (short: the person reads it), with the
+/// one it was to replace.
 type Written = (u64, Result<Box<Copy>, Failed>);
 type Failed = (String, Option<Box<Copy>>);
 /// Writes the copy of a workbook into its folder: [`fill`], or what a test puts in its place.
@@ -94,6 +95,12 @@ pub struct Recovery {
     keeping: bool,
     /// The workbooks (`DocState::uid`) whose file has a password, of which the person was told.
     told: HashSet<u64>,
+    /// The unsaved workbooks whose last copy was not written.
+    failing: HashSet<u64>,
+    /// Why one was not, until the person is told.
+    failed: Option<String>,
+    /// The person was told, and not every copy has been written since.
+    failure_told: bool,
     fill: Fill,
 }
 
@@ -112,6 +119,9 @@ impl Recovery {
             since: None,
             keeping: false,
             told: HashSet::new(),
+            failing: HashSet::new(),
+            failed: None,
+            failure_told: false,
             fill: Arc::new(fill),
         }
     }
@@ -233,6 +243,7 @@ impl Recovery {
             // Only when it is turned off: the copies of the end of the session are not to be touched.
             if std::mem::take(&mut self.keeping) {
                 self.cancelled = true;
+                self.failed = None;
                 self.remove_if(|_, copy| !copy.reopened);
             }
             return None;
@@ -275,6 +286,12 @@ impl Recovery {
     pub fn tick(&mut self, app: &mut SheetApp) -> bool {
         self.take_written();
         self.settle(app);
+        if let Some(why) = &self.failed
+            && app.tell_copy_failed(why)
+        {
+            self.failed = None;
+            self.failure_told = true;
+        }
         // All of them at once: the suspects still to be opened may add to it.
         if self.suspects.is_empty() && !self.left.is_empty() && app.tell_unopened_copies(&self.left) {
             self.left.clear();
@@ -311,9 +328,14 @@ impl Recovery {
     }
 
     fn settle(&mut self, app: &SheetApp) {
-        if !self.copies.is_empty() {
+        if !self.copies.is_empty() || !self.failing.is_empty() {
             let unsaved: Vec<_> = app.unsaved().iter().map(|work| work.doc).collect();
             self.remove_if(|doc, _| !unsaved.contains(doc));
+            self.failing.retain(|doc| unsaved.contains(doc));
+            // Saved or closed before it was said: nothing is at risk any more.
+            if self.failing.is_empty() {
+                self.failed = None;
+            }
         }
     }
 
@@ -359,7 +381,8 @@ impl Recovery {
             }
         };
         if let Err(e) = start(Box::new(write)) {
-            return log::warn!("recovery: no thread to write the copies: {e}");
+            log::warn!("recovery: no thread to write the copies: {e}");
+            return self.not_written(works.iter().map(|work| work.doc), e.to_string());
         }
         // The copies there are leave this side only now that somebody takes them.
         for work in works {
@@ -396,9 +419,17 @@ impl Recovery {
 
     fn keep(&mut self, (doc, written): Written) {
         let copy = match written {
-            Ok(copy) => Some(copy),
+            Ok(copy) => {
+                self.failing.remove(&doc);
+                if self.failing.is_empty() {
+                    self.failed = None;
+                    self.failure_told = false;
+                }
+                Some(copy)
+            }
             Err((why, old)) => {
-                log::warn!("recovery: a copy was not written: {why}");
+                log::warn!("recovery: a copy was not written in {}: {why}", self.root.display());
+                self.not_written([doc], why);
                 old
             }
         };
@@ -408,6 +439,18 @@ impl Recovery {
                 self.copies.insert(doc, copy);
             }
             None => {}
+        }
+    }
+
+    /// The copies of `docs` were not written: to be told once, until they all are again. Nobody waits for one
+    /// that was called off.
+    fn not_written(&mut self, docs: impl IntoIterator<Item = u64>, why: String) {
+        if self.cancelled {
+            return;
+        }
+        self.failing.extend(docs);
+        if !self.failure_told {
+            self.failed = Some(why);
         }
     }
 }
@@ -518,17 +561,17 @@ fn new_copy(root: &Path) -> Result<Box<Copy>, String> {
     let mut id = [0u8; 16];
     getrandom::fill(&mut id).map_err(|e| e.to_string())?;
     let dir = root.join(id.iter().map(|byte| format!("{byte:02x}")).collect::<String>());
-    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let lock = take(&dir).map_err(|e| format!("{}: {e}", dir.display()))?.ok_or("another process has its lock")?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let lock = take(&dir).map_err(|e| e.to_string())?.ok_or("another process has its lock")?;
     Ok(Box::new(Copy { dir, lock, of: None, reopened: false, tries: 0 }))
 }
 
 fn fill(dir: &Path, work: &Unsaved) -> Result<(), String> {
     let file = dir.join(work.file_name());
     let bytes = work.bytes(&file.to_string_lossy())?;
-    replace_on_disk(&file, &bytes).map_err(|e| format!("{}: {e}", file.display()))?;
+    replace_on_disk(&file, &bytes).map_err(|e| e.to_string())?;
     let record = json!({"title": work.title, "path": work.path, "file": work.file_name(), "savedAtMs": localsheets_ui_egui::now_ms()});
-    replace_on_disk(&dir.join(RECORD), record.to_string().as_bytes()).map_err(|e| format!("{RECORD}: {e}"))
+    replace_on_disk(&dir.join(RECORD), record.to_string().as_bytes()).map_err(|e| e.to_string())
 }
 
 /// Deletes a copy this process holds. The record goes first: whatever stops halfway leaves nothing to

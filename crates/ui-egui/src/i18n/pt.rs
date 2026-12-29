@@ -1139,6 +1139,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
             "{name} foi salvo, mas o formato não guarda a pasta de trabalho inteira. Para manter tudo, salve a pasta de trabalho como .xlsx."
         }
+        "Recovery copies can't be written. Save often. Reason: {why}" => {
+            "Não é possível gravar as cópias de recuperação. Salve com frequência. Motivo: {why}"
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Recuperada: esta pasta de trabalho tinha alterações não salvas quando o Local Sheets foi encerrado. Salve-a para mantê-las."
         }

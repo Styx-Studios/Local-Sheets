@@ -1122,6 +1122,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
             "{name} a fost salvat, dar formatul său nu cuprinde întregul registru de lucru. Pentru a păstra totul, salvați registrul de lucru ca .xlsx."
         }
+        "Recovery copies can't be written. Save often. Reason: {why}" => "Copiile de recuperare nu pot fi scrise. Salvați des. Motiv: {why}",
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Recuperat: acest registru de lucru avea modificări nesalvate când Local Sheets s-a închis. Salvați-l pentru a le păstra."
         }

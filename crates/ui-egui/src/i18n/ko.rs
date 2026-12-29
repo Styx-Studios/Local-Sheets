@@ -547,6 +547,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
             "{name}을(를) 저장했지만 이 형식은 통합 문서 전체를 담지 못합니다. 모두 유지하려면 통합 문서를 .xlsx로 저장하세요."
         }
+        "Recovery copies can't be written. Save often. Reason: {why}" => "복구용 복사본을 쓸 수 없습니다. 자주 저장하세요. 이유: {why}",
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "복구됨: Local Sheets가 종료될 때 이 통합 문서에 저장되지 않은 변경 내용이 있었습니다. 유지하려면 저장하세요."
         }
