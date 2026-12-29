@@ -2532,6 +2532,13 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "invalid 3-D reference" => "referência 3D inválida",
         "array rows must have the same length" => "as linhas da matriz devem ter o mesmo comprimento",
         "a structured reference names at most two columns" => "uma referência estruturada cita no máximo duas colunas",
+        "Finish or stop the macro first" => "Conclua ou interrompa a macro primeiro",
+        "select a value cell in a PivotTable" => "selecione uma célula de valor em uma Tabela Dinâmica",
+        "select a cell in a PivotTable (or pass `pivot`)" => "selecione uma célula em uma Tabela Dinâmica",
+        "The reference isn't valid. Select a cell in a range with labeled columns, or pass `source`." => {
+            "A referência não é válida. Selecione uma célula em um intervalo com colunas rotuladas."
+        }
+        "Select a cell inside a table first, or pass `table`." => "Selecione primeiro uma célula dentro de uma tabela.",
         _ => return None,
     })
 }

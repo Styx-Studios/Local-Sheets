@@ -4,6 +4,9 @@
 //! Brazilian Portuguese is held to more: the command fails when that catalog lacks a string another
 //! one has or the name of a command or of its place in the ribbon ([`command_names`]), or when the
 //! sources of `crates/ui-egui` hold text for the screen that it does not know ([`untranslated`]).
+//! So are the errors of the engine, which it keeps in English and the interface words: a fixed one
+//! the catalog lacks ([`error_texts`]), and a message with a value in the middle that `pt_errors.rs`
+//! keeps under a text the engine no longer has ([`stale_messages`]).
 //! `cargo xtask ci` runs it first, and a test here runs the same check in CI.
 //!
 //! The reference set is every key any catalog translates. A catalog is a source file with a
@@ -70,6 +73,46 @@ const NOT_TRANSLATED: &[(&str, &[&str])] = &[
     // Font names.
     ("ribbon/home.rs", &["Aptos ", "Courier New", "Helvetica ", "Segoe UI", "Times New Roman", "Trebuchet MS"]),
 ];
+
+/// Crates whose errors reach the screen.
+const ERROR_CRATES: &[&str] = &["engine", "formula", "model"];
+
+/// Their sources without errors: what commands are for, for programs, and the sample workbooks.
+const WITHOUT_ERRORS: &[&str] = &["engine/src/catalog.rs", "engine/src/sample.rs"];
+
+/// Errors that stay in English, by source and by how they start.
+const ENGLISH_ERRORS: &[(&str, &[&str])] = &[
+    // Refusals of parameters that only the command line, agents and scripts give.
+    ("engine/src/cmd/extra/objects.rs", &["ids must be an array of object ids"]),
+    ("engine/src/cmd/file.rs", &["invalid base64"]),
+    (
+        "engine/src/cmd/insert.rs",
+        &[
+            "expected exclusive or inclusive",
+            "placement must be cell or overCells",
+            "kind must be chart, image, shape, slicer or equation",
+            "mode must be moveAndSize, moveOnly or absolute",
+        ],
+    ),
+    ("engine/src/cmd/insert/objects.rs", &["kind must be chart, image or shape"]),
+    ("engine/src/cmd/pivot/charts.rs", &["no suggestion with that index"]),
+    ("engine/src/macros/debug.rs", &["No macro is being debugged. Start one with action: start.", "a breakpoint is a step path such as "]),
+    ("engine/src/macros/mod.rs", &["Every step must be an object."]),
+    // What a command answers to an agent: the window asks the person instead.
+    ("engine/src/links.rs", &["Web and e-mail links open only when the user clicks them"]),
+    // The end of an error that the window tells by it, to ask the person instead.
+    ("engine/src/cmd/analysis.rs", &["already holds data"]),
+    ("engine/src/io.rs", &["is password-protected. Enter its password to open it."]),
+    // The text of a cell of the report, not an error.
+    ("engine/src/cmd/whatif/scenarios.rs", &["Notes: Current Values column represents "]),
+];
+
+/// What an error's text is given to: the error itself or a helper that makes it.
+const ERRORS: &[&str] =
+    &["Other(", "Confirm(", "Refused(", "Bad(", "Edge(", "Err(", "err(", "other(", "bad(", "fail(", "refuse(", "ok_or(", "msg:"];
+
+/// The ones whose first argument is the command, or the parameter, at fault.
+const ERRORS_OF_COMMAND: &[&str] = &["bad", "Disabled"];
 
 /// Calls that put their first text on the screen (or in a control's name) as it is given.
 const DRAWS: &[&str] = &[
@@ -166,7 +209,71 @@ fn portuguese_gaps(root: &Path, catalogs: &Catalogs) -> Result<Vec<String>, Stri
         let texts = untranslated(&read(&path)?, portuguese);
         out.extend(texts.iter().filter(|text| !stays.iter().any(|start| text.starts_with(start))).map(|text| format!("  {name}: {text:?}")));
     }
+    out.extend(engine_gaps(root, portuguese)?);
     Ok(out)
+}
+
+/// The errors of the engine that Brazilian Portuguese lacks, and the messages it keeps for errors
+/// that are gone.
+fn engine_gaps(root: &Path, portuguese: &BTreeSet<String>) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    let mut written = BTreeSet::new();
+    let crates = root.join("crates");
+    // The messages of a file that can't be read come from `xlsx`, inside the engine's: only what
+    // `pt_errors.rs` has of them is looked for, since most tell what is damaged in the file.
+    for name in ERROR_CRATES.iter().chain(&["xlsx"]) {
+        for path in rust_sources(&crates.join(name).join("src"))? {
+            let source = read(&path)?;
+            let file = path.strip_prefix(&crates).unwrap_or(&path).to_string_lossy().replace('\\', "/");
+            written.extend(literals(&source).into_iter().map(|(text, _, _)| text));
+            if *name == "xlsx" || file.contains("tests") || WITHOUT_ERRORS.contains(&file.as_str()) {
+                continue;
+            }
+            let stays: Vec<&str> =
+                ENGLISH_ERRORS.iter().filter(|(source, _)| *source == file).flat_map(|(_, starts)| starts.iter().copied()).collect();
+            let lacking = error_texts(&source).into_iter().filter(|text| !portuguese.contains(text));
+            out.extend(lacking.filter(|text| !stays.iter().any(|start| text.starts_with(start))).map(|text| format!("  {file}: {text:?}")));
+        }
+    }
+    let messages = read(&crates.join("ui-egui/src/i18n/pt_errors.rs"))?;
+    out.extend(stale_messages(&messages, &written).into_iter().map(|text| format!("  pt_errors.rs: no error of the engine reads {text:?}")));
+    Ok(out)
+}
+
+/// The fixed texts of errors in a source: what an error is given ([`ERRORS`]), and any other whole
+/// sentence or constant, for the ones that reach it by a name or a match. One with a value in the middle has its
+/// Portuguese in `pt_errors.rs`; one with a `parameter` in backquotes is for programs.
+fn error_texts(source: &str) -> Vec<String> {
+    let source = without_test_module(source);
+    let mut out = Vec::new();
+    for (text, start, _) in literals(source) {
+        let words = text.split(' ').filter(|word| has_word(word)).count();
+        if words < 2 || text.contains(['{', '`']) {
+            continue;
+        }
+        let before = source.get(..start).unwrap_or("").trim_end();
+        // The help of a worksheet function follows its signature: `"ROW([reference])", "Row number …"`.
+        let help = before.ends_with(")\",");
+        let sentence = is_phrase(&text) && text.ends_with(['.', '?']) && !help;
+        let constant = before.ends_with(": &str =");
+        if sentence || constant || ERRORS.iter().any(|call| before.ends_with(call)) || second_of_error(before) {
+            out.push(text);
+        }
+    }
+    out
+}
+
+/// Whether the text that follows `before` is the second argument of one of [`ERRORS_OF_COMMAND`].
+fn second_of_error(before: &str) -> bool {
+    let statement = before.rsplit([';', '{']).next().unwrap_or(before).replace(".into()", "");
+    before.ends_with(',')
+        && statement.rsplit_once('(').is_some_and(|(call, first)| !first.contains(')') && ERRORS_OF_COMMAND.iter().any(|name| call.ends_with(name)))
+}
+
+/// The whole messages of `pt_errors.rs` that aren't in any of the texts `written` in the engine.
+fn stale_messages(messages: &str, written: &BTreeSet<String>) -> Vec<String> {
+    let whole = messages.split("const PIECES").next().unwrap_or(messages);
+    catalog_keys(whole).into_iter().filter(|key| !written.iter().any(|text| text.contains(key.as_str()))).collect()
 }
 
 /// The names of the engine's commands and of the tabs and groups they are in, which the command
@@ -477,6 +584,42 @@ mod tests {
 "##;
         let catalog = BTreeSet::from(["Known".to_owned(), "Known phrase".to_owned(), "Not \"a\" string that ends early".to_owned()]);
         assert_eq!(untranslated(source, &catalog), ["Raw", "{n} raw", "New phrase", "After a gated import"]);
+    }
+
+    #[test]
+    fn the_fixed_texts_of_errors_are_found() {
+        let source = r##"
+const BUSY: &str = "finish the macro first";
+fn run() -> Result<()> {
+    need(EngineError::Other("The file is empty.".into()))?;
+    let at = cell().ok_or("no such cell")?;
+    if at.row > MAX {
+        return Err(bad("cell.set", "too many rows"));
+    }
+    Err(EngineError::Disabled("edit.undo".into(), "nothing to undo".into()))?;
+    let why = if at.row == 0 { "Pick up a format first." } else { "" };
+    Err(bad("cell", "`range` must be text"))?;
+    Err(EngineError::Other(format!("There is no sheet {name}.")))?;
+    help("ROW", "ROW([reference])", "Row number of a reference.");
+    s.grouped("Clear All", |s| s.run("edit.clear", "of no error"))
+}
+#[cfg(test)]
+mod tests {
+    const T: &str = "Only in the tests.";
+}
+"##;
+        let found = ["finish the macro first", "The file is empty.", "no such cell", "too many rows", "nothing to undo", "Pick up a format first."];
+        assert_eq!(error_texts(source), found);
+    }
+
+    #[test]
+    fn a_message_the_engine_no_longer_has_is_found() {
+        let messages = r#"
+const WHOLE: &[(&str, &str)] = &[("No macro '{name}'.", "Sem macro '{name}'."), ("No sheet {}.", "Sem planilha {0}.")];
+const PIECES: &[(&str, &str)] = &[("{} rows", "{0} linhas")];
+"#;
+        let written = BTreeSet::from(["\n\nNo macro '{name}'.".to_owned(), "There is no sheet {}.".to_owned()]);
+        assert_eq!(stale_messages(messages, &written), ["No sheet {}."]);
     }
 
     /// The gate itself, here too because GitHub's CI runs the tests and not the whole `xtask ci`.
