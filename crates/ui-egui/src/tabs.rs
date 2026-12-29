@@ -25,6 +25,13 @@ pub(crate) fn settle_rename(app: &mut SheetApp) -> Result<(), String> {
     renamed.map(|_| ())
 }
 
+/// Opens the field that renames sheet `i`, called `name`: all of the name is selected, for the typing to replace it, as in Excel.
+fn start_rename(app: &mut SheetApp, i: usize, name: &str) {
+    app.grid.renaming_tab = Some(i);
+    app.grid.rename_text = name.to_owned();
+    app.grid.rename_select = true;
+}
+
 /// The rename field asks for focus only while it has not got it yet. Asking again on the frame it lost focus (Enter or a click elsewhere)
 /// would keep the field focused after it is closed, so the keyboard stayed stuck in the sheet name.
 fn rename_needs_focus(has_focus: bool, lost_focus: bool) -> bool {
@@ -247,6 +254,12 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                                         let under_a_modal = crate::widgets::modal_open(ui.ctx());
                                         if !under_a_modal && rename_needs_focus(ed.has_focus(), ed.lost_focus()) {
                                             ed.request_focus();
+                                            // Only as it opens: a refused name comes back as it was left, to be corrected.
+                                            if std::mem::take(&mut app.grid.rename_select)
+                                                && let Some(state) = egui::TextEdit::load_state(ui.ctx(), ed.id)
+                                            {
+                                                crate::widgets::select_all(ui.ctx(), ed.id, state, &text);
+                                            }
                                         }
                                         if !under_a_modal && ed.lost_focus() {
                                             let typed = !ui.input(|i| i.key_pressed(egui::Key::Escape));
@@ -266,8 +279,7 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                                         activate_sheet(app, i);
                                     }
                                     if resp.double_clicked() {
-                                        app.grid.renaming_tab = Some(i);
-                                        app.grid.rename_text = name.clone();
+                                        start_rename(app, i, &name);
                                     }
                                     // Drag to reorder; with the copy modifier held, drop a copy instead.
                                     let copy = drop_copies_sheet(ui.input(|inp| inp.modifiers), ui.ctx().os() == egui::os::OperatingSystem::Mac);
@@ -292,8 +304,7 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                                             app.run_or_alert("home.deleteSheet", json!({"sheet": i}));
                                         }
                                         if ui.button(app.ui.language.tr("Rename")).clicked() {
-                                            app.grid.renaming_tab = Some(i);
-                                            app.grid.rename_text = name.clone();
+                                            start_rename(app, i, &name);
                                         }
                                         if ui.button(app.ui.language.tr("Move or Copy…")).clicked() {
                                             app.open_dialog("moveSheet", json!({"sheet": i}));

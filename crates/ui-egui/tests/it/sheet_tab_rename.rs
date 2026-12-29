@@ -88,3 +88,65 @@ fn a_refused_name_stays_to_be_corrected() {
         assert!(h.state().message.is_none());
     }
 }
+
+/// Where the first sheet's tab is, by the name on it.
+fn tab_center(h: &egui_kittest::Harness<'static, SheetApp>) -> egui::Pos2 {
+    use egui_kittest::kittest::Queryable as _;
+    h.get_by_role_and_label(egui::accesskit::Role::Tab, &sheet_name(h)).rect().center()
+}
+
+fn click(h: &mut egui_kittest::Harness<'static, SheetApp>, pos: egui::Pos2, button: PointerButton, times: usize) {
+    h.input_mut().events.push(Event::PointerMoved(pos));
+    for _ in 0..times {
+        for pressed in [true, false] {
+            h.input_mut().events.push(Event::PointerButton { pos, button, pressed, modifiers: Modifiers::NONE });
+        }
+    }
+    h.run_steps(4);
+}
+
+fn type_text(h: &mut egui_kittest::Harness<'static, SheetApp>, text: &str) {
+    // One character a frame, as from a keyboard: only the first replaces the old name.
+    for c in text.chars() {
+        h.event(Event::Text(c.to_string()));
+        h.run_steps(2);
+    }
+}
+
+/// As in Excel: the field opens with the whole name selected, for the typing to replace it.
+#[test]
+fn typing_replaces_the_name_however_the_field_was_opened() {
+    use egui_kittest::kittest::Queryable as _;
+    for by_menu in [false, true] {
+        let mut h = harness();
+        let tab = tab_center(&h);
+        if by_menu {
+            click(&mut h, tab, PointerButton::Secondary, 1);
+            let rename = h.get_by_role_and_label(egui::accesskit::Role::Button, "Rename").rect().center();
+            click(&mut h, rename, PointerButton::Primary, 1);
+        } else {
+            click(&mut h, tab, PointerButton::Primary, 2);
+        }
+        assert_eq!(h.state().grid.renaming_tab, Some(0), "by menu: {by_menu}");
+        type_text(&mut h, "Budget");
+        h.key_press(Key::Enter);
+        h.run_steps(4);
+        assert_eq!((h.state().grid.renaming_tab, sheet_name(&h).as_str()), (None, "Budget"), "by menu: {by_menu}");
+    }
+}
+
+/// A refused name is there to be corrected: it is not selected again, or the next letter would take it away.
+#[test]
+fn a_refused_name_is_not_selected_again() {
+    let mut h = harness();
+    let tab = tab_center(&h);
+    click(&mut h, tab, PointerButton::Primary, 2);
+    type_text(&mut h, "a/b");
+    h.key_press(Key::Enter);
+    h.run_steps(4);
+    assert!(h.state().message.is_some(), "it is refused");
+    h.key_press(Key::Enter);
+    h.run_steps(4);
+    type_text(&mut h, "c");
+    assert_eq!((h.state().grid.renaming_tab, h.state().grid.rename_text.as_str()), (Some(0), "a/bc"));
+}

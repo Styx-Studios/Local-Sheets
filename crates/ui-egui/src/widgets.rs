@@ -26,11 +26,16 @@ pub(crate) fn field_of_window(ctx: &egui::Context, name: &'static str) -> egui::
 
 /// Selects all of `text` when its field gets the keyboard, for the typing to replace it, as in Excel's boxes, whether
 /// the field was clicked or reached by a key. A drag then selects what it goes over.
-pub(crate) fn select_on_focus(ctx: &egui::Context, field: &Response, mut state: egui::text_edit::TextEditState, text: &str) {
+pub(crate) fn select_on_focus(ctx: &egui::Context, field: &Response, state: egui::text_edit::TextEditState, text: &str) {
     if field.gained_focus() {
-        state.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(text.chars().count()))));
-        state.store(ctx, field.id);
+        select_all(ctx, field.id, state, text);
     }
+}
+
+/// Selects all of `text` in its field, for the typing to replace it.
+pub(crate) fn select_all(ctx: &egui::Context, field: egui::Id, mut state: egui::text_edit::TextEditState, text: &str) {
+    state.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(text.chars().count()))));
+    state.store(ctx, field);
 }
 
 /// Keyboard shortcuts shown after a ribbon tooltip's command name: Excel for Mac's on macOS,

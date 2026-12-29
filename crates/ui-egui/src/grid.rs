@@ -281,6 +281,8 @@ pub struct GridState {
     pub trace: Option<Trace>,
     pub renaming_tab: Option<usize>,
     pub rename_text: String,
+    /// The rename field was just opened: the whole name is selected when it gets the keyboard, once.
+    pub(crate) rename_select: bool,
     /// The cell whose validation list is open (`open_list` opens it).
     pub list_picker: Option<CellRef>,
     pub(crate) list_item: editor::ListItem,
