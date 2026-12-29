@@ -53,3 +53,16 @@ fn a_command_found_in_the_search_asks_for_what_it_needs() {
         assert_eq!(app.dialog.as_ref().map(|d| d.name.as_str()), Some(dialog), "{typed}");
     }
 }
+
+#[test]
+fn select_data_found_in_the_search_is_about_the_chart_that_is_selected() {
+    use localsheets_engine::model::{ObjKind, ObjRef};
+    let mut app = app(filled_session());
+    assert!(localsheets_ui_egui::dialogs::searchable(&app.session).iter().any(|c| c.id == "chart.selectData"));
+    let chart = app.session.active().unwrap().wb.active().unwrap().charts[0].id;
+    app.selected_object = Some(ObjRef::new(ObjKind::Chart, chart));
+    app.run_or_alert("chart.selectData", json!({}));
+    assert!(app.message.is_none(), "{:?}", app.message);
+    let dialog = app.dialog.as_ref().unwrap();
+    assert_eq!((dialog.name(), &dialog.values["chart"]), ("selectData", &json!(chart)));
+}

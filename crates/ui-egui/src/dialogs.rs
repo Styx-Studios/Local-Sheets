@@ -1069,7 +1069,7 @@ impl Dialog {
             }
             "selectData" => {
                 // Chart Design › Select Data: data range, series to keep, category axis labels.
-                let id = p("chart").as_u64();
+                let id = p("chart").as_u64().or(app.selected_chart().map(u64::from));
                 let found = app.session.active().and_then(|doc| {
                     let si = doc.wb.active_sheet();
                     let sh = doc.wb.sheet(si)?;
