@@ -32,9 +32,11 @@ path to "ready for real work".
   system package does not write; not done.
 - **Localization.** The interface offers 19 languages. Brazilian Portuguese has every string, and
   `cargo xtask i18n-report` fails when a new one lacks it; the others show English where a string is
-  missing (the report lists them per language), many command names in the command search among
-  them. Still in English everywhere: the sentences of the macro step editor ("Set A1 to 5",
-  "Repeat for each row of …"), some engine error messages, and About › Contributors and Models.
+  missing (the report lists them per language), many command names in the command search and most
+  errors of the engine among them. Still in English everywhere: the sentences of the macro step
+  editor ("Set A1 to 5", "Repeat for each row of …"), the engine's rarer errors with a value in the
+  middle (the ranges of a saved Solver model, the limits of a macro) and its details of what is
+  damaged in a file, the reports of Solver, and About › Contributors and Models.
 
 ## Formats
 
