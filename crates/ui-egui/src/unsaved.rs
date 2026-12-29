@@ -11,8 +11,9 @@ use serde_json::{Value as Json, json};
 use crate::app::vba_notice;
 use crate::{Notice, NoticeKind, SheetApp, editor, formula_locale};
 
-/// The notice over a workbook that came back from a copy.
-const RECOVERED: &str = "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them.";
+/// The notice over a workbook that came back from a copy. The copies are made from time to time, so it can lack
+/// what was done right before the end.
+const RECOVERED: &str = "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them.";
 
 /// The message about copies that were not opened.
 const UNOPENED: &str = "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:";

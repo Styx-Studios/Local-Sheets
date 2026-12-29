@@ -508,11 +508,14 @@ fn an_unsaved_workbook_has_a_copy_after_the_interval_and_an_idle_app_sleeps() {
         assert_eq!(written(&mut app, &mut recovery, changed + INTERVAL), None, "all of it is on the disk");
         assert_eq!(copies(&dir).len(), 1);
         assert_eq!(frame(&mut app, &mut recovery, changed + INTERVAL * 9), None);
+        set(&mut app, "A2", "newer");
         // The process ends here.
     }
     let (mut app, _recovery) = started(&dir);
     assert_eq!((value(&mut app, "A1"), value(&mut app, "A2")), (json!(1.0), json!(2.0)));
     assert!(app.session.active().unwrap().is_dirty());
+    let said = app.notice.unwrap().text;
+    assert!(said.contains("may be missing"), "the last change is not in the copy, and nothing says so: {said}");
 }
 
 /// Only what changed since is written again, over its own copy.

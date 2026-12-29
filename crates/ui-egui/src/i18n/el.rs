@@ -1075,8 +1075,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovery copies can't be written. Save often. Reason: {why}" => {
             "Δεν είναι δυνατή η εγγραφή αντιγράφων ανάκτησης. Αποθηκεύετε συχνά. Αιτία: {why}"
         }
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "Ανακτήθηκε: αυτό το βιβλίο εργασίας είχε μη αποθηκευμένες αλλαγές όταν έκλεισε το Local Sheets. Αποθηκεύστε το για να τις διατηρήσετε."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "Ανακτήθηκαν μη αποθηκευμένες αλλαγές πριν κλείσει το Local Sheets. Οι τελευταίες μπορεί να λείπουν. Αποθηκεύστε το βιβλίο εργασίας για να τις διατηρήσετε."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Δεν ήταν δυνατό το άνοιγμα αντιγράφων βιβλίων εργασίας με μη αποθηκευμένες αλλαγές και βρίσκονται ακόμη σε αυτόν τον υπολογιστή. Για να μην εμφανίζεται πια αυτό το μήνυμα, διαγράψτε τον φάκελο κάθε αντιγράφου:"

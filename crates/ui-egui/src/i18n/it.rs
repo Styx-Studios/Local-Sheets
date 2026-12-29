@@ -1073,8 +1073,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} è stato salvato, ma il suo formato non contiene l'intera cartella di lavoro. Per mantenere tutto, salva la cartella di lavoro come .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Impossibile scrivere le copie di recupero. Salva spesso. Motivo: {why}",
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "Recuperata: questa cartella di lavoro aveva modifiche non salvate quando Local Sheets si è chiuso. Salvala per conservarle."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "Recuperata: modifiche non salvate prima della chiusura di Local Sheets. Le ultime potrebbero mancare. Salva la cartella di lavoro per conservarle."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Non è stato possibile aprire le copie di cartelle di lavoro con modifiche non salvate, che si trovano ancora in questo computer. Per non vedere più questo messaggio, elimina la cartella di ogni copia:"

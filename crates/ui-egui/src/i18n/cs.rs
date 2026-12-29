@@ -657,8 +657,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "Soubor {name} byl uložen, ale jeho formát neobsáhne celý sešit. Chcete-li zachovat vše, uložte sešit jako .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Kopie pro obnovení nelze zapsat. Ukládejte často. Důvod: {why}",
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "Obnoveno: tento sešit měl neuložené změny, když se aplikace Local Sheets ukončila. Chcete-li je zachovat, uložte ho."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "Obnoveno: neuložené změny z doby, než se aplikace Local Sheets ukončila. Poslední z nich mohou chybět. Chcete-li je zachovat, uložte sešit."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Kopie sešitů s neuloženými změnami se nepodařilo otevřít a jsou stále v tomto počítači. Chcete-li, aby se tato zpráva přestala zobrazovat, odstraňte složku každé z nich:"

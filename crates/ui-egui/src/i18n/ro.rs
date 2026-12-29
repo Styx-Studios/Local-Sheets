@@ -1123,8 +1123,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} a fost salvat, dar formatul său nu cuprinde întregul registru de lucru. Pentru a păstra totul, salvați registrul de lucru ca .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Copiile de recuperare nu pot fi scrise. Salvați des. Motiv: {why}",
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "Recuperat: acest registru de lucru avea modificări nesalvate când Local Sheets s-a închis. Salvați-l pentru a le păstra."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "Recuperat: modificări nesalvate dinainte ca Local Sheets să se închidă. Ultimele pot lipsi. Salvați registrul de lucru pentru a le păstra."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Copiile unor registre de lucru cu modificări nesalvate nu au putut fi deschise și se află în continuare pe acest computer. Pentru ca acest mesaj să nu mai apară, ștergeți folderul fiecăreia:"

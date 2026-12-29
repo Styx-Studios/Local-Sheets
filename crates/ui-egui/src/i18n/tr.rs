@@ -507,8 +507,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} kaydedildi, ancak biçimi çalışma kitabının tamamını tutmuyor. Her şeyi korumak için çalışma kitabını .xlsx olarak kaydedin."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Kurtarma kopyaları yazılamıyor. Sık sık kaydedin. Neden: {why}",
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "Kurtarıldı: Local Sheets kapandığında bu çalışma kitabında kaydedilmemiş değişiklikler vardı. Korumak için kaydedin."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "Kurtarıldı: Local Sheets kapanmadan önceki kaydedilmemiş değişiklikler. Son yapılanlar eksik olabilir. Korumak için çalışma kitabını kaydedin."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Kaydedilmemiş değişiklikleri olan çalışma kitaplarının kopyaları açılamadı ve hâlâ bu bilgisayarda. Bu iletinin artık görünmemesi için her birinin klasörünü silin:"

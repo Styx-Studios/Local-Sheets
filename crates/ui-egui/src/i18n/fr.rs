@@ -548,8 +548,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovery copies can't be written. Save often. Reason: {why}" => {
             "Impossible d'écrire les copies de récupération. Enregistrez souvent. Raison : {why}"
         }
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "Récupéré : ce classeur contenait des modifications non enregistrées à la fermeture de Local Sheets. Enregistrez-le pour les conserver."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "Récupéré : modifications non enregistrées avant la fermeture de Local Sheets. Les dernières peuvent manquer. Enregistrez le classeur pour les conserver."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Des copies de classeurs contenant des modifications non enregistrées n'ont pas pu être ouvertes et se trouvent toujours sur cet ordinateur. Pour ne plus voir ce message, supprimez le dossier de chacune :"

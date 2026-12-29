@@ -1286,8 +1286,8 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
     ),
     ("Recovery copies can't be written. Save often. Reason: {why}", "回復用コピーを書き込めません。こまめに保存してください。理由: {why}"),
     (
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them.",
-        "復元されました: このブックには、Local Sheets の終了時に保存されていない変更がありました。保持するには保存してください。",
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them.",
+        "復元されました: Local Sheets の終了前の保存されていない変更です。最後の変更は含まれていない可能性があります。保持するにはブックを保存してください。",
     ),
     (
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:",

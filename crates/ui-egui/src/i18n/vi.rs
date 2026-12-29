@@ -511,8 +511,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} đã được lưu, nhưng định dạng này không chứa được toàn bộ sổ làm việc. Để giữ mọi thứ, hãy lưu sổ làm việc dưới dạng .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Không thể ghi bản sao khôi phục. Hãy lưu thường xuyên. Lý do: {why}",
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "Đã khôi phục: sổ làm việc này có thay đổi chưa lưu khi Local Sheets đóng. Hãy lưu để giữ lại các thay đổi đó."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "Đã khôi phục: các thay đổi chưa lưu từ trước khi Local Sheets đóng. Những thay đổi cuối cùng có thể bị thiếu. Hãy lưu sổ làm việc để giữ lại."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Không thể mở bản sao của các sổ làm việc có thay đổi chưa lưu. Chúng vẫn nằm trên máy tính này. Để thông báo này không xuất hiện nữa, hãy xóa thư mục của từng bản sao:"

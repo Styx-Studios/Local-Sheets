@@ -616,8 +616,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} is opgeslagen, maar de indeling bevat niet de hele werkmap. Sla de werkmap op als .xlsx om alles te behouden."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Herstelkopieën kunnen niet worden geschreven. Sla vaak op. Reden: {why}",
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "Hersteld: deze werkmap had niet-opgeslagen wijzigingen toen Local Sheets werd afgesloten. Sla de werkmap op om ze te behouden."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "Hersteld: niet-opgeslagen wijzigingen van voordat Local Sheets werd afgesloten. De laatste kunnen ontbreken. Sla de werkmap op om ze te behouden."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Kopieën van werkmappen met niet-opgeslagen wijzigingen konden niet worden geopend en staan nog op deze computer. Verwijder de map van elke kopie om dit bericht niet meer te zien:"

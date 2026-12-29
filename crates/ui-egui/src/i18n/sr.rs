@@ -541,8 +541,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} je sačuvan, ali njegov format ne čuva celu radnu svesku. Da biste zadržali sve, sačuvajte radnu svesku kao .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Kopije za oporavak ne mogu da se upišu. Čuvajte često. Razlog: {why}",
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "Oporavljeno: ova radna sveska je imala nesačuvane izmene kada se Local Sheets zatvorio. Sačuvajte je da biste ih zadržali."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "Oporavljeno: nesačuvane izmene od pre zatvaranja aplikacije Local Sheets. Poslednje možda nedostaju. Sačuvajte radnu svesku da biste ih zadržali."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Kopije radnih svezaka sa nesačuvanim izmenama nisu mogle da se otvore i dalje su na ovom računaru. Da se ova poruka više ne bi prikazivala, izbrišite fasciklu svake od njih:"

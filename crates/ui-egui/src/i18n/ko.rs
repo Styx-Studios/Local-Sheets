@@ -548,8 +548,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name}을(를) 저장했지만 이 형식은 통합 문서 전체를 담지 못합니다. 모두 유지하려면 통합 문서를 .xlsx로 저장하세요."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "복구용 복사본을 쓸 수 없습니다. 자주 저장하세요. 이유: {why}",
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "복구됨: Local Sheets가 종료될 때 이 통합 문서에 저장되지 않은 변경 내용이 있었습니다. 유지하려면 저장하세요."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "복구됨: Local Sheets가 종료되기 전의 저장되지 않은 변경 내용입니다. 마지막 변경 내용은 빠져 있을 수 있습니다. 유지하려면 통합 문서를 저장하세요."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "저장하지 않은 변경 내용이 있는 통합 문서의 복사본을 열 수 없으며, 복사본은 이 컴퓨터에 그대로 있습니다. 이 메시지를 더 이상 표시하지 않으려면 각 복사본의 폴더를 삭제하세요:"

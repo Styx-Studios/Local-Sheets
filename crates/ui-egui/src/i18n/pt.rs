@@ -1142,8 +1142,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovery copies can't be written. Save often. Reason: {why}" => {
             "Não é possível gravar as cópias de recuperação. Salve com frequência. Motivo: {why}"
         }
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "Recuperada: esta pasta de trabalho tinha alterações não salvas quando o Local Sheets foi encerrado. Salve-a para mantê-las."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "Recuperada: alterações não salvas de antes de o Local Sheets ser encerrado. As últimas podem faltar. Salve a pasta de trabalho para mantê-las."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Não foi possível abrir cópias de pastas de trabalho com alterações não salvas, e elas continuam neste computador. Para esta mensagem parar de aparecer, exclua a pasta de cada uma:"

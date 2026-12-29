@@ -526,8 +526,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} 已保存，但其格式无法保存整个工作簿。若要保留全部内容，请将工作簿另存为 .xlsx。"
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "无法写入恢复副本。请经常保存。原因：{why}",
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "已恢复：Local Sheets 关闭时，此工作簿有未保存的更改。请保存以保留这些更改。"
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "已恢复：Local Sheets 关闭前未保存的更改。最后的更改可能缺失。请保存工作簿以保留这些更改。"
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "无法打开含有未保存更改的工作簿副本，它们仍在此计算机上。若要不再显示此消息，请删除每个副本所在的文件夹："

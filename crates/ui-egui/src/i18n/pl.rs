@@ -1063,8 +1063,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "Plik {name} został zapisany, ale jego format nie mieści całego skoroszytu. Aby zachować wszystko, zapisz skoroszyt jako .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Nie można zapisać kopii odzyskiwania. Zapisuj często. Przyczyna: {why}",
-        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
-            "Odzyskano: ten skoroszyt miał niezapisane zmiany, gdy program Local Sheets został zamknięty. Zapisz go, aby je zachować."
+        "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
+            "Odzyskano: niezapisane zmiany sprzed zamknięcia programu Local Sheets. Ostatnich może brakować. Zapisz skoroszyt, aby je zachować."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Nie udało się otworzyć kopii skoroszytów z niezapisanymi zmianami. Nadal znajdują się na tym komputerze. Aby ten komunikat przestał się pojawiać, usuń folder każdej z nich:"
