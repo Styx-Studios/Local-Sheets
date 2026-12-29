@@ -24,22 +24,13 @@ pub(crate) fn field_of_window(ctx: &egui::Context, name: &'static str) -> egui::
     if window == egui::ViewportId::ROOT { id } else { id.with(window) }
 }
 
-/// Selects all of `text` when its field gets the keyboard, for the typing to replace it, as in Excel's boxes: a click
-/// does it as it ends, because the press had put the cursor under the pointer. A drag keeps what it selected.
+/// Selects all of `text` when its field gets the keyboard, for the typing to replace it, as in Excel's boxes, whether
+/// the field was clicked or reached by a key. A drag then selects what it goes over.
 pub(crate) fn select_on_focus(ctx: &egui::Context, field: &Response, mut state: egui::text_edit::TextEditState, text: &str) {
-    let by_press = field.id.with("focused by a press");
     if field.gained_focus() {
-        ctx.data_mut(|d| d.insert_temp(by_press, true));
+        state.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(text.chars().count()))));
+        state.store(ctx, field.id);
     }
-    let click = field.clicked() && ctx.data(|d| d.get_temp::<bool>(by_press)).is_some();
-    if !ctx.input(|i| i.pointer.any_down()) {
-        ctx.data_mut(|d| d.remove::<bool>(by_press));
-    }
-    if !(field.gained_focus() || click) {
-        return;
-    }
-    state.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(text.chars().count()))));
-    state.store(ctx, field.id);
 }
 
 /// Keyboard shortcuts shown after a ribbon tooltip's command name: Excel for Mac's on macOS,

@@ -61,6 +61,9 @@ fn disabled(h: &Harness, name: &str) -> bool {
 fn a_click_scrolls_one_row_or_column_and_leaves_the_selection_and_the_keyboard() {
     let mut h = harness(&[]);
     let keyboard = h.ctx.memory(|m| m.focused());
+    for name in ["Scroll up", "Scroll down", "Scroll left", "Scroll right"] {
+        assert!(!h.get_by_label(name).accesskit_node().data().supports_action(egui::accesskit::Action::Focus), "{name} takes the keyboard");
+    }
     assert_eq!(first(&h), (0, 0));
     click(&mut h, "Scroll down");
     assert_eq!(first(&h), (1, 0));

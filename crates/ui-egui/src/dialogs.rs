@@ -206,10 +206,6 @@ impl Dialog {
     /// reference, so nothing changes. `active_sheet` names the sheet shown when it is not the
     /// dialog's own.
     pub fn pick_reference(&mut self, cell: CellRef, active_sheet: &str, extend: bool) {
-        if self.pick.is_some() {
-            // The grid is drawn before the dialog sees the click.
-            self.touch();
-        }
         let Some(pick) = self.pick.as_mut() else { return };
         let text = self.values.get(pick.key).and_then(Json::as_str).unwrap_or("").to_string();
         let mut ed = crate::editor::EditState::new(0, 0, cell, text, true, false);

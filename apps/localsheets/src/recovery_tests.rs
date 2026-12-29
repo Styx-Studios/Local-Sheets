@@ -684,6 +684,13 @@ fn a_frame_that_writes_a_big_workbook_does_not_wait_for_it() {
     let dir = Folder::new("recovery-timed-big");
     let mut app = big_app(rows);
     let mut recovery = Recovery::new(dir.path().join("recovery"));
+    // The disk answers only after the frame: one that waited for it would never end in time.
+    let (go, wait) = std::sync::mpsc::channel::<()>();
+    let wait = std::sync::Mutex::new(wait);
+    recovery.fill = Arc::new(move |dir, work| {
+        wait.lock().unwrap().recv_timeout(TIME).map_err(|e| e.to_string())?;
+        fill(dir, work)
+    });
     let edit = |app: &mut SheetApp, input: &str| {
         let at = Instant::now();
         set(app, "A1", input);
@@ -695,6 +702,7 @@ fn a_frame_that_writes_a_big_workbook_does_not_wait_for_it() {
     let at = Instant::now();
     frame(&mut app, &mut recovery, start + INTERVAL);
     let writes = at.elapsed();
+    go.send(()).unwrap();
     let while_written = edit(&mut app, "3");
     let at = Instant::now();
     recovery.wait(soon() + TIME);

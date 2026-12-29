@@ -205,7 +205,15 @@ fn the_enter_of_find_does_not_close_the_message_that_nothing_was_found() {
 #[test]
 fn a_key_held_down_does_not_answer_save_changes() {
     for key in [Key::Enter, Key::Space, Key::S, Key::N, Key::D] {
-        let mut h = harness();
+        let saves = std::rc::Rc::new(std::cell::Cell::new(0));
+        let asked = saves.clone();
+        let mut h = harness_with(Services {
+            pick_save: Some(Box::new(move |_| {
+                asked.set(asked.get() + 1);
+                None
+            })),
+            ..Default::default()
+        });
         run(&mut h, "cell.set", json!({"cell": "A1", "input": "mine"}));
         h.key_down(key);
         h.run_steps(1);
@@ -215,7 +223,7 @@ fn a_key_held_down_does_not_answer_save_changes() {
         assert_eq!(h.state().session.documents().len(), 1, "{key:?} closed the workbook");
         assert_eq!(value(&h, "A1"), text("mine"), "{key:?}");
         let_go(&mut h, key);
-        assert_eq!(dialog(&h), Some("saveChanges"), "{key:?}");
+        assert_eq!((dialog(&h), saves.get()), (Some("saveChanges"), 0), "{key:?} saved");
     }
 }
 
@@ -343,7 +351,8 @@ fn enter_answers_again_some_time_after_a_system_dialog() {
     pass(1.0, vec![Event::WindowFocused(false), Event::WindowFocused(true)], true);
     assert_eq!(pass(1.5, vec![enter(true)], false), 0, "it may be the one that closed the dialog");
     assert_eq!(pass(1.6, vec![enter(false), enter(true)], false), 1, "it went up");
-    pass(3.0, vec![enter(false)], true);
+    pass(2.9, vec![enter(false)], false);
+    pass(3.0, vec![], true);
     assert_eq!(pass(4.3, vec![enter(true)], false), 1, "no key waits this long to repeat");
     // Another program had the keyboard, not a dialog of the app's.
     pass(5.0, vec![enter(false), Event::WindowFocused(false)], false);

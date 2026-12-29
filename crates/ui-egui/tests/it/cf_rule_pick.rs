@@ -95,6 +95,15 @@ fn clicking_a_cell_in_an_empty_box_starts_the_formula() {
     assert_eq!(selection(&h), "F8:G9");
 }
 
+/// The click on the grid is all that the person gave the dialog.
+#[test]
+fn a_reference_that_was_only_clicked_holds_a_close_too() {
+    let mut h = harness();
+    click(&mut h, "C3");
+    h.state_mut().run_or_alert("file.close", json!({}));
+    assert_eq!((formula(&h).as_str(), h.state().message.is_some()), ("=$C$3", true));
+}
+
 #[test]
 fn a_second_click_replaces_the_reference_just_inserted() {
     let mut h = harness();

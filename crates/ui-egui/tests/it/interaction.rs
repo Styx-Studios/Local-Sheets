@@ -230,7 +230,14 @@ fn a_click_in_the_name_box_selects_its_text() {
     let mut h = harness(blank());
     // On the left of the address, where the press alone would leave the cursor before it.
     let at = h.get_by_label("Name Box").rect().left_center() + egui::vec2(2.0, 0.0);
-    click(&mut h, at);
+    // A hand moves a little between the press and the release.
+    for (moved, pressed) in [(0.0, true), (1.0, false)] {
+        let pos = at + egui::vec2(moved, 0.0);
+        h.input_mut().events.push(Event::PointerMoved(pos));
+        h.run_steps(2);
+        h.input_mut().events.push(Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
+        h.run_steps(2);
+    }
     text(&mut h, "C5");
     assert_eq!(h.state().name_box.as_deref(), Some("C5"), "not A1C5");
     key(&mut h, Key::Enter, Modifiers::NONE);
