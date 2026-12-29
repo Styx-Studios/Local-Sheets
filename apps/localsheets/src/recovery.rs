@@ -27,6 +27,7 @@ use std::fs::File;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SendError, TryRecvError};
 use std::time::{Duration, Instant};
 
@@ -46,7 +47,8 @@ const FIRST_FRAMES: u32 = 10;
 /// How long one phase of the end of the session waits for the copies. Windows gives the app about five
 /// seconds for everything; what is not done goes on being written until the system ends the process.
 pub const WAIT: Duration = Duration::from_millis(1500);
-/// How long a normal exit waits for a copy still being written, which it then deletes.
+/// How long a normal exit waits for the copy being written, which it then deletes: the process that ends takes
+/// the thread with it, and nobody else would. The ones in line after it are not written.
 const CLOSE_WAIT: Duration = Duration::from_secs(30);
 /// How often an idle app looks whether the copies being written are done.
 const LOOK_AGAIN: Duration = Duration::from_millis(500);
@@ -79,6 +81,8 @@ pub struct Recovery {
     copies: HashMap<u64, Box<Copy>>,
     /// The copies being written.
     writing: Option<Receiver<Written>>,
+    /// Tells their thread that nobody needs the ones it has not begun.
+    called_off: Arc<AtomicBool>,
     /// The end of the session was called off: the copies being written go as they are done.
     cancelled: bool,
     /// The workbooks whose copies were just opened and are being drawn for the first time, and for how many
@@ -111,6 +115,7 @@ impl Recovery {
             root,
             copies: HashMap::new(),
             writing: None,
+            called_off: Arc::default(),
             cancelled: false,
             drawing: Vec::new(),
             frames: 0,
@@ -343,6 +348,10 @@ impl Recovery {
     /// one still being written included.
     #[allow(clippy::disallowed_methods)] // the desktop app reads the clock here on purpose
     pub fn close(&mut self, app: &SheetApp) {
+        if app.unsaved().is_empty() {
+            self.cancelled = true;
+            self.called_off.store(true, Ordering::Relaxed);
+        }
         self.wait(Instant::now() + CLOSE_WAIT);
         self.settle(app);
         self.got_past_the_copies();
@@ -369,13 +378,17 @@ impl Recovery {
     }
 
     fn write_on(&mut self, works: Vec<Unsaved>, start: impl FnOnce(Box<dyn FnOnce() + Send>) -> std::io::Result<()>) {
-        let (root, fill) = (self.root.clone(), self.fill.clone());
+        self.called_off = Arc::default();
+        let (root, fill, called_off) = (self.root.clone(), self.fill.clone(), self.called_off.clone());
         let (give, jobs) = std::sync::mpsc::channel::<(Option<Box<Copy>>, Unsaved)>();
         let (tx, rx) = std::sync::mpsc::channel();
         let write = move || {
             for (old, work) in jobs {
                 let doc = work.doc;
-                if tx.send((doc, copy(&root, old, work, &*fill))).is_err() {
+                // The one before goes back, to be deleted by whoever called this off.
+                let written =
+                    if called_off.load(Ordering::Relaxed) { Err(("the app is closing".into(), old)) } else { copy(&root, old, work, &*fill) };
+                if tx.send((doc, written)).is_err() {
                     return;
                 }
             }

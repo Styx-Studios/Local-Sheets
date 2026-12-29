@@ -403,6 +403,45 @@ fn an_exit_waits_for_the_copy_it_has_to_delete() {
     assert!(copies(&dir).is_empty());
 }
 
+/// Every workbook was closed while their copies were in line: the exit waits for the one being written, not for
+/// the others, and none stays, new or old.
+#[test]
+fn an_exit_does_not_wait_for_the_copies_still_in_line() {
+    let dir = Folder::new("recovery-exit-line");
+    let (mut app, mut recovery) = started(&dir);
+    app.run("file.new", json!({})).unwrap();
+    app.run("file.new", json!({})).unwrap();
+    let change = |app: &mut SheetApp, input: &str| {
+        for doc in 0..3 {
+            app.session.set_active(doc);
+            set(app, "A1", input);
+        }
+    };
+    change(&mut app, "1");
+    assert_eq!(recovery.session_ending(&app, soon()), 0);
+    assert_eq!(copies(&dir).len(), 3);
+    change(&mut app, "2");
+    // The first copy is not done before the exit calls the others off.
+    let (called_off, begun) = (Arc::new(std::sync::OnceLock::<Arc<AtomicBool>>::new()), Arc::new(std::sync::atomic::AtomicU32::new(0)));
+    let (off, count) = (called_off.clone(), begun.clone());
+    recovery.fill = Arc::new(move |dir, work| {
+        count.fetch_add(1, Ordering::Relaxed);
+        let until = soon();
+        while !off.get().is_some_and(|off| off.load(Ordering::Relaxed)) && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        fill(dir, work)
+    });
+    assert_eq!(recovery.session_ending(&app, Instant::now()), 3);
+    called_off.set(recovery.called_off.clone()).unwrap();
+    while !app.session.documents().is_empty() {
+        app.run("file.close", json!({"force": true, "document": true})).unwrap();
+    }
+    recovery.close(&app);
+    assert!(begun.load(Ordering::Relaxed) <= 1, "{} copies were written for nobody", begun.load(Ordering::Relaxed));
+    assert!(copies(&dir).is_empty(), "{:?}", copies(&dir));
+}
+
 /// No time at all: the phase gives the system its answer, and the copy is there a moment later.
 #[test]
 fn a_phase_without_time_does_not_wait_and_the_next_finds_the_copy() {
