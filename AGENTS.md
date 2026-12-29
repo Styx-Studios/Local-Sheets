@@ -104,8 +104,10 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   `save_where` (with the dialog) or `save_at` (a path typed in the app); a test reads the sources for another use of `pick_save`.
 - **A close the person asks for** (`file.close` and `window.close` through `run_or_alert`, and `request_quit`) loses nothing in
   silence. `settle_drafts` first enters what is typed over the sheet (cell, text box, header or footer, a sheet's name), and what
-  the workbook refuses stops the close. `close_has_to_wait` says what has no question of its own: a dialog that takes
-  something (not Find or Go To), recorded steps, a reply not sent. A script's `run` asks nothing. A new kind of draft goes into
+  the workbook refuses stops the close. `close_has_to_wait` says what has no question of its own: a dialog in which
+  something was typed or chosen since it opened (`Dialog::changed` compares `values`, so what a dialog takes has to be there; not
+  Find or Go To), recorded steps, a reply not sent. For a dialog left as it opened, and for a question with no answer, the
+  close is Cancel. A script's `run` asks nothing. A new kind of draft goes into
   `Open::typing` and `settle_drafts`.
 - **The end of the Windows session** asks nothing and writes no file of the person's, with AutoSave on or off:
   `apps/localsheets/src/recovery.rs` writes a copy of every unsaved workbook of every window, on a thread, and waits 1.5

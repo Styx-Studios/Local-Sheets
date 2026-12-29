@@ -915,7 +915,7 @@ fn a_close_waits_for_what_nothing_would_ask_about() {
         app.replies.insert(key, "Typed".into());
     }
     let cases: [(&str, fn(&mut SheetApp), &str); 3] = [
-        ("a dialog", |app| app.open_dialog("rowHeight", json!({})), "Answer or close the open dialog before closing."),
+        ("a dialog", changed_dialog, "Answer or close the open dialog before closing."),
         (
             "a macro being recorded",
             |app| {
@@ -947,12 +947,108 @@ fn a_close_waits_for_what_nothing_would_ask_about() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// Row Height with another number in it.
+fn changed_dialog(app: &mut SheetApp) {
+    app.open_dialog("rowHeight", json!({}));
+    let dialog = app.dialog.as_mut().unwrap();
+    dialog.touch();
+    assert!(!dialog.changed());
+    dialog.set_value("points", json!(77));
+    assert!(dialog.changed());
+}
+
+/// Closing is Cancel for a dialog nobody typed or chose anything in, and goes on. What is typed holds it, until it
+/// is as it was.
+#[test]
+fn only_a_dialog_with_something_typed_in_it_holds_a_close() {
+    // With the box to type in, for those that open without the keyboard in one.
+    const DIALOGS: [(&str, Option<&str>); 6] = [
+        ("rowHeight", None),
+        ("insertLink", None),
+        ("comment", None),
+        ("defineName", None),
+        ("saveCopy", Some("Save a copy as .csv")),
+        ("goalSeek", Some("To value:")),
+    ];
+    let mut wrong = Vec::new();
+    for (name, label) in DIALOGS {
+        for (way, close) in CLOSES {
+            for typed in [false, true] {
+                let mut h = harness(app());
+                h.state_mut().open_dialog(name, json!({"format": "csv"}));
+                h.run_steps(4);
+                assert!(h.state().dialog.as_ref().is_some_and(|d| d.name == name), "{name} did not open");
+                h.event(egui::Event::PointerMoved(egui::pos2(600.0, 400.0)));
+                h.run_steps(2);
+                if typed {
+                    if let Some(label) = label {
+                        h.get_by_role_and_label(egui::accesskit::Role::TextInput, label).focus();
+                    }
+                    h.run_steps(2);
+                    h.event(egui::Event::Text("7".into()));
+                    h.run_steps(2);
+                }
+                close(h.state_mut());
+                let app = h.state();
+                let closed = app.allow_close || app.session.documents().is_empty();
+                if closed == typed || app.dialog.is_some() != typed || app.message.is_some() != typed {
+                    wrong.push(format!("{name}, typed {typed}, closing {way}: closed {closed}, {:?}", app.message));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The question about saving comes in the place of a dialog left as it opened, and a question with no answer.
+#[test]
+fn a_close_with_changes_asks_about_them_over_an_untouched_dialog() {
+    for (way, close) in CLOSES {
+        let mut app = app();
+        change(&mut app);
+        app.open_dialog("rowHeight", json!({}));
+        close(&mut app);
+        assert!(asks_to_save(&app) && !app.allow_close, "{way}: {:?}", app.message);
+    }
+}
+
+/// The dialogs of the assistant are over every window, so only the end of the app has to wait for them.
+#[test]
+fn the_assistant_holds_the_quit_only_with_something_typed() {
+    let opens: [(&str, bool, fn(&mut SheetApp)); 4] = [
+        ("the generate dialog", false, |app| app.ai.open_generate()),
+        ("the connections", false, |app| app.ai.settings_open = true),
+        ("a topic", true, |app| app.ai.open_generate()),
+        ("an address", true, |app| app.ai.settings_open = true),
+    ];
+    for (what, typed, open) in opens {
+        let mut h = harness(app());
+        open(h.state_mut());
+        h.run_steps(4);
+        if typed {
+            if let Some(crate::ai::Dialog::Generate { topic, .. }) = &mut h.state_mut().ai.dialog {
+                topic.push('x');
+            } else {
+                h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Base URL").focus();
+                h.run_steps(2);
+                h.event(egui::Event::Text("x".into()));
+            }
+            h.run_steps(2);
+        }
+        let ctx = h.ctx.clone();
+        h.state_mut().request_quit(&ctx);
+        let app = h.state();
+        let open = app.ai.dialog.is_some() || app.ai.settings_open;
+        assert_eq!((app.allow_close, app.message.is_some(), open), (!typed, typed, typed), "{what}");
+    }
+}
+
 /// The dialog is in a window behind: the quit brings it forward. Closing the window in front loses nothing of it.
 #[test]
 fn a_dialog_in_another_window_stops_the_quit_alone() {
     let mut app = app();
     let home = app.ui_window();
-    app.open_dialog("rowHeight", json!({}));
+    changed_dialog(&mut app);
     another_window_beside(&mut app);
     app.request_quit(&egui::Context::default());
     assert_eq!((app.ui_window(), app.allow_close, app.message.is_some()), (home, false, true));
@@ -974,7 +1070,7 @@ fn a_close_does_not_wait_for_find_nor_for_a_script() {
         assert!(app.allow_close || app.session.documents().is_empty(), "{way}: {:?}", app.message);
     }
     let mut app = app();
-    app.open_dialog("rowHeight", json!({}));
+    changed_dialog(&mut app);
     run(&mut app, "file.close", json!({}));
     assert!(app.session.documents().is_empty());
 }

@@ -82,6 +82,7 @@ struct ChatRunning {
 }
 
 /// One of the action dialogs.
+#[derive(Clone, Debug, PartialEq)]
 pub enum Dialog {
     Generate {
         topic: String,
@@ -162,6 +163,8 @@ pub struct Ai {
     pub chat_open: bool,
     chat_running: Option<ChatRunning>,
     pub dialog: Option<Dialog>,
+    /// `dialog` as it opened, to tell whether something was typed or chosen in it.
+    dialog_opened: Option<Dialog>,
     fetching: Option<Receiver<Result<Vec<String>, String>>>,
     running: Option<Running>,
     pub error: Option<String>,
@@ -186,6 +189,7 @@ impl Default for Ai {
             chat_open: false,
             chat_running: None,
             dialog: None,
+            dialog_opened: None,
             fetching: None,
             running: None,
             error: None,
@@ -653,6 +657,27 @@ impl Ai {
             }
             _ => Err("the model answered a shape that does not fit this action".into()),
         }
+    }
+
+    /// Whether an action dialog or the connections form holds something typed or chosen since it opened.
+    pub(crate) fn typed_in_a_dialog(&self) -> bool {
+        let action = self.dialog.as_ref().is_some_and(|dialog| {
+            // One that came back with an error has what was typed before it.
+            let came_back = match dialog {
+                Dialog::Generate { topic: text, error, .. } | Dialog::Formula { question: text, error, .. } => error.is_some() && !text.is_empty(),
+                Dialog::Fill { .. } | Dialog::Format { .. } => false,
+            };
+            came_back || self.dialog_opened.as_ref().is_some_and(|opened| opened.asked() != dialog.asked())
+        });
+        let form = self.settings_open && self.connections.open;
+        let saved = || self.connection.as_ref().map(draft_of).unwrap_or_default();
+        action || (form && (!self.connections.key.is_empty() || self.connections.draft != saved()))
+    }
+
+    /// Cancel in the action dialog and in the connections form.
+    pub(crate) fn cancel_dialogs(&mut self) {
+        self.dialog = None;
+        self.settings_open = false;
     }
 
     /// Opens the generate dialog. It comes back pre-filled with the last request (the suite's
@@ -1378,7 +1403,14 @@ fn form_labels(language: Language) -> ai_ui::ConnectionsLabels<'static> {
 }
 
 fn dialog_window(app: &mut SheetApp, ctx: &Context) {
-    let Some(mut dialog) = app.ai.dialog.take() else { return };
+    let Some(mut dialog) = app.ai.dialog.take() else {
+        app.ai.dialog_opened = None;
+        return;
+    };
+    let kind = std::mem::discriminant(&dialog);
+    if app.ai.dialog_opened.as_ref().is_none_or(|opened| std::mem::discriminant(opened) != kind) {
+        app.ai.dialog_opened = Some(dialog.clone());
+    }
     let language = app.ui.language;
     let mut run: Option<(Request, Apply)> = None;
     let mut close = false;
@@ -1516,6 +1548,17 @@ fn dialog_window(app: &mut SheetApp, ctx: &Context) {
     app.ai.dialog = Some(dialog);
 }
 
+impl Dialog {
+    /// The dialog without the error it shows.
+    fn asked(&self) -> Dialog {
+        let mut asked = self.clone();
+        match &mut asked {
+            Dialog::Generate { error, .. } | Dialog::Fill { error, .. } | Dialog::Formula { error, .. } | Dialog::Format { error, .. } => *error = None,
+        }
+        asked
+    }
+}
+
 fn set_dialog_error(dialog: &mut Dialog, error: Option<String>) {
     if let Some(message) = error {
         match dialog {
@@ -1565,6 +1608,7 @@ mod tests {
             chat_open: false,
             chat_running: None,
             dialog: None,
+            dialog_opened: None,
             fetching: None,
             running: None,
             error: None,

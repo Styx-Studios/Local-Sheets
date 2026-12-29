@@ -154,6 +154,12 @@ fn palette_clicked_outside(d: &Dialog, rect: Option<egui::Rect>, ctx: &egui::Con
         })
 }
 
+/// Whether `event` can put something in a dialog: the pointer going over it can't.
+fn gives(event: &egui::Event) -> bool {
+    use egui::Event;
+    !matches!(event, Event::PointerMoved(_) | Event::MouseMoved(_) | Event::PointerGone | Event::ModifiersChanged(_) | Event::WindowFocused(_))
+}
+
 /// Takes and draws the active dialog, dispatches its body by name, consumes picture-inbox results, runs OK/confirm commands, handles Esc/close and restores the back-dialog stack.
 pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     let Some(mut d) = app.dialog.take() else { return };
@@ -168,6 +174,10 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     let turn = answer_keys::asking(ctx, egui::LayerId::new(egui::Order::Middle, window_id), window_id, window_id);
     if turn == answer_keys::Turn::New {
         crate::app_menus::close_all(app, ctx);
+    }
+    // The first frame still has the click or key that opened the dialog.
+    if d.age > 1 && ctx.input(|i| i.events.iter().any(gives)) {
+        d.touch();
     }
     // The macro step editor is a large resizable window of its own.
     if own_window {

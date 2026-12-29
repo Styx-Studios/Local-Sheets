@@ -49,6 +49,11 @@ fn holds(dialog: &Dialog) -> bool {
 /// Dialogs that only look for something in the sheet, which stays in use under them: closing asks nothing.
 const ONLY_LOOK: [&str; 2] = ["find", "goTo"];
 
+/// Whether a close takes `dialog` with it. The question about saving is asked again by the close itself.
+fn goes(dialog: &Dialog) -> bool {
+    dialog.name != "saveChanges" && !ONLY_LOOK.contains(&dialog.name.as_str()) && holds(dialog)
+}
+
 /// What one window has open over its sheet, whichever window is drawn.
 pub(crate) struct Open<'a> {
     pub dialog: Option<&'a Dialog>,
@@ -64,10 +69,9 @@ impl Open<'_> {
         self.dialog.is_some_and(holds) || self.replacing
     }
 
-    /// A dialog that would go with its window, and what was typed in it. The question about saving is asked
-    /// again by the close itself.
+    /// A dialog that would go with its window, and what was typed or chosen in it since it opened.
     fn keeps_open(&self) -> bool {
-        self.dialog.is_some_and(|dialog| dialog.name != "saveChanges" && !ONLY_LOOK.contains(&dialog.name.as_str()) && holds(dialog))
+        self.dialog.is_some_and(|dialog| goes(dialog) && dialog.changed())
     }
 
     /// A text that is being typed and is in no workbook yet.
@@ -133,13 +137,14 @@ impl SheetApp {
 
     /// Whether a close the person asked for (of the active window, or of the app when `quitting`) has to wait
     /// for something that neither goes into the workbook by itself nor has a question of its own: it is said,
-    /// with its window in front, and nothing closes. What is typed over a sheet is settled before.
+    /// with its window in front, and nothing closes. What is typed over a sheet is settled before. When nothing
+    /// has to be waited for, the dialogs left as they opened are cancelled.
     pub(crate) fn close_has_to_wait(&mut self, quitting: bool) -> bool {
         let last_window = self.session.windows().len() == 1;
         let quitting = quitting || last_window;
         let mut dialog = self.drawn().keeps_open();
         if quitting && !dialog {
-            dialog = self.ai.dialog.is_some() || self.ai.settings_open || self.macros.question.is_some();
+            dialog = self.ai.typed_in_a_dialog();
             if !dialog && let Some(window) = self.parked_window(|open| open.keeps_open()) {
                 self.enter_window(window);
                 dialog = true;
@@ -153,11 +158,26 @@ impl SheetApp {
         } else if (quitting || self.on_its_last_window()) && self.reply_at_risk() {
             "Send or clear the reply typed in the Comments pane before closing."
         } else {
-            return false;
+            return !self.cancel_untouched(quitting);
         };
         self.message = Some(("Local Sheets".into(), self.ui.language.tr(says).to_string()));
         self.bring_forward = true;
         true
+    }
+
+    /// A close is Cancel for what is open and holds nothing the person gave: a dialog left as it opened, a
+    /// question with no answer. Whether it all closed; the reason is shown when it didn't.
+    fn cancel_untouched(&mut self, quitting: bool) -> bool {
+        self.replace = None;
+        if quitting {
+            self.macros.question = None;
+            self.ai.cancel_dialogs();
+        }
+        let Some(mut dialog) = self.dialog.take_if(|dialog| goes(dialog)) else { return true };
+        let Err(why) = dialog.end_pick(self) else { return true };
+        self.message = Some((dialog.title.clone(), crate::clean_error(&why)));
+        self.dialog = Some(dialog);
+        false
     }
 
     /// The active workbook closes with the active window.

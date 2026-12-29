@@ -337,6 +337,7 @@ pub fn handle(app: &mut SheetApp, ctx: &egui::Context, method: &str, p: &Json) -
         "ui.dialog.set" => match app.dialog.as_mut() {
             Some(d) => {
                 let Some(field) = s("field") else { return err("missing `field`") };
+                d.touch();
                 if field == "tab" {
                     d.tab = s("value").unwrap_or("").to_string();
                 } else if field == "search" {

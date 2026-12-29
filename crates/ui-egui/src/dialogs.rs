@@ -87,6 +87,8 @@ pub struct Dialog {
     /// Painted frames since the dialog opened. The first one still carries the click (or key) that
     /// opened it, so outside-click-to-close waits for the second.
     pub(crate) age: u32,
+    /// `values` before the person gave the dialog anything, with what its first frames filled in.
+    untouched: Option<Map<String, Json>>,
 }
 
 /// A formula box in point mode, as in Excel: a click on the grid writes the cell's absolute
@@ -117,6 +119,19 @@ impl Dialog {
     /// The window's last painted rectangle (for tests).
     pub fn rect(&self) -> Option<egui::Rect> {
         self.refs.rect
+    }
+
+    /// From here on, what changes in `values` is what the person (or a script) gave the dialog.
+    pub(crate) fn touch(&mut self) {
+        if self.untouched.is_none() {
+            self.untouched = Some(self.values.clone());
+        }
+    }
+
+    /// Whether this dialog, or one it was opened from, holds something typed or chosen since it opened: closing it
+    /// would lose that. What it shows, looks for or has selected in a list isn't in `values`.
+    pub(crate) fn changed(&self) -> bool {
+        self.untouched.as_ref().is_some_and(|before| *before != self.values) || self.opened_from().is_some_and(Dialog::changed)
     }
 
     /// Sets a form value. In Zoom, a Magnification choice is also the percentage `view.zoom`
@@ -189,6 +204,10 @@ impl Dialog {
     /// reference, so nothing changes. `active_sheet` names the sheet shown when it is not the
     /// dialog's own.
     pub fn pick_reference(&mut self, cell: CellRef, active_sheet: &str, extend: bool) {
+        if self.pick.is_some() {
+            // The grid is drawn before the dialog sees the click.
+            self.touch();
+        }
         let Some(pick) = self.pick.as_mut() else { return };
         let text = self.values.get(pick.key).and_then(Json::as_str).unwrap_or("").to_string();
         let mut ed = crate::editor::EditState::new(0, 0, cell, text, true, false);
@@ -241,6 +260,7 @@ impl Dialog {
             original_link_text: None,
             refs: ref_edit::RefBoxes::default(),
             age: 0,
+            untouched: None,
         }
     }
 
@@ -267,6 +287,7 @@ impl Dialog {
             original_link_text: None,
             refs: ref_edit::RefBoxes::default(),
             age: 0,
+            untouched: None,
         }
     }
 
