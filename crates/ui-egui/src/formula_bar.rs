@@ -359,7 +359,8 @@ fn name_box(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Rect {
     let id = crate::widgets::field_of_window(ui.ctx(), "localsheets.name_box");
     let shown = app.name_box_text();
     let refused = id.with("refused");
-    if app.message.is_none() && ui.data_mut(|d| d.remove_temp::<bool>(refused)).is_some() {
+    // The layer of a modal keeps the keyboard from what is under it for one more pass.
+    if app.message.is_none() && !crate::widgets::modal_open(ui.ctx()) && ui.data_mut(|d| d.remove_temp::<bool>(refused)).is_some() {
         ui.memory_mut(|m| m.request_focus(id));
     }
     let mut text = app.name_box.clone().unwrap_or(shown.clone());
@@ -379,7 +380,8 @@ fn name_box(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Rect {
     if resp.changed() {
         app.name_box = Some(text.clone());
     }
-    if resp.lost_focus() {
+    // egui says so for two passes: in the second, what was refused in the first is waiting there.
+    if resp.lost_focus() && ui.data(|d| d.get_temp::<bool>(refused)).is_none() {
         app.name_box = None;
         if ui.input(|i| i.key_pressed(Key::Enter)) {
             // The Enter that commits the Name Box is used up here. Left in the frame's input, the
@@ -512,7 +514,7 @@ pub fn editor_widget(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, font: 
     }
     let synced = mine && !dialog_open && (ed.request_focus || ed.sync_caret);
     if mine {
-        ed.shown.before(ui.ctx(), id, &ed.text);
+        ed.shown.before(ui.ctx(), id, &ed.text, ed.caret);
     }
     let edit = if multiline || ed.text.contains('\n') { TextEdit::multiline(&mut ed.text) } else { TextEdit::singleline(&mut ed.text) };
     let edit = edit.interactive(!dialog_open);
@@ -843,7 +845,7 @@ fn python_editor(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, width: f32
         name: &name,
         ..FieldOptions::new(Lang::Python)
     };
-    ed.shown.before(ui.ctx(), id, &ed.text);
+    ed.shown.before(ui.ctx(), id, &ed.text, ed.caret);
     let out = code_editor::code_field(ui, id, &mut ed.text, &options);
     ed.shown.after(id, &ed.text);
     if !blocked && caret.is_none() {

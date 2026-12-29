@@ -6,6 +6,7 @@
 //! drawing: whatever the app did in between is one step, with no call where each edit is made, and a field that
 //! goes from one text to another (the next cell) starts anew.
 
+use egui::text::{CCursor, CCursorRange};
 use egui::text_edit::TextEditState;
 use egui::{Context, Id};
 
@@ -16,9 +17,20 @@ pub(crate) struct Shown(Option<(Id, String)>);
 impl Shown {
     /// To be called right before the field `id` is drawn with `text`. Not from inside `ui.input_mut` or
     /// `ctx.data_mut`: it locks the context.
-    pub(crate) fn before(&self, ctx: &Context, id: Id, text: &str) {
+    ///
+    /// `caret` is where the app leaves the cursor in a text it wrote. It is part of what undo compares: put there
+    /// only after the drawing, the first `Ctrl+Z` would do nothing but move it back.
+    pub(crate) fn before(&self, ctx: &Context, id: Id, text: &str, caret: usize) {
         match &self.0 {
-            Some((field, shown)) if *field == id => TextEditState::record_edit(ctx, id, shown, text),
+            Some((field, shown)) if *field == id => {
+                TextEditState::record_edit(ctx, id, shown, text);
+                if shown != text
+                    && let Some(mut state) = TextEditState::load(ctx, id)
+                {
+                    state.cursor.set_char_range(Some(CCursorRange::one(CCursor::new(caret))));
+                    state.store(ctx, id);
+                }
+            }
             _ => {
                 if let Some(mut state) = TextEditState::load(ctx, id) {
                     state.clear_undoer();

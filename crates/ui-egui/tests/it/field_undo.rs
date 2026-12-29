@@ -76,7 +76,8 @@ fn a_drag_over_the_cells_keeps_what_was_typed_before_it() {
     h.state_mut().begin_edit(Some("=SUM".into()), false);
     h.run_steps(2);
     type_text(&mut h, "(");
-    let (from, over, to) = (cell(&h, "C4"), cell(&h, "C6"), cell(&h, "C8"));
+    // Away from the tip with the arguments, under the cell.
+    let (from, over, to) = (cell(&h, "H4"), cell(&h, "H6"), cell(&h, "H8"));
     button(&mut h, from, true);
     for pos in [over, to] {
         h.input_mut().events.push(Event::PointerMoved(pos));
@@ -84,7 +85,7 @@ fn a_drag_over_the_cells_keeps_what_was_typed_before_it() {
     }
     button(&mut h, to, false);
     h.run_steps(2);
-    assert_eq!(text(&h), "=SUM(C4:C8");
+    assert_eq!(text(&h), "=SUM(H4:H8");
     let mut seen = vec![];
     for _ in 0..8 {
         undo(&mut h);
