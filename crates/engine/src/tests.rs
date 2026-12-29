@@ -5745,6 +5745,17 @@ fn nothing_is_written_over_a_file_another_workbook_has_open() {
     assert_eq!(std::fs::read(&theirs).unwrap(), bytes);
     assert!(s.active().unwrap().is_dirty() && s.active().unwrap().path.is_none());
 
+    // A text file that is open, under an export that completes the name.
+    let list = dir.path("List.csv");
+    std::fs::write(&list, "theirs,1\n").unwrap();
+    s.execute("file.open", json!({"path": list})).unwrap();
+    s.set_active(1);
+    for path in [list.clone(), dir.path("List")] {
+        let refused = s.execute("file.exportCsv", json!({"path": path})).unwrap_err().to_string();
+        assert!(refused.contains("List.csv is open in another window"), "{path}: {refused}");
+    }
+    assert_eq!(std::fs::read_to_string(&list).unwrap(), "theirs,1\n");
+
     // The file went away: saving there still leaves two workbooks on one file.
     std::fs::remove_file(&theirs).unwrap();
     for path in &ways[..1] {
