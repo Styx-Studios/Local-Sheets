@@ -102,7 +102,8 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   makes the next question a new one, or the focus left on "Don't Save" would answer it.
 - **No file open in the app is written over**: `Session::refuse_open_file` refuses in the engine (so for the command line, agents and macros
   too) a Save As over a file another workbook has open and an export over any open one, before the question about replacing.
-  `io::same_file` compares the files, not the texts. It knows only the workbooks of this process, and not one that has no path (opened
+  `io::same_file` compares the files, not the texts, so it reads the disk of the other workbooks: a save to the workbook's own path (plain
+  Save, AutoSave) skips it, as one of them can be on a network that does not answer. It knows only the workbooks of this process, and not one that has no path (opened
   with a password, or imported).
 - **A file is written over only after a question that named it.** The system's save dialog asks about the name typed, which may
   not be the one written (no type, a dot at the end, another type in an export). `app/save_to.rs` has the one function that says
@@ -133,7 +134,8 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
 
 ## Keyboard over the sheet (`crates/ui-egui`)
 - **A question is confirmed only by a key given to it** (`answer_keys.rs`): an Enter, Space or Escape that was already down when
-  it appeared, a repeat of a held key, and what comes right after a dialog of the system do nothing. Enter is the default answer
+  it appeared, a repeat of a held key (also in another window, where egui takes the first one for a new press), and what comes right
+  after a dialog of the system do nothing. Enter is the default answer
   only with the keyboard on an answer or on nothing. A new dialog, message or question goes through `answer_keys`.
 - **A menu the app draws with `egui::Area`** is in the registry of `app_menus.rs` (a test reads the sources for one that is not):
   under it a plain key does not reach the sheet, Esc closes it, and a question that appears closes them all. The list of a
@@ -152,6 +154,8 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   text letter for letter (`i18n/errors.rs` matches it). A name a person gave never takes a mark there, so it is never translated.
   `i18n-report` fails when a fixed error lacks its Portuguese, or when `pt_errors.rs` keeps a text the engine no longer has; a
   new error with a value is not reported, so add it there.
+- **What the author of a sheet or a server wrote is shown as written**: `tr_error` would translate the half it knows. A message or toast with
+  such a text goes with `SheetApp::by_author`.
 - **`tr_error` can run in every frame**, so one message looks up at most `MAX_LOOKS` texts and the rest stays in English; a message box, a
   toast and the notice bar also keep the result (`widgets::worded`).
 - **The command search offers only what can run from there** (`dialogs/command_search.rs`): a command that needs a parameter gets the dialog that
