@@ -1,6 +1,7 @@
 use super::{Dialog, Key, SheetApp, json, vec2};
+use crate::command_names::{self, Query};
 
-/// Shows enabled commands and their shortcuts from engine metadata.
+/// Shows enabled commands and their shortcuts from engine metadata, named in the interface language.
 pub(super) fn command_search(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool) {
     let (down, up, home, end, pgup, pgdn) = ui.input_mut(|i| {
         (
@@ -23,14 +24,14 @@ pub(super) fn command_search(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dial
     }
 
     let mac = ui.ctx().os() == egui::os::OperatingSystem::Mac;
-    let q = d.search.to_ascii_lowercase();
+    let language = app.ui.language;
+    let query = Query::new(&d.search, language);
     let cmds: Vec<(String, String, String, Option<String>)> = app
         .session
         .commands()
         .into_iter()
-        .filter(|c| c.enabled)
-        .filter(|c| q.is_empty() || c.label.to_ascii_lowercase().contains(&q) || c.id.to_ascii_lowercase().contains(&q))
-        .map(|c| (c.id.to_string(), c.label.to_string(), c.menu.join(" › "), c.shortcut_for_platform(mac)))
+        .filter(|c| c.enabled && query.finds(c.id, c.label))
+        .map(|c| (c.id.to_string(), language.tr(c.label).to_string(), command_names::menu_path(language, &c.menu), c.shortcut_for_platform(mac)))
         .take(40)
         .collect();
 

@@ -137,7 +137,8 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
 - **Text for the screen goes through the catalog** (`widgets::tr(ui, "…")`, `Language::tr`, or `tr_error` for a message of the
   engine), whole, with `{placeholders}` for what changes. A new key gets its Portuguese in `i18n/pt.rs` or
   `cargo xtask i18n-report` (and a test) fails; what stays in English on purpose is listed, with the reason, in
-  `xtask/src/i18n_report.rs`.
+  `xtask/src/i18n_report.rs`. The same goes for the label and the menu path of a new engine command: the engine keeps them in
+  English, `ui-egui/src/command_names.rs` names them, and the ribbon and the search give a command the same name.
 
 ## Build
 ```

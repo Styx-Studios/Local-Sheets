@@ -24,6 +24,7 @@ mod cell_pictures;
 pub mod chartview;
 mod closing;
 pub mod code_editor;
+mod command_names;
 pub mod control;
 mod craft_fonts_policy;
 pub mod credits;

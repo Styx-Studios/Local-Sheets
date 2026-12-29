@@ -2,8 +2,9 @@
 //! the catalogs in `crates/ui-egui/src/i18n/`. A string a catalog lacks shows in English.
 //!
 //! Brazilian Portuguese is held to more: the command fails when that catalog lacks a string another
-//! one has, or when the sources of `crates/ui-egui` hold text for the screen that it does not know
-//! ([`untranslated`]). `cargo xtask ci` runs it first, and a test here runs the same check in CI.
+//! one has or the name of a command or of its place in the ribbon ([`command_names`]), or when the
+//! sources of `crates/ui-egui` hold text for the screen that it does not know ([`untranslated`]).
+//! `cargo xtask ci` runs it first, and a test here runs the same check in CI.
 //!
 //! The reference set is every key any catalog translates. A catalog is a source file with a
 //! `fn translate`; its keys are the string literals that start a match arm (`"key" => …`) or open a
@@ -40,7 +41,7 @@ const NOT_TRANSLATED: &[(&str, &[&str])] = &[
     ("equation.rs", &["LaTeX:"]),
     // The name is translated before the shortcut joins it.
     ("formula_bar.rs", &["{label} (Ctrl"]),
-    // Sentences built around the engine's English command names and errors: still in English.
+    // Sentences the editor and the engine build around parameters and errors: still in English.
     (
         "macro_editor.rs",
         &[
@@ -148,12 +149,13 @@ fn rust_sources(dir: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(out)
 }
 
-/// What Brazilian Portuguese lacks, one line each: strings that other catalogs have, then text in
-/// the interface's sources.
+/// What Brazilian Portuguese lacks, one line each: strings that other catalogs have, the engine's
+/// command names, then text in the interface's sources.
 fn portuguese_gaps(root: &Path, catalogs: &Catalogs) -> Result<Vec<String>, String> {
     let portuguese = catalogs.get("pt").ok_or("i18n-report: there is no pt catalog")?;
     let known: BTreeSet<&String> = catalogs.values().flatten().collect();
     let mut out: Vec<String> = known.into_iter().filter(|key| !portuguese.contains(*key)).map(|key| format!("  pt.rs: {key:?}")).collect();
+    out.extend(command_names().into_iter().filter(|name| !portuguese.contains(*name)).map(|name| format!("  command name or place: {name:?}")));
     let dir = root.join("crates/ui-egui/src");
     for path in rust_sources(&dir)? {
         let name = path.strip_prefix(&dir).unwrap_or(&path).to_string_lossy().replace('\\', "/");
@@ -166,6 +168,18 @@ fn portuguese_gaps(root: &Path, catalogs: &Catalogs) -> Result<Vec<String>, Stri
         out.extend(texts.iter().filter(|text| !stays.iter().any(|start| text.starts_with(start))).map(|text| format!("  {name}: {text:?}")));
     }
     Ok(out)
+}
+
+/// The names of the engine's commands and of the tabs and groups they are in, which the command
+/// search and the macro step editor look up in the catalogs. The interface's sources don't hold them.
+#[cfg(feature = "engine")]
+fn command_names() -> BTreeSet<&'static str> {
+    localsheets_engine::command_specs().iter().flat_map(|command| command.menu.iter().copied().chain([command.label])).collect()
+}
+
+#[cfg(not(feature = "engine"))]
+fn command_names() -> BTreeSet<&'static str> {
+    BTreeSet::new()
 }
 
 /// The text for the screen in an interface source that `catalog` doesn't know: what a drawing call

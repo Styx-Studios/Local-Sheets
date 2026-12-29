@@ -25,7 +25,9 @@ use localsheets_engine::macros::resolve::{self, Env, Place};
 use localsheets_engine::model::{ColType, CompareOp, InputKind, Macro, NamedInput, OnConflict, RepeatOf, Step, StepKind, Workbook};
 use serde_json::{Map, Value as Json, json};
 
+use crate::command_names::{self, Query};
 use crate::dialogs::Dialog;
+use crate::i18n::{self, Language};
 use crate::icons::{self, Icon};
 use crate::theme::{self, Cat, Tokens};
 use crate::widgets::{small_button, tr};
@@ -284,13 +286,9 @@ fn short(v: &Json) -> String {
     if text.chars().count() > 40 { format!("{}…", text.chars().take(39).collect::<String>()) } else { text }
 }
 
-/// The label of command `id` (`Set Cell`), or the id when it isn't a command.
-pub fn command_label(id: &str) -> String {
-    localsheets_engine::find_command(id).map(|c| c.label.to_string()).unwrap_or_else(|| id.to_string())
-}
-
-/// A step in one line: "Set D2 to =B2*C2", "Repeat for each row of Input.data".
-pub fn summary(st: &Step) -> String {
+/// A step in one line: "Set D2 to =B2*C2", "Repeat for each row of Input.data". A command is named
+/// in `language`; the sentences are in English.
+pub fn summary(st: &Step, language: Language) -> String {
     match &st.kind {
         StepKind::Command { id, params } => {
             let p = |k: &str| params.get(k).map(short);
@@ -298,7 +296,7 @@ pub fn summary(st: &Step) -> String {
                 ("cell.set", Some(c), Some(i), _) => format!("Set {c} to {i}"),
                 ("selection.set", _, _, Some(r)) => format!("Select {r}"),
                 _ => {
-                    let label = command_label(id);
+                    let label = command_names::label(language, id);
                     let args: Vec<String> =
                         params.as_object().map(|o| o.iter().take(3).map(|(k, v)| format!("{k}: {}", short(v))).collect()).unwrap_or_default();
                     if args.is_empty() { label } else { format!("{label} · {}", args.join(", ")) }
@@ -1305,7 +1303,7 @@ fn status_line(app: &SheetApp, ui: &mut Ui, ed: &Editor, t: &Tokens) {
         let cur = &st["current"];
         let step = cur["step"].as_str().unwrap_or("");
         let what = match cur["kind"].as_str() {
-            Some("command") => command_label(cur["command"].as_str().unwrap_or("")),
+            Some("command") => command_names::label(app.ui.language, cur["command"].as_str().unwrap_or("")),
             Some(k) => k.to_string(),
             None => String::new(),
         };
@@ -1435,7 +1433,7 @@ fn step_list(app: &mut SheetApp, ui: &mut Ui, ed: &mut Editor, debugging: bool) 
             p.text(pos2(rect.left() + 48.0, rect.center().y), egui::Align2::RIGHT_CENTER, &row.key, theme::ui_font(11.5), t.text_dim);
             let (icon, cat) = category(&st);
             icons::paint(p, Rect::from_center_size(pos2(rect.left() + 62.0 + indent, rect.center().y), vec2(16.0, 16.0)), icon, t.cat(cat));
-            let text = summary(&st);
+            let text = summary(&st, i18n::current(ui.ctx()));
             let text_color = if st.enabled { t.text } else { t.text_disabled };
             let text_left = rect.left() + 76.0 + indent;
             let text_clip = Rect::from_min_max(pos2(text_left, rect.top()), pos2(rect.right() - 46.0, rect.bottom()));
@@ -1553,24 +1551,25 @@ fn delete(ed: &mut Editor) {
 
 // ---------------------------------------------------------------- Add Step
 
-/// The steps the picker offers for `query`: control steps first, then commands a macro may run.
-pub fn picker_items(query: &str) -> Vec<(String, String, String)> {
-    let q = query.trim().to_ascii_lowercase();
+/// The steps the picker offers for `query`, as (id, name, where it is) in `language`: control steps
+/// first, then commands a macro may run.
+pub fn picker_items(query: &str, language: Language) -> Vec<(String, String, String)> {
+    let query = Query::new(query, language);
     let mut out: Vec<(String, String, String)> = [
         ("@repeat", "Repeat for each row", "Control: run steps once per row of a range"),
         ("@if", "If", "Control: run steps when a cell meets a condition"),
         ("@stop", "Stop with message", "Control: end the run with a message"),
     ]
     .iter()
-    .filter(|(_, l, _)| q.is_empty() || l.to_ascii_lowercase().contains(&q))
-    .map(|(a, b, c)| (a.to_string(), b.to_string(), c.to_string()))
+    .filter(|(id, label, _)| query.finds(id, label))
+    .map(|(id, label, about)| (id.to_string(), language.tr(label).to_string(), language.tr(about).to_string()))
     .collect();
     for c in localsheets_engine::command_specs() {
         if matches!(macro_policy(c.id, &json!({}), localsheets_engine::Trust::Local), Policy::Deny(_)) || c.id.starts_with("ui.") {
             continue;
         }
-        if q.is_empty() || c.label.to_ascii_lowercase().contains(&q) || c.id.to_ascii_lowercase().contains(&q) {
-            out.push((c.id.to_string(), c.label.to_string(), c.menu.join(" › ")));
+        if query.finds(c.id, c.label) {
+            out.push((c.id.to_string(), language.tr(c.label).to_string(), command_names::menu_path(language, c.menu)));
         }
         if out.len() >= 60 {
             break;
@@ -1621,7 +1620,7 @@ fn picker(ui: &mut Ui, ed: &mut Editor) {
     if r.changed() {
         pk.index = 0;
     }
-    let mut items = picker_items(&pk.search);
+    let mut items = picker_items(&pk.search, i18n::current(ui.ctx()));
     // Change swaps a command step's command; it can't turn the step into Repeat, If or Stop.
     if pk.replace.is_some() {
         items.retain(|(id, ..)| !id.starts_with('@'));
@@ -1635,7 +1634,7 @@ fn picker(ui: &mut Ui, ed: &mut Editor) {
     let mut chosen = answer_keys::enter(ui.ctx(), turn).then_some(pk.index);
     egui::ScrollArea::vertical().id_salt("me_pick_list").auto_shrink([false, false]).show(ui, |ui| {
         for (i, (id, label, menu)) in items.iter().enumerate() {
-            let r = ui.add(egui::Button::selectable(i == pk.index, tr(ui, label)).min_size(vec2(ui.available_width(), 20.0)));
+            let r = ui.add(egui::Button::selectable(i == pk.index, label.as_str()).min_size(vec2(ui.available_width(), 20.0)));
             if r.clicked() {
                 chosen = Some(i);
             }
@@ -1836,12 +1835,12 @@ fn step_tab(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor) {
         let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
         icons::paint(ui.painter(), r, icon, t.cat(cat));
         let title = match &st.kind {
-            StepKind::Command { id, .. } => command_label(id),
-            StepKind::Repeat { .. } => "Repeat".into(),
-            StepKind::If { .. } => "If".into(),
-            StepKind::Stop { .. } => "Stop".into(),
+            StepKind::Command { id, .. } => command_names::label(app.ui.language, id),
+            StepKind::Repeat { .. } => tr(ui, "Repeat").to_owned(),
+            StepKind::If { .. } => tr(ui, "If").to_owned(),
+            StepKind::Stop { .. } => tr(ui, "Stop").to_owned(),
         };
-        ui.label(egui::RichText::new(format!("{} {path} · {}", tr(ui, "Step"), tr(ui, &title))).strong());
+        ui.label(egui::RichText::new(format!("{} {path} · {title}", tr(ui, "Step"))).strong());
         if let StepKind::Command { id, .. } = &st.kind {
             ui.label(egui::RichText::new(id).monospace().color(t.text_dim));
             if ui.small_button(tr(ui, "Change…")).clicked() {
@@ -2534,13 +2533,14 @@ mod tests {
     #[test]
     fn summaries_and_categories() {
         let s = steps();
-        assert_eq!(summary(&s[0]), "Set A1 to x");
-        assert_eq!(summary(&s[1]), "Repeat for each row of Input");
-        assert_eq!(summary(&s[2]), "If B1 is empty");
+        assert_eq!(summary(&s[0], Language::En), "Set A1 to x");
+        assert_eq!(summary(&s[1], Language::En), "Repeat for each row of Input");
+        assert_eq!(summary(&s[2], Language::En), "If B1 is empty");
         assert_eq!(category(&s[0]), (Icon::Sheet, Cat::Blue));
         assert_eq!(category(&s[1]).1, Cat::Purple);
         let long = Step::command("home.bold", json!({"range": "A1:B2"}));
-        assert!(summary(&long).contains("range: A1:B2"), "{}", summary(&long));
+        assert_eq!(summary(&long, Language::En), "Bold · range: A1:B2");
+        assert_eq!(summary(&long, Language::PtBr), "Negrito · range: A1:B2");
     }
 
     #[test]
@@ -2562,13 +2562,20 @@ mod tests {
 
     #[test]
     fn the_picker_offers_control_steps_and_allowed_commands_only() {
-        let all = picker_items("");
+        let all = picker_items("", Language::En);
         assert_eq!(all.first().map(|x| x.0.as_str()), Some("@repeat"));
         // Denied commands aren't offered (exports without a path are allowed).
-        let all = picker_items("e");
+        let all = picker_items("e", Language::En);
         assert!(!all.iter().any(|x| x.0 == "file.save" || x.0 == "edit.undo" || x.0.starts_with("macro.")));
-        let bold = picker_items("bold");
+        let bold = picker_items("bold", Language::En);
         assert!(bold.iter().any(|x| x.0 == "home.bold"));
+        // Named in Portuguese, found in either language, and the step keeps the command's id.
+        for query in ["negrito", "bold"] {
+            let bold = picker_items(query, Language::PtBr);
+            assert!(bold.iter().any(|x| x.0 == "home.bold" && x.1 == "Negrito"), "{query}: {bold:?}");
+        }
+        assert!(matches!(new_step("home.bold").kind, StepKind::Command { id, .. } if id == "home.bold"));
+        assert_eq!(picker_items("repetir", Language::PtBr).first().map(|x| x.1.as_str()), Some("Repetir para cada linha"));
         assert!(matches!(new_step("@if").kind, StepKind::If { .. }));
         assert!(matches!(new_step("cell.set").kind, StepKind::Command { params, .. } if params.get("cell").is_some()));
     }

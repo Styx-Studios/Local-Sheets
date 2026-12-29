@@ -1,6 +1,6 @@
 //! Text that was drawn as written in the source, past the catalog, is in the interface language:
-//! the question before closing a workbook and the Conditional Formatting menu (a user found them
-//! in English in the Brazilian Portuguese interface). `cargo xtask i18n-report` looks for others.
+//! the question before closing a workbook, the Conditional Formatting menu and the command search
+//! (a user found them in English in the Brazilian Portuguese interface). `cargo xtask i18n-report` looks for others.
 
 use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
@@ -46,4 +46,44 @@ fn the_conditional_formatting_menu_is_in_portuguese() {
         assert!(h.query_all_by_label_contains(portuguese).next().is_some(), "no {portuguese:?}");
         assert!(h.query_all_by_label_contains(english).next().is_none(), "{english:?} is still in English");
     }
+}
+
+/// Types `text` in the open command search.
+fn search(h: &mut Harness, text: &str) {
+    if let Some(dialog) = h.state_mut().dialog.as_mut() {
+        dialog.search = text.into();
+    }
+    h.run_steps(3);
+}
+
+#[test]
+fn the_command_search_names_and_finds_commands_in_portuguese() {
+    let mut h = portuguese();
+    h.state_mut().open_dialog("commandSearch", json!({}));
+    h.run_steps(6);
+    for (typed, name) in [
+        ("mesclar", "Mesclar e Centralizar    Página Inicial › Alinhamento"),
+        ("merge", "Mesclar e Centralizar    Página Inicial › Alinhamento"),
+        ("congelar paineis", "Congelar Painéis    Exibir › Janela"),
+        ("Congelar Painéis", "Congelar Painéis    Exibir › Janela"),
+    ] {
+        search(&mut h, typed);
+        assert!(h.query_all_by_label_contains(name).next().is_some(), "{typed:?} doesn't find {name:?}");
+        assert!(h.query_all_by_label_contains("Merge & Center").next().is_none(), "{typed:?}: the name is still in English");
+    }
+}
+
+/// The Portuguese name is only what is shown: Enter runs the command it stands for.
+#[test]
+fn a_command_found_by_its_portuguese_name_runs() {
+    let mut h = portuguese();
+    h.state_mut().open_dialog("commandSearch", json!({}));
+    h.run_steps(6);
+    search(&mut h, "congelar linha superior");
+    h.key_press(egui::Key::Enter);
+    h.run_steps(3);
+    assert!(h.state().dialog.is_none(), "Enter answers the search");
+    assert!(h.state().message.is_none(), "{:?}", h.state().message);
+    let sheet = h.state().session.active().and_then(|doc| doc.wb.active()).expect("a sheet");
+    assert_eq!(sheet.freeze, Some((1, 0)), "Freeze Top Row ran");
 }
