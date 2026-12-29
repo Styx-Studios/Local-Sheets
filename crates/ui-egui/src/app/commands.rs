@@ -164,6 +164,15 @@ impl SheetApp {
         false
     }
 
+    /// The author of the sheet wrote `texts`, which the message or the toast that comes up now can have: they are
+    /// shown as written, never translated.
+    pub(super) fn by_author(&mut self, texts: [&String; 2]) {
+        if self.message.is_none() && self.toast.is_none() {
+            self.author_texts.clear();
+        }
+        self.author_texts.extend(texts.into_iter().filter(|text| !text.is_empty()).cloned());
+    }
+
     /// Shows a command error: a toast for an unavailable command, else a message box.
     pub(super) fn alert(&mut self, e: String) {
         // Shown in the window the user ends up in, also after a command that switched windows.

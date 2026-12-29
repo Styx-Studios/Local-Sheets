@@ -171,6 +171,7 @@ impl SheetApp {
         if let Some(d) = self.session.active()
             && let Some((dv, msg)) = localsheets_engine::cmd::data::check_validation(&d.wb, ed.sheet, ed.cell, &text)
         {
+            self.by_author([&dv.error_title, &dv.error_message]);
             if dv.error_style == localsheets_engine::model::ErrorStyle::Stop {
                 let title = if dv.error_title.is_empty() { "Local Sheets".to_string() } else { dv.error_title.clone() };
                 self.message = Some((title, msg));

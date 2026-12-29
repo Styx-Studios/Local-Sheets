@@ -168,6 +168,8 @@ pub struct Ai {
     fetching: Option<Receiver<Result<Vec<String>, String>>>,
     running: Option<Running>,
     pub error: Option<String>,
+    /// The `error` the AI's server gave, which is shown as it came.
+    server_said: Option<String>,
     /// The last generated sheet's request (repeat).
     pub last: Option<LastGenerate>,
 }
@@ -193,6 +195,7 @@ impl Default for Ai {
             fetching: None,
             running: None,
             error: None,
+            server_said: None,
             last: None,
         }
     }
@@ -418,6 +421,7 @@ impl Ai {
         let answer = match result {
             Ok(answer) => answer,
             Err(error) => {
+                self.server_said = Some(error.clone());
                 self.error = Some(error);
                 return false;
             }
@@ -1156,7 +1160,8 @@ pub(crate) fn status_strip(app: &mut SheetApp, ui: &mut Ui) {
     let mut dismiss = false;
     if let Some(error) = app.ai.error.clone() {
         ui.horizontal_wrapped(|ui| {
-            ui.colored_label(ui.visuals().error_fg_color, app.ui.language.tr_error(&error));
+            let shown = if app.ai.server_said.as_ref() == Some(&error) { error } else { app.ui.language.tr_error(&error) };
+            ui.colored_label(ui.visuals().error_fg_color, shown);
             if ui.button(app.ui.language.tr("Dismiss")).clicked() {
                 dismiss = true;
             }
@@ -1614,6 +1619,7 @@ mod tests {
             fetching: None,
             running: None,
             error: None,
+            server_said: None,
             last: None,
             store: Store::Detached,
         }
@@ -2357,6 +2363,24 @@ mod tests {
         let Some(doc) = h.state().session.active() else { return false };
         let Some(sheet) = doc.wb.sheet(doc.wb.active_sheet()) else { return false };
         CellRef::parse(at).is_some_and(|at| doc.wb.styles.get(sheet.style_id(at)).font.bold)
+    }
+
+    /// The server's words are its own; the reason of the app is in the interface language.
+    #[test]
+    fn what_the_server_says_is_shown_as_it_came() {
+        use egui_kittest::kittest::Queryable as _;
+        let mut h = chat_app("", "B2:C3");
+        h.state_mut().ui.language = Language::PtBr;
+        let (tx, rx) = std::sync::mpsc::channel();
+        let request = Request::Formula { question: "add".into(), cell: "B2".into(), context: String::new() };
+        let apply = Apply::Formula { cell: CellRef::default() };
+        h.state_mut().ai.running = Some(Running { request, apply, rx, started_ms: 0.0, partial: String::new(), cancelled: Arc::default() });
+        tx.send(Event::Done(Err("Step 2: pick a model".into()))).unwrap();
+        h.run_steps(4);
+        assert!(h.query_by_label("Step 2: pick a model").is_some(), "{:?}", h.state().ai.error);
+        h.state_mut().ai.error = Some("The name that you entered is not valid.".into());
+        h.run_steps(2);
+        assert!(h.query_by_label("O nome digitado não é válido.").is_some());
     }
 
     const TABLE_ANSWER: &str = "Here you go:\n\n| Item | Cost |\n|---|---:|\n| Rent | 1,200 |\n| Food | 300.5 |\n| **Total** | =SUM(C3:C4) |\n";

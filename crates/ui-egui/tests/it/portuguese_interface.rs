@@ -199,3 +199,39 @@ fn the_messages_of_names_and_tables_are_in_portuguese() {
         h.run_steps(2);
     }
 }
+
+/// What the author of the sheet wrote for a wrong entry is shown as written, title and text, though both are texts
+/// the app would translate. What the author left empty is the app's own, in Portuguese.
+#[test]
+fn the_alert_of_a_validation_is_shown_as_its_author_wrote_it() {
+    let shown = |h: &Harness| {
+        let nodes = h.root().children_recursive();
+        nodes.filter_map(|n| n.accesskit_node().value().or(n.accesskit_node().label())).collect::<Vec<_>>()
+    };
+    let own = localsheets_ui_egui::i18n::Language::PtBr.tr("This value doesn't match the data validation restrictions defined for this cell.");
+    for style in ["stop", "warning"] {
+        for (title, text, says) in
+            [("Undo", "Step 2: pick a date", "Step 2: pick a date"), ("", "Nothing was changed.", "Nothing was changed."), ("", "", own)]
+        {
+            let mut h = portuguese();
+            let rule = json!({"range": "H20", "type": "whole", "operator": "greaterThan", "formula1": "5",
+                "errorStyle": style, "errorTitle": title, "errorMessage": text});
+            h.state_mut().run("data.validation", rule).unwrap();
+            h.state_mut().run("selection.set", json!({"cell": "H20"})).unwrap();
+            h.state_mut().begin_edit(Some("2".into()), false);
+            h.run_steps(3);
+            h.state_mut().commit_edit(1, 0, false, false);
+            h.run_steps(3);
+            let texts = shown(&h);
+            assert!(texts.iter().any(|t| t == says), "{style}, {title:?}, {text:?}: {:?} {:?}", h.state().message, h.state().toast);
+            if style == "stop" {
+                let heading = if title.is_empty() { "Local Sheets" } else { title };
+                assert!(texts.iter().any(|t| t == heading), "the title {heading:?}");
+            }
+            // A message of the app after it is still translated.
+            h.state_mut().message = Some(("Local Sheets".into(), "The name that you entered is not valid.".into()));
+            h.run_steps(3);
+            assert!(shown(&h).iter().any(|t| t == "O nome digitado não é válido."), "{style}, {text:?}");
+        }
+    }
+}

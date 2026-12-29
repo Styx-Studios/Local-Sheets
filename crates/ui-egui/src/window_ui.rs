@@ -20,6 +20,7 @@ pub struct WindowUi {
     message: Option<(String, String)>,
     replace: Option<crate::app::save_to::Replace>,
     toast: Option<(String, f64)>,
+    author_texts: Vec<String>,
     notice: Option<Notice>,
     grid: grid::GridState,
     name_box: Option<String>,
@@ -75,6 +76,7 @@ impl SheetApp {
             message,
             replace,
             toast,
+            author_texts,
             notice,
             grid,
             name_box,
@@ -93,6 +95,7 @@ impl SheetApp {
         std::mem::swap(&mut self.message, message);
         std::mem::swap(&mut self.replace, replace);
         std::mem::swap(&mut self.toast, toast);
+        std::mem::swap(&mut self.author_texts, author_texts);
         std::mem::swap(&mut self.notice, notice);
         std::mem::swap(&mut self.grid, grid);
         std::mem::swap(&mut self.name_box, name_box);

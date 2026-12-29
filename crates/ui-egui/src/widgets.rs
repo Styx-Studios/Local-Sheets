@@ -652,8 +652,8 @@ fn worded(ctx: &egui::Context, place: &'static str, language: i18n::Language, me
 /// Draws the modal warning/error message; OK, Enter or Esc clears it and restores editor focus when an edit exists.
 pub fn message_box(app: &mut SheetApp, ctx: &egui::Context) {
     let Some((title, msg)) = app.message.clone() else { return };
-    let title = app.ui.language.tr(&title).to_owned();
-    let msg = worded(ctx, "message", app.ui.language, &msg);
+    let title = if app.author_texts.contains(&title) { title } else { app.ui.language.tr(&title).to_owned() };
+    let msg = if app.author_texts.contains(&msg) { msg } else { worded(ctx, "message", app.ui.language, &msg) };
     let turn = answer_keys::asking_modal(ctx, message_box_id(), egui::Id::unique((&title, &msg)));
     if turn == answer_keys::Turn::New {
         crate::app_menus::close_all(app, ctx);
@@ -695,7 +695,7 @@ pub fn toast(app: &mut SheetApp, ctx: &egui::Context) {
         app.toast = None;
         return;
     }
-    let msg = worded(ctx, "toast", app.ui.language, &msg);
+    let msg = if app.author_texts.contains(&msg) { msg } else { worded(ctx, "toast", app.ui.language, &msg) };
     let Some(rect) = app.grid.rect else { return };
     egui::Area::new(egui::Id::unique("toast")).fixed_pos(pos2(rect.center().x - 160.0, rect.bottom() - 48.0)).order(egui::Order::Tooltip).show(
         ctx,

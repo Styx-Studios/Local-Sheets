@@ -43,6 +43,7 @@ impl SheetApp {
             replace: None,
             copy_written: None,
             toast: None,
+            author_texts: Vec::new(),
             notice: None,
             services,
             printing: Default::default(),

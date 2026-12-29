@@ -278,6 +278,8 @@ pub struct SheetApp {
     pub backstage: Option<backstage::Backstage>,
     pub message: Option<(String, String)>,
     pub toast: Option<(String, f64)>,
+    /// What in `message` and `toast` the author of the sheet wrote ([`SheetApp::by_author`]).
+    author_texts: Vec<String>,
     /// Dismissible info bar under the ribbon (open-time notices).
     pub notice: Option<Notice>,
     pub services: Services,
