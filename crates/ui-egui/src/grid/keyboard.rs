@@ -12,29 +12,42 @@ fn under_a_modal(ctx: &egui::Context, resp: &egui::Response) -> bool {
     modal
 }
 
-/// Grid keyboard handling when no text field has focus.
-pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Response, geo: &Geo, sh: &Sheet) {
-    // Focus left on an editor that no longer exists goes back to the grid.
+/// Something is asked, or shown to be read: the keys are its own.
+fn asks(app: &SheetApp) -> bool {
+    app.dialog.is_some() || app.message.is_some() || app.macros.question.is_some() || app.replace.is_some()
+}
+
+/// Something else on the screen owns the keyboard. An open filter menu does even when a click inside it left
+/// focus on nothing (#1516). So do the fill menu (its Esc closes it, not the copy) and the right-drag that opens
+/// it (an arrow key would move the selection the menu fills from), and a question.
+fn taken(app: &SheetApp) -> bool {
+    asks(app) || app.grid.filter_menu.is_some() || app.grid.fill_menu.is_some() || matches!(app.grid.drag, Drag::Fill { menu: true, .. })
+}
+
+/// A key without Ctrl or Cmd, or the text it types.
+fn plain(event: &egui::Event) -> bool {
+    match event {
+        egui::Event::Key { modifiers: m, .. } => !(m.ctrl || m.command),
+        egui::Event::Text(_) => true,
+        _ => false,
+    }
+}
+
+/// Whether another widget has the keyboard. Focus left on an editor that no longer exists goes back to the grid.
+fn other_focus(ctx: &egui::Context, resp: &egui::Response, editing: bool) -> bool {
     let stale = [egui::Id::unique("localsheets.cell_editor"), egui::Id::unique("localsheets.formula_bar"), crate::text_box::editor_id()];
-    let editing = app.editor.is_some() || app.text_box_editor.is_some();
-    if !editing && ctx.memory(|m| m.focused()).is_some_and(|f| stale.contains(&f)) {
+    let left_behind = |id: &egui::Id| !editing && stale.contains(id);
+    if ctx.memory(|m| m.focused()).as_ref().is_some_and(left_behind) {
         resp.request_focus();
     }
-    let other_focus = ctx.memory(|m| m.focused()).is_some_and(|f| f != resp.id && (editing || !stale.contains(&f)));
-    // An open filter menu owns the keyboard even when a click inside it left focus on nothing (#1516).
-    // So do the fill menu (its Esc closes it, not the copy) and the right-drag that opens it (an
-    // arrow key would move the selection the menu fills from), and a macro's question.
-    if under_a_modal(ctx, resp)
-        || editing
-        || app.dialog.is_some()
-        || other_focus
-        || app.message.is_some()
-        || app.grid.filter_menu.is_some()
-        || app.grid.fill_menu.is_some()
-        || matches!(app.grid.drag, Drag::Fill { menu: true, .. })
-        || app.macros.question.is_some()
-        || app.replace.is_some()
-    {
+    ctx.memory(|m| m.focused()).is_some_and(|id| id != resp.id && !left_behind(&id))
+}
+
+/// Grid keyboard handling when no text field has focus.
+pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Response, geo: &Geo, sh: &Sheet) {
+    let editing = app.editor.is_some() || app.text_box_editor.is_some();
+    let other_focus = other_focus(ctx, resp, editing);
+    if under_a_modal(ctx, resp) || editing || other_focus || taken(app) {
         return;
     }
     if ctx.memory(|m| m.focused()).is_none() {
@@ -56,16 +69,11 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
     let mut shortcut_ran = false;
     for ev in events {
         // A key of this pass put up a question: the ones after it are not the grid's any more.
-        if app.dialog.is_some() || app.message.is_some() || app.macros.question.is_some() || app.replace.is_some() {
+        if asks(app) {
             return;
         }
-        // Under a menu a key without Ctrl or Cmd is nobody's: it neither types over the cell nor deletes it.
-        let plain = match &ev {
-            egui::Event::Key { modifiers: m, .. } => !(m.ctrl || m.command),
-            egui::Event::Text(_) => true,
-            _ => false,
-        };
-        if plain && crate::app_menus::any_open(app, ctx) {
+        // Under a menu a plain key is nobody's: it neither types over the cell nor deletes it.
+        if plain(&ev) && crate::app_menus::any_open(app, ctx) {
             continue;
         }
         match ev {

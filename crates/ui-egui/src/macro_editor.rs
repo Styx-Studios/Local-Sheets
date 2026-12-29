@@ -1753,9 +1753,7 @@ fn ref_field(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor, (
         let relative = !current.trim().is_empty() && resolve::is_token(&current, &env);
         if path != "@example" {
             let tip = tr(ui, "Relative: a token that follows the input the macro runs on");
-            if ui.selectable_label(relative, tr(ui, "Rel")).on_hover_text(tip).clicked()
-                && !relative
-            {
+            if ui.selectable_label(relative, tr(ui, "Rel")).on_hover_text(tip).clicked() && !relative {
                 let place = resolve::resolve_ref(&current, &env).ok();
                 if let (Some(p), Some((name, input, _))) = (place, inputs.first())
                     && p.sheet == input.sheet

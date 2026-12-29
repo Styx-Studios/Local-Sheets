@@ -767,8 +767,11 @@ fn nothing_else_opens_the_question_about_saving() {
 
 // ── What a close asked by the person does with it ───────────────────────────────────────────────────────
 
+/// Something done to the app, with its name in what a test says.
+type Act = (&'static str, fn(&mut SheetApp));
+
 /// The ways the person closes: the workbook (`Ctrl+W`, File ▸ Close, the button of its window) and the app.
-const CLOSES: [(&str, fn(&mut SheetApp)); 3] = [
+const CLOSES: [Act; 3] = [
     ("the workbook", |app| app.run_or_alert("file.close", json!({}))),
     ("its window", |app| {
         let window = app.session.active_window();
@@ -797,7 +800,8 @@ fn sheet_name_typed(app: &mut SheetApp) {
 #[test]
 fn what_is_typed_over_the_sheet_is_part_of_what_a_close_asks_about() {
     type Kept = fn(&SheetApp) -> bool;
-    let cases: [(&str, fn(&mut SheetApp), Kept); 2] = [
+    type Case = (&'static str, fn(&mut SheetApp), Kept);
+    let cases: [Case; 2] = [
         ("a header", header_typed, |app| {
             let sheet = app.session.active().unwrap().wb.active().unwrap();
             app.grid.hf_edit.is_none() && format!("{:?}", sheet.print).contains("Typed")
@@ -856,13 +860,8 @@ fn a_save_that_leaves_changes_brings_the_question_back() {
     let nowhere = folder.0.join("missing").join("Book.xlsx");
     let copy = folder.0.join("Book.csv");
     let book = folder.0.join("Book.xlsx");
-    let answers = [
-        ("called off", None),
-        ("not written", Some(nowhere)),
-        ("a copy", Some(copy.clone())),
-        ("its own CSV", None),
-        ("saved", Some(book.clone())),
-    ];
+    let answers =
+        [("called off", None), ("not written", Some(nowhere)), ("a copy", Some(copy.clone())), ("its own CSV", None), ("saved", Some(book.clone()))];
     for (what, path) in answers {
         let mut app = app();
         change(&mut app);
@@ -914,7 +913,8 @@ fn a_close_waits_for_what_nothing_would_ask_about() {
         let key = (doc.uid, doc.wb.active().unwrap().uid.get(), "A1".to_string());
         app.replies.insert(key, "Typed".into());
     }
-    let cases: [(&str, fn(&mut SheetApp), &str); 3] = [
+    type Case = (&'static str, fn(&mut SheetApp), &'static str);
+    let cases: [Case; 3] = [
         ("a dialog", changed_dialog, "Answer or close the open dialog before closing."),
         (
             "a macro being recorded",
@@ -1015,7 +1015,8 @@ fn a_close_with_changes_asks_about_them_over_an_untouched_dialog() {
 /// The dialogs of the assistant are over every window, so only the end of the app has to wait for them.
 #[test]
 fn the_assistant_holds_the_quit_only_with_something_typed() {
-    let opens: [(&str, bool, fn(&mut SheetApp)); 4] = [
+    type Case = (&'static str, bool, fn(&mut SheetApp));
+    let opens: [Case; 4] = [
         ("the generate dialog", false, |app| app.ai.open_generate()),
         ("the connections", false, |app| app.ai.settings_open = true),
         ("a topic", true, |app| app.ai.open_generate()),

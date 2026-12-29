@@ -93,8 +93,7 @@ const DRAWS: &[&str] = &[
 ];
 
 /// Calls whose text is for developers.
-const FOR_DEVELOPERS: &[&str] =
-    &["expect", "panic!", "unreachable!", "assert!", "assert_eq!", "assert_ne!", "println!", "Id::unique", "Id::new"];
+const FOR_DEVELOPERS: &[&str] = &["expect", "panic!", "unreachable!", "assert!", "assert_eq!", "assert_ne!", "println!", "Id::unique", "Id::new"];
 
 pub fn run(root: &Path) -> Result<(), String> {
     let (catalogs, help) = read_catalogs(root)?;
@@ -215,9 +214,7 @@ fn without_test_module(source: &str) -> &str {
 
 /// Whether the text that follows `before` is an argument of one of the [`FOR_DEVELOPERS`] calls.
 fn for_developers(before: &str) -> bool {
-    before.rsplit_once('(').is_some_and(|(call, arguments)| {
-        !arguments.contains([')', '"']) && FOR_DEVELOPERS.iter().any(|name| call.ends_with(name))
-    })
+    before.rsplit_once('(').is_some_and(|(call, arguments)| !arguments.contains([')', '"']) && FOR_DEVELOPERS.iter().any(|name| call.ends_with(name)))
 }
 
 /// Two letters in a row outside `{placeholders}`.

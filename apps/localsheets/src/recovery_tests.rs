@@ -587,7 +587,8 @@ fn a_copy_that_fails_leaves_the_one_before_and_is_tried_again() {
         written(&mut app, &mut recovery, start + INTERVAL);
         set(&mut app, "A1", "better");
         // What a write that stops halfway leaves beside the workbook.
-        recovery.fill = Arc::new(|dir, _| std::fs::write(dir.join(".book.xlsx.1.tmp"), b"PK").map_err(|e| e.to_string()).and(Err("no space left".into())));
+        recovery.fill =
+            Arc::new(|dir, _| std::fs::write(dir.join(".book.xlsx.1.tmp"), b"PK").map_err(|e| e.to_string()).and(Err("no space left".into())));
         assert_eq!(frame(&mut app, &mut recovery, start + INTERVAL * 2), Some(INTERVAL));
         frame(&mut app, &mut recovery, start + INTERVAL * 3);
         assert_eq!(written(&mut app, &mut recovery, start + INTERVAL * 3), Some(INTERVAL), "to be tried again");

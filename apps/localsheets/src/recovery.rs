@@ -157,7 +157,13 @@ impl Recovery {
     }
 
     /// Opens one copy, to be watched while it is drawn for the first time.
-    fn open(&mut self, app: &mut SheetApp, mut copy: Box<Copy>, record: &Record, open: &impl Fn(&mut SheetApp, &Path, &Record) -> Result<u64, String>) {
+    fn open(
+        &mut self,
+        app: &mut SheetApp,
+        mut copy: Box<Copy>,
+        record: &Record,
+        open: &impl Fn(&mut SheetApp, &Path, &Record) -> Result<u64, String>,
+    ) {
         // Before the workbook is read: what ends the process runs nothing after it.
         mark(&copy.dir, copy.tries.saturating_add(1));
         let file = copy.dir.join(&record.file);

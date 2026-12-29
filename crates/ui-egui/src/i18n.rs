@@ -371,17 +371,7 @@ mod tests {
     /// (no silent English fallback) and stay single-line labels.
     #[test]
     fn accessible_control_names_are_translated_in_every_catalog() {
-        for key in [
-            "Name Box",
-            "Cell Editor",
-            "Font Size",
-            "Sheet Name",
-            "Text Box",
-            "Scroll up",
-            "Scroll down",
-            "Scroll left",
-            "Scroll right",
-        ] {
+        for key in ["Name Box", "Cell Editor", "Font Size", "Sheet Name", "Text Box", "Scroll up", "Scroll down", "Scroll left", "Scroll right"] {
             for language in Language::ALL {
                 let shown = language.tr(key);
                 assert!(!shown.contains('\n'), "{}: {key:?} is not a single-line label: {shown:?}", language.code());

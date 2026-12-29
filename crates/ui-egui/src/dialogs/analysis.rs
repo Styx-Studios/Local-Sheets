@@ -429,9 +429,7 @@ fn at_home(app: &mut SheetApp, d: &mut Dialog) -> bool {
 fn save_solver_model(app: &mut SheetApp, d: &mut Dialog, range: &str, overwrite: bool) {
     d.values.remove("askModelOverwrite");
     let note = match app.run("data.solverSaveModel", json!({"to": range.trim(), "model": build_params(d), "overwrite": overwrite})) {
-        Ok(r) => {
-            app.ui.language.tr("The model was saved to {range}.").replace("{range}", r.get("range").and_then(Json::as_str).unwrap_or(""))
-        },
+        Ok(r) => app.ui.language.tr("The model was saved to {range}.").replace("{range}", r.get("range").and_then(Json::as_str).unwrap_or("")),
         Err(e) if !overwrite && e.contains(localsheets_engine::cmd::analysis::OVERWRITE_ERROR) => {
             d.values.insert("askModelOverwrite".into(), json!(range.trim()));
             crate::clean_error(&e)

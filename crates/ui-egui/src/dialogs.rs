@@ -487,13 +487,7 @@ impl Dialog {
                 // rather than asking for the password again.
                 let mut values = params.clone();
                 values["password"] = json!("");
-                Dialog::form(
-                    "openPassword",
-                    "Password",
-                    "file.open",
-                    vec![Note(protected), Password { key: "password", label: "Password:" }],
-                    values,
-                )
+                Dialog::form("openPassword", "Password", "file.open", vec![Note(protected), Password { key: "password", label: "Password:" }], values)
             }
             "unprotectSheet" => Dialog::form(
                 "unprotectSheet",

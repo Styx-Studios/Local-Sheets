@@ -30,11 +30,9 @@ pub(super) fn table_gallery(app: &mut SheetApp, ui: &mut Ui, cmd: &str) {
 
 /// A built-in table style's name as Excel shows it: "Table Style Light 9" for `TableStyleLight9`.
 pub(super) fn table_style_name(ui: &Ui, style: &str) -> String {
-    for (prefix, label) in [
-        ("TableStyleLight", "Table Style Light {n}"),
-        ("TableStyleMedium", "Table Style Medium {n}"),
-        ("TableStyleDark", "Table Style Dark {n}"),
-    ] {
+    for (prefix, label) in
+        [("TableStyleLight", "Table Style Light {n}"), ("TableStyleMedium", "Table Style Medium {n}"), ("TableStyleDark", "Table Style Dark {n}")]
+    {
         if let Some(n) = style.strip_prefix(prefix) {
             return tr(ui, label).replace("{n}", n);
         }

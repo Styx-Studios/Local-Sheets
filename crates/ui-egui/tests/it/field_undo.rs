@@ -19,10 +19,9 @@ fn cell(h: &Harness, at: &str) -> Pos2 {
 }
 
 fn button(h: &mut Harness, pos: Pos2, pressed: bool) {
-    h.input_mut().events.extend([
-        Event::PointerMoved(pos),
-        Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE },
-    ]);
+    h.input_mut()
+        .events
+        .extend([Event::PointerMoved(pos), Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE }]);
     h.step();
 }
 

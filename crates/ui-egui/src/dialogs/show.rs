@@ -161,13 +161,31 @@ fn gives(event: &egui::Event) -> bool {
     !matches!(event, Event::PointerMoved(_) | Event::MouseMoved(_) | Event::PointerGone | Event::ModifiersChanged(_) | Event::WindowFocused(_))
 }
 
-/// Takes and draws the active dialog, dispatches its body by name, consumes picture-inbox results, runs OK/confirm commands, handles Esc/close and restores the back-dialog stack.
-pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
-    let Some(mut d) = app.dialog.take() else { return };
+/// OK in Save a Copy: writes the workbook to `path` as `fmt`.
+fn save_copy(app: &mut SheetApp, fmt: &str, path: String) {
+    // A bare name has no folder: written as typed it would land in the
+    // process's working directory (`/` from the Finder, the install folder on
+    // Windows), never where the user looks. The picker chooses the folder.
+    let command = match fmt {
+        "csv" => "file.exportCsv",
+        "html" => "file.exportHtml",
+        _ => "file.saveAs",
+    };
+    let kind = Type::only(fmt).unwrap_or(Type::Or("xlsx"));
+    let save = Save { command, params: json!({}) };
+    if path.is_empty() {
+        app.save_where(&format!("Copy.{fmt}"), kind, save);
+    } else if app.services.pick_save.is_some() && std::path::Path::new(&path).is_relative() {
+        let suggested = if path.ends_with(&format!(".{fmt}")) { path } else { format!("{path}.{fmt}") };
+        app.save_where(&suggested, kind, save);
+    } else {
+        app.save_at(&path, false, kind, save);
+    }
+}
+
+/// Starts this pass of the dialog: whose the keys are, and whether the person gave it something.
+fn begin_pass(app: &mut SheetApp, ctx: &egui::Context, d: &mut Dialog, window_id: egui::Id) -> answer_keys::Turn {
     d.age += 1;
-    let home = app.ui_window();
-    let own_window = d.name == "macroEditor";
-    let window_id = if own_window { crate::macro_editor::window_id() } else { egui::Id::unique("dialog").with(&d.name) };
     if d.age <= 1 {
         // Another of the same kind may have been here in the last pass.
         answer_keys::forget(ctx, window_id);
@@ -180,6 +198,16 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     if d.age > 1 && ctx.input(|i| i.events.iter().any(gives)) {
         d.touch();
     }
+    turn
+}
+
+/// Takes and draws the active dialog, dispatches its body by name, consumes picture-inbox results, runs OK/confirm commands, handles Esc/close and restores the back-dialog stack.
+pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
+    let Some(mut d) = app.dialog.take() else { return };
+    let home = app.ui_window();
+    let own_window = d.name == "macroEditor";
+    let window_id = if own_window { crate::macro_editor::window_id() } else { egui::Id::unique("dialog").with(&d.name) };
+    let turn = begin_pass(app, ctx, &mut d, window_id);
     // The macro step editor is a large resizable window of its own.
     if own_window {
         let mut open = true;
@@ -374,24 +402,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                     d.values.insert("path".into(), json!(path.clone()));
                     ok_cancel(ui, &mut confirm, &mut open);
                     if confirm {
-                        // A bare name has no folder: written as typed it would land in the
-                        // process's working directory (`/` from the Finder, the install folder on
-                        // Windows), never where the user looks. The picker chooses the folder.
-                        let command = match fmt.as_str() {
-                            "csv" => "file.exportCsv",
-                            "html" => "file.exportHtml",
-                            _ => "file.saveAs",
-                        };
-                        let kind = Type::only(&fmt).unwrap_or(Type::Or("xlsx"));
-                        let save = Save { command, params: json!({}) };
-                        if path.is_empty() {
-                            app.save_where(&format!("Copy.{fmt}"), kind, save);
-                        } else if app.services.pick_save.is_some() && std::path::Path::new(&path).is_relative() {
-                            let suggested = if path.ends_with(&format!(".{fmt}")) { path } else { format!("{path}.{fmt}") };
-                            app.save_where(&suggested, kind, save);
-                        } else {
-                            app.save_at(&path, false, kind, save);
-                        }
+                        save_copy(app, &fmt, path);
                     }
                 }
                 "saveChanges" => {
