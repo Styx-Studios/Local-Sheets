@@ -1,6 +1,93 @@
 use super::{Dialog, Key, SheetApp, json, vec2};
 use crate::command_names::{self, Query};
 
+/// The commands the search offers.
+pub fn searchable(session: &localsheets_engine::Session) -> Vec<localsheets_engine::CommandInfo> {
+    session.commands().into_iter().filter(offered).collect()
+}
+
+/// Commands for macros, scripts and agents: they act on what their parameters say, and no dialog asks a person
+/// for that. In the search they could only end in an error.
+const TOLD_WHAT: &[&str] = &[
+    "arrange.bringForward",
+    "arrange.rotate",
+    "arrange.sendBackward",
+    "cell.set",
+    "chart.selectData",
+    "chart.shapeOutline",
+    "data.consolidate",
+    "data.dataTable",
+    "data.filterBy",
+    "data.scenarioAdd",
+    "data.scenarioDelete",
+    "data.scenarioShow",
+    "data.showLevels",
+    "data.solverLoadModel",
+    "data.solverReport",
+    "draw.stroke",
+    "edit.autoFill",
+    "equation.edit",
+    "formulas.evaluate",
+    "home.newCellStyle",
+    "macro.check",
+    "macro.debug",
+    "macro.get",
+    "macro.save",
+    "object.delete",
+    "object.move",
+    "object.setAnchorMode",
+    "pivot.addField",
+    "pivot.changeSource",
+    "pivot.collapse",
+    "pivot.filter",
+    "pivot.group",
+    "pivot.moveField",
+    "pivot.removeField",
+    "pivot.sort",
+    "python.set",
+    "range.move",
+    "range.setValues",
+    "review.addToDictionary",
+    "review.changeSpelling",
+    "shape.setText",
+    "sheet.moveColumns",
+    "window.activate",
+];
+
+fn offered(command: &localsheets_engine::CommandInfo) -> bool {
+    command.enabled && !TOLD_WHAT.contains(&command.id)
+}
+
+/// The dialog that asks the person what command `id` needs, for one run without parameters.
+pub(crate) fn asks(id: &str) -> Option<(&'static str, serde_json::Value)> {
+    Some(match id {
+        "file.exportCsv" => ("saveCopy", json!({"format": "csv"})),
+        "file.exportHtml" => ("saveCopy", json!({"format": "html"})),
+        "edit.goTo" => ("goTo", json!({})),
+        "edit.find" => ("find", json!({})),
+        "edit.replace" => ("find", json!({"replace": true})),
+        "home.fontName" | "home.fontSize" | "home.fontColor" => ("formatCells", json!({"tab": "Font"})),
+        "home.fillColor" => ("formatCells", json!({"tab": "Fill"})),
+        "home.numberFormat" => ("formatCells", json!({"tab": "Number"})),
+        "home.rowHeight" => ("rowHeight", json!({})),
+        "home.columnWidth" => ("columnWidth", json!({})),
+        "home.defaultWidth" => ("defaultWidth", json!({})),
+        "sheet.rename" => ("renameSheet", json!({})),
+        "sheet.move" => ("moveSheet", json!({})),
+        "insert.equation" => ("equation", json!({})),
+        "insert.sparkline" => ("sparkline", json!({})),
+        "table.resize" => ("tableResize", json!({})),
+        "formulas.deleteName" => ("nameManager", json!({})),
+        "formulas.useInFormula" => ("pasteName", json!({})),
+        "data.goalSeek" => ("goalSeek", json!({})),
+        "view.zoom" => ("zoom", json!({})),
+        "automate.newScript" | "automate.runScript" | "automate.deleteScript" | "macro.run" | "macro.delete" | "macro.rename" => {
+            ("macros", json!({}))
+        }
+        _ => return None,
+    })
+}
+
 /// Shows enabled commands and their shortcuts from engine metadata, named in the interface language.
 pub(super) fn command_search(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool) {
     let (down, up, home, end, pgup, pgdn) = ui.input_mut(|i| {
@@ -30,7 +117,7 @@ pub(super) fn command_search(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dial
         .session
         .commands()
         .into_iter()
-        .filter(|c| c.enabled && query.finds(c.id, c.label))
+        .filter(|c| offered(c) && query.finds(c.id, c.label))
         .map(|c| (c.id.to_string(), language.tr(c.label).to_string(), command_names::menu_path(language, &c.menu), c.shortcut_for_platform(mac)))
         .take(40)
         .collect();

@@ -32,6 +32,8 @@ mod zoom;
 
 use analysis::toolpak_defaults;
 use charts::select_chart;
+pub(crate) use command_search::asks;
+pub use command_search::searchable;
 use data::{abs, data_validation_fields, remove_duplicates_range, validation_defaults};
 use find::go_to_entries;
 pub(crate) use names::insert_name;

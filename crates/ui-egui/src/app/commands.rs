@@ -136,6 +136,12 @@ impl SheetApp {
         if id == "insert.recommendedCharts" && params.get("type").is_none() {
             return self.open_dialog("recommendedCharts", json!({}));
         }
+        // The same for a command that needs something a dialog asks for.
+        if params.as_object().is_none_or(serde_json::Map::is_empty)
+            && let Some((dialog, asked)) = dialogs::asks(id)
+        {
+            return self.open_dialog(dialog, asked);
+        }
         // Switch Windows with no window named (key tip, command search) opens the View tab's
         // list to choose from; programmatic callers of `run` get the list back.
         if id == "view.switchWindows" && ["window", "doc"].iter().all(|k| params.get(*k).is_none_or(Json::is_null)) {
