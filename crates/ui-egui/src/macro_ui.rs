@@ -156,6 +156,13 @@ fn approval_question(lang: Language, name: &str, asks: &[Ask]) -> String {
     lang.tr("Run macro '{name}'? It {asks}.").replace("{asks}", &asks).replace("{name}", name)
 }
 
+/// The question about a macro whose output would land on data. The engine's hint for programs
+/// ("Overwrite them, or run again with onConflict …") becomes the buttons.
+fn overwrite_question(lang: Language, asked: &str) -> String {
+    let what = asked.split_once(" Overwrite them").map_or(asked, |(what, _)| what);
+    format!("{} {}", lang.tr_error(what), lang.tr("Overwrite them, or move the data out of the way?"))
+}
+
 /// Turns a question from command `id` into a prompt whose buttons run it again: Run for a macro
 /// that needs approval; Overwrite, Shift Down or Shift Right for a macro whose output would land
 /// on data; OK (`overwrite: true`) for anything else. False when `e` is not a question.
@@ -166,10 +173,8 @@ pub fn ask(app: &mut SheetApp, title: &str, id: &str, params: &Json, e: &str) ->
         (text, vec![("Run".to_string(), json!({"approve": true}))])
     } else if let Some(q) = question_text(e, "confirm: ") {
         if id.starts_with("macro.") {
-            // The engine's hint for programs ("run again with onConflict …") becomes the buttons.
-            let what = q.split_once(" Overwrite them").map(|(a, _)| a).unwrap_or(&q).trim_end_matches(['.', ' ']);
             (
-                format!("{what}. {}", app.ui.language.tr("Overwrite them, or move the data out of the way?")),
+                overwrite_question(app.ui.language, &q),
                 vec![
                     ("Overwrite".to_string(), json!({"onConflict": "overwrite"})),
                     ("Shift Down".to_string(), json!({"onConflict": "shiftDown"})),
@@ -746,6 +751,32 @@ mod tests {
             "Executar a macro '{asks} & Table'? Ela veio com uma pasta de trabalho que você abriu, \
              executa data.fromTextCsv, que lê um arquivo e executa file.exportCsv, que grava um arquivo."
         );
+    }
+
+    /// The engine's own question, whole: a word of it that changes there leaves English here.
+    #[test]
+    fn a_macro_that_would_write_over_data_asks_in_one_language() {
+        let mut session = localsheets_engine::Session::new();
+        session.new_workbook();
+        let set = |cell: &str, input: &str| json!({"command": "cell.set", "params": {"cell": cell, "input": input}});
+        for cell in ["B1", "C1"] {
+            session.execute("cell.set", json!({"cell": cell, "input": "old"})).unwrap();
+        }
+        let export = json!({"command": "file.exportCsv", "params": {"path": "never-written.csv"}});
+        let steps = json!([set("B1", "new"), export, set("C1", "new")]);
+        let two = json!({"name": "Two", "permissions": ["file.exportCsv"], "steps": steps});
+        session.execute("macro.save", json!({"macro": two})).unwrap();
+        let error = session.execute("macro.run", json!({"name": "Two", "approve": true})).unwrap_err().to_string();
+        let asked = question_text(&error, "confirm: ").unwrap();
+        assert_eq!(
+            overwrite_question(Language::PtBr, &asked),
+            "A macro 'Two' gravaria sobre células que contêm dados (B1 em Sheet1). \
+             A verificação parou na etapa 2 (file.exportCsv grava um arquivo), então substituir também deixa as etapas seguintes \
+             gravarem sobre dados sem verificação. Substituir as células ou tirar os dados do caminho?"
+        );
+        let english = overwrite_question(Language::En, &asked);
+        assert!(english.starts_with("Macro 'Two' would write over cells that hold data (B1 on Sheet1). The check stopped"), "{english}");
+        assert!(english.ends_with(" unchecked. Overwrite them, or move the data out of the way?"), "{english}");
     }
 
     #[test]

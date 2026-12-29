@@ -167,9 +167,10 @@ pub(super) const WHOLE: &[(&str, &str)] = &[
     ("Macro '{name}' stopped: {text}", "A macro '{name}' parou: {text*}"),
     ("Macro '{}' can't run. {e}", "A macro '{0}' não pode ser executada. {e*}"),
     ("Macro '{}' can't run on these inputs. {}", "A macro '{0}' não pode ser executada com estas entradas. {1*}"),
+    ("Macro '{}' would write over cells that hold data ({what}).", "A macro '{0}' gravaria sobre células que contêm dados ({what@})."),
     (
-        "Macro '{}' would write over cells that hold data ({what}). Nothing was changed.",
-        "A macro '{0}' gravaria sobre células que contêm dados ({what@}). Nada foi alterado.",
+        "The check stopped at step {} ({}), so overwriting also lets the steps after it write over data unchecked.",
+        "A verificação parou na etapa {0} ({1*}), então substituir também deixa as etapas seguintes gravarem sobre dados sem verificação.",
     ),
     (
         "Macro '{}': shifting the data didn't make room ({}). Nothing was changed.",

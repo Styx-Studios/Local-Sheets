@@ -1,6 +1,7 @@
 //! Text that was drawn as written in the source, past the catalog, is in the interface language:
 //! the question before closing a workbook, the Conditional Formatting menu and the command search
-//! (a user found them in English in the Brazilian Portuguese interface). `cargo xtask i18n-report` looks for others.
+//! (a user found them in English in the Brazilian Portuguese interface), then what a macro or a
+//! refused command asks and says. `cargo xtask i18n-report` looks for others.
 
 use egui_kittest::kittest::Queryable as _;
 use serde_json::json;
@@ -129,4 +130,30 @@ fn the_question_before_a_macro_runs_is_in_portuguese() {
     h.run_steps(3);
     let text = "Executar a macro 'Export'? Ela executa file.exportCsv, que grava um arquivo.";
     assert!(h.query_all_by_label(text).next().is_some(), "{:?}", h.state().macros.question);
+}
+
+/// Cells dropped on data: the engine's question, which the window shows as the engine wrote it.
+#[test]
+fn the_question_before_replacing_data_is_in_portuguese() {
+    let mut h = portuguese();
+    for cell in ["A1", "A2"] {
+        h.state_mut().run("cell.set", json!({"cell": cell, "input": "7"})).unwrap();
+    }
+    localsheets_ui_egui::macro_ui::call(h.state_mut(), "Move", "range.move", json!({"range": "A2", "to": "A1"}));
+    h.run_steps(3);
+    assert!(h.query_all_by_label("Já existem dados aqui. Deseja substituí-los?").next().is_some(), "{:?}", h.state().macros.question);
+}
+
+/// An error of the engine, in the window's message: a fixed one and one with a name in it.
+#[test]
+fn an_error_of_the_engine_is_shown_in_portuguese() {
+    for (id, params, text) in [
+        ("home.deleteSheet", json!({}), "Uma pasta de trabalho deve conter ao menos uma planilha visível."),
+        ("macro.run", json!({"name": "Tidy"}), "Não há macro chamada 'Tidy'."),
+    ] {
+        let mut h = portuguese();
+        h.state_mut().run_or_alert(id, params);
+        h.run_steps(3);
+        assert!(h.query_all_by_label(text).next().is_some(), "{id}: {:?}", h.state().message);
+    }
 }
