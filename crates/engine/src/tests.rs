@@ -5688,3 +5688,102 @@ fn pivot_new_sheet_destination_respects_workbook_structure_protection() {
     }
     assert!(s.execute("insert.pivotTable", json!({"source": "A1:B3", "location": "New"})).is_err());
 }
+
+/// A folder of its own for a test, gone with it.
+struct OwnFolder(std::path::PathBuf);
+
+impl OwnFolder {
+    fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("localsheets-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        Self(dir)
+    }
+
+    fn path(&self, name: &str) -> String {
+        self.0.join(name).to_str().unwrap().to_owned()
+    }
+}
+
+impl Drop for OwnFolder {
+    fn drop(&mut self) {
+        if let Err(why) = std::fs::remove_dir_all(&self.0) {
+            eprintln!("left behind: {} ({why})", self.0.display());
+        }
+    }
+}
+
+/// However its path is written, the file another workbook has open is not written over: the next save there would
+/// silently undo this one.
+#[test]
+fn nothing_is_written_over_a_file_another_workbook_has_open() {
+    let dir = OwnFolder::new("open-elsewhere");
+    let theirs = dir.path("Theirs.xlsx");
+    let mut s = Session::new();
+    s.new_workbook();
+    s.execute("cell.set", json!({"cell": "A1", "input": "theirs"})).unwrap();
+    s.execute("file.save", json!({"path": theirs})).unwrap();
+    let bytes = std::fs::read(&theirs).unwrap();
+    s.execute("file.new", json!({})).unwrap();
+    s.execute("cell.set", json!({"cell": "A1", "input": "mine"})).unwrap();
+
+    std::fs::create_dir(dir.path("in")).unwrap();
+    let mut ways = vec![theirs.clone(), std::path::Path::new(&dir.path("in")).join("..").join("Theirs.xlsx").to_str().unwrap().to_owned()];
+    if cfg!(any(windows, target_os = "macos")) {
+        ways.push(dir.path("THEIRS.XLSX"));
+    }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(&theirs, dir.path("link.xlsx")).unwrap();
+        ways.push(dir.path("link.xlsx"));
+    }
+    for path in &ways {
+        for command in ["file.save", "file.saveAs", "file.exportPdf", "file.print"] {
+            let refused = s.execute(command, json!({"path": path})).unwrap_err().to_string();
+            assert!(refused.contains("is open in another window"), "{command}, {path}: {refused}");
+        }
+    }
+    assert_eq!(std::fs::read(&theirs).unwrap(), bytes);
+    assert!(s.active().unwrap().is_dirty() && s.active().unwrap().path.is_none());
+
+    // The file went away: saving there still leaves two workbooks on one file.
+    std::fs::remove_file(&theirs).unwrap();
+    for path in &ways[..1] {
+        assert!(s.execute("file.save", json!({"path": path})).is_err(), "{path}");
+    }
+
+    // Its own file, however it is written, and any other.
+    let mine = dir.path("Mine.xlsx");
+    s.execute("file.save", json!({"path": mine})).unwrap();
+    s.execute("cell.set", json!({"cell": "A1", "input": "again"})).unwrap();
+    s.execute("file.save", json!({})).unwrap();
+    s.execute("file.saveAs", json!({"path": std::path::Path::new(&dir.path("in")).join("..").join("Mine.xlsx")})).unwrap();
+    assert!(!s.active().unwrap().is_dirty());
+    let own = s.execute("file.exportPdf", json!({"path": mine})).unwrap_err().to_string();
+    assert!(own.contains("Mine.xlsx is the file of this workbook"), "{own}");
+    // Closed, it may be written again.
+    s.set_active(0);
+    s.execute("file.close", json!({"force": true, "document": true})).unwrap();
+    s.execute("file.save", json!({"path": theirs})).unwrap();
+}
+
+/// Opening a file twice shows the workbook that has it, however the path is written.
+#[test]
+fn a_file_that_is_open_is_not_opened_twice() {
+    let dir = OwnFolder::new("open-twice");
+    let path = dir.path("Book.xlsx");
+    let mut s = Session::new();
+    s.new_workbook();
+    s.execute("cell.set", json!({"cell": "A1", "input": "1"})).unwrap();
+    s.execute("file.save", json!({"path": path})).unwrap();
+    s.execute("file.new", json!({})).unwrap();
+    std::fs::create_dir(dir.path("in")).unwrap();
+    let mut ways = vec![path.clone(), std::path::Path::new(&dir.path("in")).join("..").join("Book.xlsx").to_str().unwrap().to_owned()];
+    if cfg!(any(windows, target_os = "macos")) {
+        ways.push(dir.path("book.XLSX"));
+    }
+    for way in ways {
+        s.set_active(1);
+        let opened = s.execute("file.open", json!({"path": way})).unwrap();
+        assert_eq!((opened["alreadyOpen"].as_bool(), s.documents().len(), s.active_index()), (Some(true), 2, 0), "{way}");
+    }
+}

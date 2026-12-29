@@ -536,6 +536,20 @@ pub fn source_path(path: &str) -> Option<std::path::PathBuf> {
     std::path::absolute(path).ok()
 }
 
+/// Whether the two paths are one file, however each is written: letter case, a relative path, a link. A file
+/// that isn't there is told by its folder and its name.
+pub fn same_file(a: &str, b: &str) -> bool {
+    let real = |path: &str| {
+        let path = std::path::absolute(path).ok()?;
+        std::fs::canonicalize(&path).ok().or_else(|| {
+            let name = path.file_name()?.to_str()?;
+            let name = if cfg!(any(windows, target_os = "macos")) { name.to_lowercase() } else { name.to_owned() };
+            Some(std::fs::canonicalize(path.parent()?).ok()?.join(name))
+        })
+    };
+    a == b || real(a).is_some_and(|a| real(b) == Some(a))
+}
+
 /// Save As CSV/Text writes "the text and values as they are displayed in cells" with "all
 /// characters in each cell" (Microsoft Support, *Excel formatting and features that are not
 /// transferred to other file formats*): number formats applied, never column-width `#####`.

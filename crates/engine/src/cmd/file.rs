@@ -48,7 +48,7 @@ fn open(s: &mut Session, p: &Json) -> Result<Json> {
         (str_param(p, "name").unwrap_or("Book.xlsx").to_string(), crate::io::base64_decode(b).ok_or_else(|| bad("file.open", "invalid base64"))?)
     } else if let Some(path) = str_param(p, "path") {
         // Already open? Switch to it.
-        if let Some(i) = s.documents().iter().position(|d| d.path.as_deref() == Some(path)) {
+        if let Some(i) = s.documents().iter().position(|d| d.path.as_deref().is_some_and(|open| crate::io::same_file(open, path))) {
             s.set_active(i);
             return Ok(json!({"index": i, "alreadyOpen": true}));
         }
@@ -110,6 +110,23 @@ fn open(s: &mut Session, p: &Json) -> Result<Json> {
     )
 }
 
+impl Session {
+    /// Refuses to write over a file that a workbook has open: the next Save there would silently undo what is
+    /// written now. `whole`: the active workbook is saved, so its own file is the one place it may go; an export
+    /// goes over no open workbook at all.
+    pub fn refuse_open_file(&self, path: &str, whole: bool) -> Result<()> {
+        let has_it = |d: &&DocState| d.path.as_deref().is_some_and(|open| crate::io::same_file(open, path));
+        let own = self.active().map(|d| d.uid);
+        let Some(open) = self.documents().iter().filter(|d| !whole || Some(d.uid) != own).find(has_it) else { return Ok(()) };
+        let name = std::path::Path::new(path).file_name().map_or_else(|| path.to_owned(), |name| name.to_string_lossy().into_owned());
+        Err(crate::EngineError::Other(if Some(open.uid) == own {
+            format!("{name} is the file of this workbook, which is open. Choose another name.")
+        } else {
+            format!("{name} is open in another window. Choose another name, or close the workbook in that window first.")
+        }))
+    }
+}
+
 fn save(s: &mut Session, p: &Json) -> Result<Json> {
     let path = match str_param(p, "path").map(str::to_string).or_else(|| s.active().and_then(|d| d.path.clone())) {
         Some(p) => p,
@@ -123,6 +140,7 @@ fn save(s: &mut Session, p: &Json) -> Result<Json> {
     if std::path::Path::new(&path).extension().and_then(std::ffi::OsStr::to_str).is_some_and(|e| e.eq_ignore_ascii_case("pdf")) {
         return super::print::export_pdf(s, &json!({"path": path}));
     }
+    s.refuse_open_file(&path, true)?;
     let d = s.doc_mut()?;
     // The document's own file keeps the format its content had when opened; any other path
     // goes by its extension. Relative paths to linked workbooks are rewritten for the new folder.
@@ -196,6 +214,7 @@ fn export(s: &mut Session, p: &Json, ext: &str) -> Result<Json> {
         wb.set_active_sheet(target_sheet(s, p)?);
     }
     let target = if path.ends_with(&format!(".{ext}")) { path.clone() } else { format!("{path}.{ext}") };
+    s.refuse_open_file(&target, false)?;
     let bytes = if ext == "csv" && bool_param(p, "values").unwrap_or(false) {
         crate::io::csv_values_bytes(&wb)?
     } else {

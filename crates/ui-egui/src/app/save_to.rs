@@ -92,6 +92,10 @@ impl SheetApp {
     /// (`asked`: the path is the dialog's answer).
     pub(crate) fn save_at(&mut self, path: &str, asked: bool, kind: Type, save: Save) -> bool {
         let to = saved_path(path, kind);
+        // Before asking about replacing it, which nothing could be answered to.
+        if let Err(e) = self.session.refuse_open_file(&to, matches!(save.command, "file.save" | "file.saveAs")) {
+            return self.told(Err(e.to_string()));
+        }
         if exists(&to) && !(asked && (to == path || same_file(path, &to))) {
             self.replace = self.session.active().map(|d| Replace { doc: d.uid, path: to, save });
             return false;

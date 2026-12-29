@@ -244,6 +244,37 @@ fn escape_on_a_question_over_the_file_view_leaves_the_view() {
     }
 }
 
+/// Two workbooks on one file would undo each other's saves, so the second is refused, before any question about
+/// replacing the file, which stays as it is.
+#[test]
+fn a_file_open_in_another_window_is_not_offered_to_be_replaced() {
+    for (command, kind) in [("file.save", Type::Or("xlsx")), ("file.saveAs", Type::Or("xlsx")), ("file.exportCsv", Type::Only("csv"))] {
+        let folder = Folder::new();
+        let ext = if command == "file.exportCsv" { "csv" } else { "xlsx" };
+        let theirs = folder.path(&format!("Theirs.{ext}"));
+        let mut app = app(&theirs);
+        app.run("file.save", json!({"path": theirs})).unwrap();
+        if ext == "csv" {
+            app.run("file.open", json!({"path": theirs})).unwrap();
+        }
+        let bytes = std::fs::read(&theirs).unwrap();
+        app.run("file.new", json!({})).unwrap();
+        app.run("cell.set", json!({"cell": "A1", "input": "mine"})).unwrap();
+        // Typed in the dialog that asks nothing, in other letters and without the type.
+        for (name, asked) in [("Theirs", true), ("Theirs", false), (&*format!("Theirs.{ext}"), true)] {
+            let save = Save { command, params: json!({}) };
+            assert!(!app.save_at(&folder.path(name), asked, kind, save), "{command}, {name}");
+            assert!(app.replace.is_none(), "{command}, {name}: asked about");
+            let (_, says) = app.message.take().unwrap();
+            assert!(says.starts_with(&format!("Theirs.{ext} is open in another window.")), "{says}");
+            let shown = crate::i18n::Language::PtBr.tr_error(&says);
+            assert!(shown.contains("está aberto em outra janela"), "{shown}");
+        }
+        assert_eq!(std::fs::read(&theirs).unwrap(), bytes, "{command}");
+        assert!(app.session.active().unwrap().path.is_none() && app.session.active().unwrap().is_dirty());
+    }
+}
+
 /// The question about saving waits behind this one: Replace answers both, Cancel leaves it there, and a copy
 /// is told from a save.
 #[test]

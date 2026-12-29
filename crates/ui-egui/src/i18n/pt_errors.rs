@@ -144,6 +144,14 @@ pub(super) const WHOLE: &[(&str, &str)] = &[
         "A macro called '{name}' made by a newer version of Local Sheets is kept in this workbook; this version can't change it. Choose another name.",
         "Uma macro chamada '{name}', feita por uma versão mais nova do Local Sheets, está guardada nesta pasta de trabalho; esta versão não pode alterá-la. Escolha outro nome.",
     ),
+    (
+        "{name} is open in another window. Choose another name, or close the workbook in that window first.",
+        "{name} está aberto em outra janela. Escolha outro nome ou feche antes a pasta de trabalho naquela janela.",
+    ),
+    (
+        "{name} is the file of this workbook, which is open. Choose another name.",
+        "{name} é o arquivo desta pasta de trabalho, que está aberta. Escolha outro nome.",
+    ),
     ("A macro called '{to}' already exists.", "Já existe uma macro chamada '{to}'."),
     ("A macro called “{name}” already exists. Choose another name.", "Já existe uma macro chamada “{name}”. Escolha outro nome."),
     (
