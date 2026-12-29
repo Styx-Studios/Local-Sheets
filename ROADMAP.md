@@ -27,6 +27,8 @@ path to "ready for real work".
   come back at the next start; what was typed after the last copy, or in a dialog, is lost in a crash. A workbook opened with a password is never copied. A copy that makes the app crash is tried twice and
   then left on the disk, with a message that says where.
 - **Keyboard.** Ribbon keytips are still partial, with fewer shortcuts than Excel.
+- **Screen readers.** The ribbon, the tabs, the formula bar and the scroll bars have names; the cells of the grid are not
+  exposed yet.
 - **New spreadsheet from the file manager on Linux.** The packages install the `.desktop` file and
   the MIME types, but a "New document" template lives in each user's `~/Templates` (XDG), which a
   system package does not write; not done.

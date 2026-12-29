@@ -97,7 +97,13 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   them.
 - **The question about saving** is opened by `open_dialog` alone, which puts the update's offer away: it is drawn over all.
   A Save that leaves the workbook unsaved (called off, refused, a copy in another format, which a message explains) keeps the
-  question there.
+  question there. The question is a modal of its own (`dialogs/save_changes.rs`): Tab goes round its three buttons, Enter with none of
+  them focused saves, Escape cancels. When the first window closes and another workbook moves into it, `answer_keys::another_window`
+  makes the next question a new one, or the focus left on "Don't Save" would answer it.
+- **No file open in the app is written over**: `Session::refuse_open_file` refuses in the engine (so for the command line, agents and macros
+  too) a Save As over a file another workbook has open and an export over any open one, before the question about replacing.
+  `io::same_file` compares the files, not the texts. It knows only the workbooks of this process, and not one that has no path (opened
+  with a password, or imported).
 - **A file is written over only after a question that named it.** The system's save dialog asks about the name typed, which may
   not be the one written (no type, a dot at the end, another type in an export). `app/save_to.rs` has the one function that says
   the final name, and asks by itself when a file has it and the dialog didn't ask. Every save that the person starts goes through
@@ -146,6 +152,13 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   text letter for letter (`i18n/errors.rs` matches it). A name a person gave never takes a mark there, so it is never translated.
   `i18n-report` fails when a fixed error lacks its Portuguese, or when `pt_errors.rs` keeps a text the engine no longer has; a
   new error with a value is not reported, so add it there.
+- **`tr_error` can run in every frame**, so one message looks up at most `MAX_LOOKS` texts and the rest stays in English; a message box, a
+  toast and the notice bar also keep the result (`widgets::worded`).
+- **The command search offers only what can run from there** (`dialogs/command_search.rs`): a command that needs a parameter gets the dialog that
+  asks for it in `asks`, or, when only macros and agents can say it, a line in `TOLD_WHAT`. A test runs every item and fails on a missing
+  parameter.
+- **What the app draws by itself has a name for the screen reader** (`widget_info`, `widgets::tab_for_readers`); `tests/it/control_names.rs`
+  fails on something that takes a click and has none.
 - **Never translate inside `widget_info`, `ctx.data`, `ctx.input` and the like**: egui runs those closures with its context locked,
   `tr(ui, …)` locks it again, and the app freezes (in `widget_info`, only for who has a screen reader on). Make the text before; a
   test reads the sources for it.
