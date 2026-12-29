@@ -32,6 +32,7 @@ pub mod dnd;
 pub mod doc_windows;
 pub mod editor;
 pub mod equation;
+mod field_undo;
 mod floating_pictures;
 pub mod fonts;
 pub mod formula_bar;

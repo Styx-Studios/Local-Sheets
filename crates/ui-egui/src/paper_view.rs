@@ -52,6 +52,8 @@ pub struct HfEdit {
     caret: usize,
     set_caret: Option<usize>,
     prev_tab: String,
+    /// What the field last showed of the active section, for its `Ctrl+Z`.
+    shown: crate::field_undo::Shown,
 }
 
 /// Rulers measure in inches for English, centimetres otherwise.
@@ -383,6 +385,7 @@ pub fn begin(app: &mut SheetApp, sheet: usize, sh: &Sheet, page: (usize, usize),
             e.section = zone.section;
             e.caret = e.texts.get(zone.section).map_or(0, |t| t.chars().count());
             e.set_caret = Some(e.caret);
+            e.shown = Default::default();
         }
         e.request_focus = true;
         return;
@@ -414,6 +417,7 @@ pub fn begin(app: &mut SheetApp, sheet: usize, sh: &Sheet, page: (usize, usize),
         caret,
         set_caret: Some(caret),
         prev_tab,
+        shown: Default::default(),
     });
     app.ui.ribbon_tab = TAB.to_string();
     app.ui.ribbon_collapsed = false;
@@ -516,6 +520,7 @@ fn editor(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, pg: &PageGrid) {
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink2(vec2(3.0, 2.0)).intersect(geo.cells)));
     let align = [egui::Align2::LEFT_TOP, egui::Align2::CENTER_TOP, egui::Align2::RIGHT_TOP][e.section.min(2)];
     if let Some(text) = e.texts.get_mut(e.section) {
+        e.shown.before(ui.ctx(), id, text);
         let mut output = TextEdit::multiline(text)
             .id(id)
             .frame(egui::Frame::NONE)
@@ -528,6 +533,7 @@ fn editor(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, pg: &PageGrid) {
             .lock_focus(true)
             .interactive(!covered)
             .show(&mut child);
+        e.shown.after(id, text);
         if e.request_focus && !covered {
             output.response.request_focus();
             e.request_focus = false;
@@ -541,6 +547,7 @@ fn editor(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, pg: &PageGrid) {
     }
     if let Some(k) = switch_to {
         e.section = k;
+        e.shown = Default::default();
         e.caret = e.texts.get(k).map_or(0, |t| t.chars().count());
         e.set_caret = Some(e.caret);
         e.request_focus = true;

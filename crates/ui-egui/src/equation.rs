@@ -112,7 +112,8 @@ fn preview(ctx: &egui::Context, id: egui::Id, source: &str) -> Preview {
 /// Inserts `snippet` at the editor's caret (replacing a selection) and puts the caret in its
 /// first `{}`.
 fn insert_snippet(ctx: &egui::Context, id: egui::Id, text: &mut String, snippet: &str) {
-    let mut state = TextEdit::load_state(ctx, id).unwrap_or_default();
+    let before = text.clone();
+    let state = TextEdit::load_state(ctx, id).unwrap_or_default();
     let count = text.chars().count();
     let (a, b) = state
         .cursor
@@ -122,6 +123,9 @@ fn insert_snippet(ctx: &egui::Context, id: egui::Id, text: &mut String, snippet:
     let byte = |c: usize| text.char_indices().nth(c).map_or(text.len(), |(i, _)| i);
     let (ba, bb) = (byte(a.min(count)), byte(b.min(count)));
     text.replace_range(ba..bb, snippet);
+    // One step of the field's undo. It stores the state, so the caret goes into the one loaded after it.
+    egui::text_edit::TextEditState::record_edit(ctx, id, &before, text);
+    let mut state = TextEdit::load_state(ctx, id).unwrap_or_default();
     let caret = a + snippet.find("{}").map_or(snippet.chars().count(), |i| snippet.get(..i).map_or(0, |s| s.chars().count()) + 1);
     state.cursor.set_char_range(Some(CCursorRange::one(CCursor::new(caret))));
     state.store(ctx, id);

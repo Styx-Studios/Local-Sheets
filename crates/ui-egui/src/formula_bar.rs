@@ -502,6 +502,9 @@ pub fn editor_widget(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, font: 
         ed.keep_selection = true;
     }
     let synced = mine && !dialog_open && (ed.request_focus || ed.sync_caret);
+    if mine {
+        ed.shown.before(ui.ctx(), id, &ed.text);
+    }
     let edit = if multiline || ed.text.contains('\n') { TextEdit::multiline(&mut ed.text) } else { TextEdit::singleline(&mut ed.text) };
     let edit = edit.interactive(!dialog_open);
     let caret_index = ed.caret;
@@ -527,6 +530,9 @@ pub fn editor_widget(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, font: 
             })
             .inner
     };
+    if mine {
+        ed.shown.after(id, &ed.text);
+    }
     // Both editors are text inputs without a visible label next to them: name the one being shown.
     let accessible_name = (if on_sheet { app.ui.language.tr("Cell Editor") } else { app.ui.language.tr("Formula Bar") }).to_string();
     let resp = output.response.response.clone().accessible_name(accessible_name);
@@ -828,7 +834,9 @@ fn python_editor(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, width: f32
         name: &name,
         ..FieldOptions::new(Lang::Python)
     };
+    ed.shown.before(ui.ctx(), id, &ed.text);
     let out = code_editor::code_field(ui, id, &mut ed.text, &options);
+    ed.shown.after(id, &ed.text);
     if !blocked && caret.is_none() {
         (ed.caret, ed.anchor) = out.selection;
     }

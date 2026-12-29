@@ -62,6 +62,8 @@ pub struct EditState {
     /// Python mode: the text is a Python cell's code, edited in the formula bar's code editor and
     /// committed with Ctrl+Enter (Cmd+Enter on macOS) through `python.set`.
     pub python: bool,
+    /// What the field that has the edit last showed, for its `Ctrl+Z`.
+    pub(crate) shown: crate::field_undo::Shown,
 }
 
 /// A digest of the order of `wb`'s sheets by identity: it changes when a sheet is inserted,
@@ -100,6 +102,7 @@ impl EditState {
             completion: None,
             original,
             python: false,
+            shown: Default::default(),
         }
     }
 
@@ -143,6 +146,8 @@ impl EditState {
             self.text.clear();
         }
         self.python = true;
+        // The code is another text: its undo doesn't bring the formula back.
+        self.shown = Default::default();
         self.from_formula_bar = true;
         self.enter_mode = false;
         self.point = None;
@@ -160,6 +165,7 @@ impl EditState {
     /// Leaves Python mode: the edit goes on as an ordinary entry of the same text.
     pub fn leave_python(&mut self) {
         self.python = false;
+        self.shown = Default::default();
         self.caret = self.text.chars().count();
         self.anchor = self.caret;
         self.request_focus = true;
