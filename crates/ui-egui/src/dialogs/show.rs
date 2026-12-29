@@ -165,6 +165,9 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
         answer_keys::forget(ctx, window_id);
     }
     let turn = answer_keys::asking(ctx, egui::LayerId::new(egui::Order::Middle, window_id), window_id, window_id);
+    if turn == answer_keys::Turn::New {
+        crate::app_menus::close_all(app, ctx);
+    }
     // The macro step editor is a large resizable window of its own.
     if own_window {
         let mut open = true;

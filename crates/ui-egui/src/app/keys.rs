@@ -9,12 +9,7 @@ impl SheetApp {
             && self.name_box.is_none()
             && !crate::widgets::modal_open(ctx)
             && !ctx.text_edit_focused()
-            && self.grid.context_menu.is_none()
-            && self.grid.object_menu.is_none()
-            && self.grid.header_menu.is_none()
-            && self.grid.fill_menu.is_none()
-            && self.grid.filter_menu.is_none()
-            && self.grid.list_picker.is_none()
+            && !crate::app_menus::drawn_open(self)
             && self.grid.renaming_tab.is_none()
             && (before.is_some() || !egui::Popup::is_any_open(ctx));
         let actions = self.keytips.process(ctx, enabled);

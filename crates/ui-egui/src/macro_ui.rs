@@ -204,6 +204,9 @@ pub fn question_box(app: &mut SheetApp, ctx: &egui::Context) {
     let Some(q) = app.macros.question.clone() else { return };
     let modal = egui::Id::unique("localsheets.macro_question");
     let turn = answer_keys::asking_modal(ctx, modal, egui::Id::unique((&q.title, &q.text, &q.command)));
+    if turn == answer_keys::Turn::New {
+        crate::app_menus::close_all(app, ctx);
+    }
     let mut answer: Option<Option<Json>> = None;
     egui::Modal::new(modal).show(ctx, |ui| {
         ui.set_width(400.0);

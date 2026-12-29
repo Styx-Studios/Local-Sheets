@@ -112,13 +112,18 @@ pub(super) fn filter_menu(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, was_
         });
     });
     if close || popup_dismissed(&response.response, was_open) {
-        ui.ctx().data_mut(|d| {
-            d.remove::<Vec<(String, bool)>>(key);
-            d.remove::<String>(search_key);
-            d.remove::<Vec<egui::Id>>(buttons_key);
-        });
+        forget_filter_menu(ui.ctx(), col);
         app.grid.filter_menu = None;
     }
+}
+
+/// What the filter menu of column `col` keeps while it is open, its ticks and its search, goes when it closes.
+pub(crate) fn forget_filter_menu(ctx: &egui::Context, col: u32) {
+    ctx.data_mut(|d| {
+        d.remove::<Vec<(String, bool)>>(egui::Id::unique(("filter_sel", col)));
+        d.remove::<String>(egui::Id::unique(("filter_search", col)));
+        d.remove::<Vec<egui::Id>>(egui::Id::unique(("filter_buttons", col)));
+    });
 }
 
 /// Draws and dispatches the cell context menu, including Show Details when offered, clipboard and insert/format actions; closes on Esc or an outside press.

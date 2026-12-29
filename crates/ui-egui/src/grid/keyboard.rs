@@ -58,6 +58,15 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
         if app.dialog.is_some() || app.message.is_some() || app.macros.question.is_some() {
             return;
         }
+        // Under a menu a key without Ctrl or Cmd is nobody's: it neither types over the cell nor deletes it.
+        let plain = match &ev {
+            egui::Event::Key { modifiers: m, .. } => !(m.ctrl || m.command),
+            egui::Event::Text(_) => true,
+            _ => false,
+        };
+        if plain && crate::app_menus::any_open(app, ctx) {
+            continue;
+        }
         match ev {
             egui::Event::Copy => {
                 app.copy_to_clipboard(ctx, "edit.copy");

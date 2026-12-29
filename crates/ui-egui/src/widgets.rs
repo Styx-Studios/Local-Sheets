@@ -607,6 +607,9 @@ pub fn message_box(app: &mut SheetApp, ctx: &egui::Context) {
     let title = app.ui.language.tr(&title).to_owned();
     let msg = app.ui.language.tr_error(&msg);
     let turn = answer_keys::asking_modal(ctx, message_box_id(), egui::Id::unique((&title, &msg)));
+    if turn == answer_keys::Turn::New {
+        crate::app_menus::close_all(app, ctx);
+    }
     let mut close = false;
     egui::Modal::new(message_box_id()).show(ctx, |ui| {
         ui.set_width(380.0);

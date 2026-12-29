@@ -17,6 +17,7 @@ pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
 pub mod ai;
 mod ai_paste;
 mod answer_keys;
+mod app_menus;
 pub mod backstage;
 mod border_preview;
 mod cell_pictures;
