@@ -406,6 +406,28 @@ fn enter_in_a_text_of_several_lines_is_a_new_line() {
 
 // ── Buttons of the ribbon ───────────────────────────────────────────────────────────────────────────────
 
+/// The texts that are one line: what a link shows, and what a cell has to contain.
+#[test]
+fn enter_in_a_text_of_one_line_confirms_the_dialog() {
+    for (name, params) in [("insertLink", json!({})), ("cfQuick", json!({"type": "containsText"}))] {
+        let mut h = harness();
+        h.state_mut().open_dialog(name, params);
+        h.run_steps(4);
+        h.event(Event::Text("Total".into()));
+        h.run_steps(2);
+        assert_eq!(h.state().dialog.as_ref().unwrap().values["text"], json!("Total"), "{name}");
+        press(&mut h, Key::Enter);
+        assert_eq!(dialog(&h), None, "{name}: Enter did not confirm");
+        assert!(h.state().message.is_none(), "{name}: {:?}", h.state().message);
+        let sheet = h.state().session.active().unwrap().wb.active().unwrap();
+        if name == "insertLink" {
+            assert_eq!((value(&h, "A1"), sheet.hyperlinks.len()), (text("Total"), 1));
+        } else {
+            assert_eq!(sheet.cond_formats.len(), 1);
+        }
+    }
+}
+
 /// Enter on a button of the ribbon opens its dialog and confirms nothing; the next one is the dialog's, not
 /// another click of the button behind it.
 #[test]

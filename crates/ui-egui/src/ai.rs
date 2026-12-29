@@ -1553,7 +1553,9 @@ impl Dialog {
     fn asked(&self) -> Dialog {
         let mut asked = self.clone();
         match &mut asked {
-            Dialog::Generate { error, .. } | Dialog::Fill { error, .. } | Dialog::Formula { error, .. } | Dialog::Format { error, .. } => *error = None,
+            Dialog::Generate { error, .. } | Dialog::Fill { error, .. } | Dialog::Formula { error, .. } | Dialog::Format { error, .. } => {
+                *error = None;
+            }
         }
         asked
     }

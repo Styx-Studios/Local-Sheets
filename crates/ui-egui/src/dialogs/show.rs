@@ -669,16 +669,14 @@ pub(super) fn form_fields(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                             .get(key)
                             .map(|v| v.as_str().map(str::to_string).unwrap_or_else(|| if v.is_null() { String::new() } else { v.to_string() }))
                             .unwrap_or_default();
-                        let multiline = key == "text";
-                        let r = if multiline {
-                            ui.add(egui::TextEdit::multiline(&mut s).desired_rows(4).desired_width(320.0)).labelled_by(label.id)
+                        // A comment has lines, and Enter makes one; every other text is one line, which Enter confirms.
+                        let r = if matches!(d.name.as_str(), "comment" | "note") {
+                            let r = ui.add(egui::TextEdit::multiline(&mut s).desired_rows(4).desired_width(320.0)).labelled_by(label.id);
+                            answer_keys::lines(&r);
+                            r
                         } else {
                             ui.add(egui::TextEdit::singleline(&mut s).desired_width(320.0)).labelled_by(label.id)
                         };
-                        // A comment has lines; the other texts of this key are one that Enter confirms.
-                        if matches!(d.name.as_str(), "comment" | "note") {
-                            answer_keys::lines(&r);
-                        }
                         take_first_focus(d, &r);
                         if r.changed() {
                             d.values.insert(key.into(), json!(s));
