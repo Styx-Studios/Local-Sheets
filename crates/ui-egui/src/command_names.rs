@@ -110,20 +110,32 @@ mod tests {
     }
 
     /// The ribbon breaks a long name in two lines and drops or adds the "…" under keys of their
-    /// own: those must not name the command differently.
+    /// own: those must not name the command differently. Nor the menus and groups that hold the
+    /// commands (What-If Analysis), and the buttons that open a dialog of the app and run no
+    /// command (Agent Control), which the catalogs' two-line labels bring.
     #[test]
     fn a_command_has_one_portuguese_name_however_the_ribbon_writes_it() {
         let words = |text: &str| text.replace('\n', " ").replace('…', "").to_lowercase();
-        for command in command_specs() {
-            let name = words(Language::PtBr.tr(command.label));
-            let bare = command.label.trim_end_matches('…');
+        let places = command_specs().iter().flat_map(|command| command.menu.iter().copied().chain([command.label])).map(str::to_owned);
+        let buttons: Vec<String> = crate::i18n::two_line_labels().map(|label| label.replace('\n', " ")).collect();
+        for button in ["What-If Analysis", "Agent Control"] {
+            assert!(buttons.iter().any(|label| label == button), "{button} is no longer looked at");
+        }
+        for english in places.chain(buttons) {
+            // A button whose name is written in two lines alone has nothing to differ from.
+            if Language::PtBr.tr(&english) == english {
+                continue;
+            }
+            let name = words(Language::PtBr.tr(&english));
+            let bare = english.trim_end_matches('…');
             let broken = bare.match_indices(' ').map(|(at, _)| format!("{}\n{}", &bare[..at], &bare[at + 1..]));
             for form in broken.chain([bare.to_owned()]) {
                 for key in [form.clone(), format!("{form}…")] {
                     let shown = Language::PtBr.tr(&key);
-                    // "Change…" is the macro step editor's button, not the spelling command.
-                    if shown != key && key != "Change…" {
-                        assert_eq!(words(shown), name, "{key:?} and {:?}", command.label);
+                    // "Change…" is the macro step editor's button, not the spelling command, and
+                    // "Fill…" the colour inside a shape, not the menu that copies cells.
+                    if shown != key && !["Change…", "Fill…"].contains(&key.as_str()) {
+                        assert_eq!(words(shown), name, "{key:?} and {english:?}");
                     }
                 }
             }

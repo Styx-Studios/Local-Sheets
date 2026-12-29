@@ -289,6 +289,12 @@ pub fn set_current(ctx: &egui::Context, language: Language) {
     ctx.data_mut(|d| d.insert_temp(lang_key(), language));
 }
 
+/// The ribbon's labels that English writes in two lines, as the catalogs key them.
+#[cfg(test)]
+pub(crate) fn two_line_labels() -> impl Iterator<Item = &'static str> {
+    ja::CORE.iter().chain(ja::EXTRA).map(|(english, _)| *english).filter(|english| english.contains('\n'))
+}
+
 /// `name` lowercased with the Latin accents that occur in language names folded away, so a
 /// byte-wise sort reads alphabetically. Other scripts are left as they are.
 fn name_sort_key(name: &str) -> String {
