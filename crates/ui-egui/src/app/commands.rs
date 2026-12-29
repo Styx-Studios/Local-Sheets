@@ -151,7 +151,28 @@ impl SheetApp {
             return;
         }
         let result = self.run(id, params);
+        if let Ok(answer) = &result {
+            self.draw_trace(id, answer);
+        }
         self.told(result);
+    }
+
+    /// The arrows of a trace asked for by a key tip or the command search: the engine only answers where they go.
+    fn draw_trace(&mut self, id: &str, answer: &Json) {
+        let nothing = match id {
+            "formulas.tracePrecedents" => "No precedent cells.",
+            "formulas.traceDependents" => "No dependent cells.",
+            "formulas.traceError" => "This cell has no error that comes from another cell.",
+            "formulas.removeArrows" => {
+                self.grid.trace = None;
+                return;
+            }
+            _ => return,
+        };
+        match crate::grid::Trace::new(self, answer.clone()).filter(|trace| !trace.arrows.is_empty()) {
+            Some(trace) => self.grid.trace = Some(trace),
+            None => self.alert(nothing.into()),
+        }
     }
 
     /// Shows a command's error, if any; whether there was none.

@@ -2248,6 +2248,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "This workbook has no names to paste." => "Esta pasta de trabalho não tem nomes para colar.",
         "There isn't room on the sheet for the list of names." => "Não há espaço na planilha para a lista de nomes.",
         "The cell has no formula." => "A célula não tem fórmula.",
+        "This cell has no error that comes from another cell." => "Esta célula não tem um erro que venha de outra célula.",
         "A table can't overlap another table." => "Uma tabela não pode se sobrepor a outra tabela.",
         "Multi-cell array formulas aren't allowed in tables." => "Fórmulas de matriz de várias células não são permitidas em tabelas.",
         "range too large" => "o intervalo é grande demais",

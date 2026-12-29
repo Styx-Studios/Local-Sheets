@@ -159,8 +159,9 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
 - **`tr_error` can run in every frame**, so one message looks up at most `MAX_LOOKS` texts and the rest stays in English; a message box, a
   toast and the notice bar also keep the result (`widgets::worded`).
 - **The command search offers only what can run from there** (`dialogs/command_search.rs`): a command that needs a parameter gets the dialog that
-  asks for it in `asks`, or, when only macros and agents can say it, a line in `TOLD_WHAT`. A test runs every item and fails on a missing
-  parameter.
+  asks for it in `asks`, or, when only macros and agents can say it, a line in `TOLD_WHAT`. A command that only answers (`cmd!(query …)`)
+  goes the same way: the dialog or pane that shows the answer, or `TOLD_WHAT`. Tests run every item and fail on a missing parameter, and
+  on an answer nobody sees.
 - **What the app draws by itself has a name for the screen reader** (`widget_info`, `widgets::tab_for_readers`); `tests/it/control_names.rs`
   fails on something that takes a click and has none.
 - **Never translate inside `widget_info`, `ctx.data`, `ctx.input` and the like**: egui runs those closures with its context locked,

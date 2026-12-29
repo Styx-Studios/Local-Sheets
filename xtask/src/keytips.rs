@@ -22,6 +22,10 @@ const ENV_SENSITIVE: &[&str] = &["review.spelling"];
 /// command itself errors without them). Never probed; their tests assert the dialog opens.
 const UI_DIALOG_COMMANDS: &[(&str, &str)] = &[("insert.recommendedCharts", "recommendedCharts")];
 
+/// Commands whose answer the UI draws on the sheet, and that say so when there is nothing to draw, as on
+/// the blank workbook of the tests (the engine command itself runs clean).
+const UI_SAYS_NOTHING_FOUND: &[&str] = &["formulas.tracePrecedents", "formulas.traceDependents"];
+
 /// Format generated source through `rustfmt` so the checked-in file matches
 /// the emitter byte-for-byte.
 fn rustfmt(src: &str) -> Result<String, String> {
@@ -306,6 +310,11 @@ fn render_tests(entries: &[Entry], probe: &Probe) -> String {
                     seq = e.seq,
                 )
             }
+            "command" if UI_SAYS_NOTHING_FOUND.contains(&e.target.as_str()) => format!(
+                "sequence(&mut h, {seq:?}, false);\n    assert!(h.state().message.is_some(), \"{seq} must run {id} and say that it found nothing\");",
+                seq = e.seq,
+                id = e.target,
+            ),
             "command" => match probe.get(&e.probe_key()).copied().unwrap_or(2) {
                 0 => format!(
                     "sequence(&mut h, {seq:?}, false);\n    assert!(h.state().session.journal.iter().any(|(id, _)| id == {id:?}), \"{seq} must journal {id}\");",

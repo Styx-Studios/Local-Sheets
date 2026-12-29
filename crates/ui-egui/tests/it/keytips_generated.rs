@@ -1654,7 +1654,7 @@ fn keytip_mc_() {
 fn keytip_md_() {
     let mut h = harness(blank());
     sequence(&mut h, "MD", false);
-    assert!(h.state().message.is_none() && h.state().toast.is_none(), "MD must run formulas.traceDependents cleanly");
+    assert!(h.state().message.is_some(), "MD must run formulas.traceDependents and say that it found nothing");
 }
 
 #[test]
@@ -1757,7 +1757,7 @@ fn keytip_mo_() {
 fn keytip_mp_() {
     let mut h = harness(blank());
     sequence(&mut h, "MP", false);
-    assert!(h.state().message.is_none() && h.state().toast.is_none(), "MP must run formulas.tracePrecedents cleanly");
+    assert!(h.state().message.is_some(), "MP must run formulas.tracePrecedents and say that it found nothing");
 }
 
 #[test]
@@ -3039,14 +3039,14 @@ fn keytip_tua_() {
 fn keytip_tud_() {
     let mut h = harness(blank());
     sequence(&mut h, "TUD", false);
-    assert!(h.state().message.is_none() && h.state().toast.is_none(), "TUD must run formulas.traceDependents cleanly");
+    assert!(h.state().message.is_some(), "TUD must run formulas.traceDependents and say that it found nothing");
 }
 
 #[test]
 fn keytip_tut_() {
     let mut h = harness(blank());
     sequence(&mut h, "TUT", false);
-    assert!(h.state().message.is_none() && h.state().toast.is_none(), "TUT must run formulas.tracePrecedents cleanly");
+    assert!(h.state().message.is_some(), "TUT must run formulas.tracePrecedents and say that it found nothing");
 }
 
 #[test]

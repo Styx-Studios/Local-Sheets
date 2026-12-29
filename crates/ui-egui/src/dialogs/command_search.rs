@@ -7,30 +7,43 @@ pub fn searchable(session: &localsheets_engine::Session) -> Vec<localsheets_engi
 }
 
 /// Commands for macros, scripts and agents: they act on what their parameters say, and no dialog asks a person
-/// for that. In the search they could only end in an error.
+/// for that, or they only answer, and nothing shows a person the answer. In the search they could only end in
+/// an error, or close it with nothing to see.
 const TOLD_WHAT: &[&str] = &[
+    "app.commands",
     "arrange.bringForward",
     "arrange.rotate",
     "arrange.sendBackward",
+    "cell.get",
     "cell.set",
     "chart.shapeOutline",
     "data.consolidate",
     "data.dataTable",
     "data.filterBy",
+    "data.queriesConnections",
     "data.scenarioAdd",
     "data.scenarioDelete",
+    "data.scenarioManager",
     "data.scenarioShow",
     "data.showLevels",
     "data.solverLoadModel",
     "data.solverReport",
+    "data.validate",
+    "document.inspect",
     "draw.stroke",
     "edit.autoFill",
     "equation.edit",
+    "file.saveBytes",
     "formulas.evaluate",
+    "formulas.functions",
+    "history.list",
+    "home.addIns",
     "home.newCellStyle",
+    "insert.chartRecommendations",
     "macro.check",
     "macro.debug",
     "macro.get",
+    "macro.list",
     "macro.save",
     "object.delete",
     "object.move",
@@ -38,8 +51,11 @@ const TOLD_WHAT: &[&str] = &[
     "pivot.addField",
     "pivot.changeSource",
     "pivot.collapse",
+    "pivot.fieldList",
+    "pivot.fields",
     "pivot.filter",
     "pivot.group",
+    "pivot.list",
     "pivot.moveField",
     "pivot.removeField",
     "pivot.sort",
@@ -48,16 +64,22 @@ const TOLD_WHAT: &[&str] = &[
     "range.setValues",
     "review.addToDictionary",
     "review.changeSpelling",
+    "review.thesaurus",
+    "selection.stats",
     "shape.setText",
     "sheet.moveColumns",
+    "sheet.read",
+    "view.statusBar",
     "window.activate",
+    "window.list",
 ];
 
 fn offered(command: &localsheets_engine::CommandInfo) -> bool {
     command.enabled && !TOLD_WHAT.contains(&command.id)
 }
 
-/// The dialog that asks the person what command `id` needs, for one run without parameters.
+/// What opens for a command run without parameters that has nothing to show by itself: the dialog that asks the
+/// person what it needs, or the dialog or pane that shows its answer.
 pub(crate) fn asks(id: &str) -> Option<(&'static str, serde_json::Value)> {
     Some(match id {
         "file.exportCsv" => ("saveCopy", json!({"format": "csv"})),
@@ -78,12 +100,34 @@ pub(crate) fn asks(id: &str) -> Option<(&'static str, serde_json::Value)> {
         "chart.selectData" => ("selectData", json!({})),
         "table.resize" => ("tableResize", json!({})),
         "formulas.deleteName" => ("nameManager", json!({})),
-        "formulas.useInFormula" => ("pasteName", json!({})),
+        "formulas.useInFormula" | "formulas.pasteName" => ("pasteName", json!({})),
+        "formulas.nameManager" => ("nameManager", json!({})),
+        "formulas.errorChecking" => ("errorChecking", json!({})),
+        "formulas.evaluateFormula" => ("evaluateFormula", json!({})),
+        "formulas.watchWindow" => ("watch", json!({})),
+        "formulas.recentlyUsed" | "formulas.moreFunctions" => ("insertFunction", json!({})),
+        "formulas.financial" => ("insertFunction", json!({"category": "Financial"})),
+        "formulas.logical" => ("insertFunction", json!({"category": "Logical"})),
+        "formulas.text" => ("insertFunction", json!({"category": "Text"})),
+        "formulas.dateTime" => ("insertFunction", json!({"category": "DateTime"})),
+        "formulas.lookupReference" => ("insertFunction", json!({"category": "Lookup"})),
+        "formulas.mathTrig" => ("insertFunction", json!({"category": "MathTrig"})),
+        "arrange.selectionPane" => ("selectionPane", json!({})),
+        "file.printPreview" => ("backstage", json!({"page": "print"})),
+        "review.workbookStatistics" => ("statistics", json!({})),
+        "review.checkAccessibility" => ("accessibility", json!({})),
+        "review.spelling" => ("spelling", json!({})),
+        "review.allowEditRanges" => ("allowEditRanges", json!({})),
         "data.goalSeek" => ("goalSeek", json!({})),
         "view.zoom" => ("zoom", json!({})),
-        "automate.newScript" | "automate.runScript" | "automate.deleteScript" | "macro.run" | "macro.delete" | "macro.rename" => {
-            ("macros", json!({}))
-        }
+        "view.macros"
+        | "automate.allScripts"
+        | "automate.newScript"
+        | "automate.runScript"
+        | "automate.deleteScript"
+        | "macro.run"
+        | "macro.delete"
+        | "macro.rename" => ("macros", json!({})),
         _ => return None,
     })
 }
