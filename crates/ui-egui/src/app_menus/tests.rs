@@ -227,6 +227,19 @@ fn a_character_closes_the_list_of_a_validation_and_begins_to_type() {
     assert!(list_open(&h));
 }
 
+/// Three items are three rows in view, with no need to scroll.
+#[test]
+fn a_short_list_shows_every_item() {
+    let mut h = harness();
+    h.state_mut().run("data.validation", json!({"range": "A2", "type": "list", "formula1": "\"One,Two,Three\""})).unwrap();
+    open_the_list(&mut h);
+    let popup = h.ctx.memory(|m| m.area_rect(egui::Id::unique("dv_list"))).unwrap();
+    for item in ["One", "Two", "Three"] {
+        let row = h.get_by_label(item).rect();
+        assert!(popup.contains_rect(row), "{item}: {row:?} in {popup:?}");
+    }
+}
+
 /// A list longer than its popup follows the arrows.
 #[test]
 fn the_item_the_arrows_reach_is_in_view() {
