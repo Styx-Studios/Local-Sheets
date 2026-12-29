@@ -544,6 +544,11 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Send or clear the reply typed in the Comments pane before closing." => {
             "Перед закрытием отправьте или удалите ответ, набранный в области примечаний."
         }
+        "Replace" => "Заменить",
+        "{name} already exists. Do you want to replace it?" => "{name} уже существует. Заменить его?",
+        "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
+            "Файл {name} сохранён, но его формат не вмещает всю книгу. Чтобы сохранить всё, сохраните книгу как .xlsx."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Восстановлено: в этой книге были несохранённые изменения, когда приложение Local Sheets закрылось. Сохраните её, чтобы не потерять их."
         }

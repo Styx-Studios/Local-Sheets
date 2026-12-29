@@ -848,7 +848,7 @@ fn a_sheet_name_that_is_refused_stops_the_close() {
     }
 }
 
-/// Save that did not save: called off, to a place that can't be written, or a copy in another format. The
+/// Save that did not save: called off, to a place that can't be written, or a copy in another format, which says so. The
 /// question used to go away with the quit, as if it had been answered.
 #[test]
 fn a_save_that_leaves_changes_brings_the_question_back() {
@@ -856,19 +856,30 @@ fn a_save_that_leaves_changes_brings_the_question_back() {
     let nowhere = folder.0.join("missing").join("Book.xlsx");
     let copy = folder.0.join("Book.csv");
     let book = folder.0.join("Book.xlsx");
-    let answers = [("called off", None), ("not written", Some(nowhere)), ("a copy", Some(copy)), ("saved", Some(book.clone()))];
+    let answers = [
+        ("called off", None),
+        ("not written", Some(nowhere)),
+        ("a copy", Some(copy.clone())),
+        ("its own CSV", None),
+        ("saved", Some(book.clone())),
+    ];
     for (what, path) in answers {
         let mut app = app();
         change(&mut app);
+        if what == "its own CSV" {
+            // Opened from it: Save asks for no name.
+            app.session.active_mut().unwrap().path = Some(copy.to_string_lossy().into_owned());
+        }
         let told = path.is_some_and(|path| {
-            let refused = path.parent().is_some_and(|folder| !folder.exists());
+            let told = what != "saved";
             let path = path.to_string_lossy().into_owned();
             app.services.pick_save = Some(Box::new(move |_| Some(path.clone())));
-            refused
+            told
         });
         if app.services.pick_save.is_none() {
             app.services.pick_save = Some(Box::new(|_| None));
         }
+        let told = told || what == "its own CSV";
         let mut h = harness(app);
         let ctx = h.ctx.clone();
         h.state_mut().request_quit(&ctx);

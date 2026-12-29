@@ -726,7 +726,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Cube" => "Cube",
         "Add-in and Automation" => "Add-in and Automation",
         "Find" => "Find",
-        "Replace" => "Replace",
+        "Replace" => "Замінити",
         "Find what:" => "Find what:",
         "Replace with:" => "Replace with:",
         "Match case" => "Match case",
@@ -1061,6 +1061,10 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         }
         "Send or clear the reply typed in the Comments pane before closing." => {
             "Перед закриттям надішліть або видаліть відповідь, введену в області приміток."
+        }
+        "{name} already exists. Do you want to replace it?" => "{name} уже існує. Замінити його?",
+        "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
+            "Файл {name} збережено, але його формат не вміщує всю книгу. Щоб зберегти все, збережіть книгу як .xlsx."
         }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Відновлено: ця книга мала незбережені зміни, коли застосунок Local Sheets закрився. Збережіть її, щоб не втратити їх."

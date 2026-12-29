@@ -23,6 +23,7 @@ mod keys;
 mod prefs;
 mod print;
 mod quit;
+pub(crate) mod save_to;
 mod view;
 
 impl SheetApp {
@@ -39,6 +40,8 @@ impl SheetApp {
             dialog: None,
             backstage: None,
             message: None,
+            replace: None,
+            copy_written: None,
             toast: None,
             notice: None,
             services,
@@ -244,6 +247,7 @@ impl SheetApp {
         dialogs::show(self, &ctx);
         macro_ui::forget_closed_editor(self);
         macro_ui::question_box(self, &ctx);
+        save_to::replace_box(self, &ctx);
         widgets::message_box(self, &ctx);
         widgets::toast(self, &ctx);
         crate::ai::windows(self, &ctx);

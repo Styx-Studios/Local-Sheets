@@ -535,6 +535,11 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Send or clear the reply typed in the Comments pane before closing." => {
             "Pre zatvaranja pošaljite ili obrišite odgovor otkucan u oknu Komentari."
         }
+        "Replace" => "Zameni",
+        "{name} already exists. Do you want to replace it?" => "{name} već postoji. Želite li da ga zamenite?",
+        "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
+            "{name} je sačuvan, ali njegov format ne čuva celu radnu svesku. Da biste zadržali sve, sačuvajte radnu svesku kao .xlsx."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Oporavljeno: ova radna sveska je imala nesačuvane izmene kada se Local Sheets zatvorio. Sačuvajte je da biste ih zadržali."
         }

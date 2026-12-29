@@ -1,3 +1,4 @@
+use super::save_to::{Save, Type};
 use super::{
     INTERFACE_SCALE_MAX, INTERFACE_SCALE_MIN, Json, NoticeKind, SheetApp, UiRequest, backstage, clamp_interface_scale, clean_error, dialogs,
     formula_locale, i18n, json, now_ms, printing,
@@ -143,12 +144,18 @@ impl SheetApp {
             self.open_switch_windows = true;
             return;
         }
-        match self.run(id, params) {
-            // A refused cell draft already shows its own message (with the rule's title).
-            Err(e) if self.message.as_ref().is_some_and(|(_, m)| *m == e) => {}
-            Err(e) => self.alert(e),
-            Ok(_) => {}
+        let result = self.run(id, params);
+        self.told(result);
+    }
+
+    /// Shows a command's error, if any; whether there was none.
+    pub(super) fn told(&mut self, result: Result<Json, String>) -> bool {
+        let Err(e) = result else { return true };
+        // A refused cell draft already shows its own message (with the rule's title).
+        if self.message.as_ref().is_none_or(|(_, m)| *m != e) {
+            self.alert(e);
         }
+        false
     }
 
     /// Shows a command error: a toast for an unavailable command, else a message box.
@@ -417,15 +424,9 @@ impl SheetApp {
             "saveAs" => {
                 let suggested = self.session.active().map(suggested_name).unwrap_or_else(|| "Book1".into());
                 let vba = self.session.active().is_some_and(|d| d.wb.vba_project.is_some());
-                if let Some(pick) = &self.services.pick_save {
-                    if let Some(path) = pick(&suggested) {
-                        let path = if std::path::Path::new(&path).extension().is_none() {
-                            format!("{path}.{}", if vba { "xlsm" } else { "xlsx" })
-                        } else {
-                            path
-                        };
-                        self.run_or_alert("file.save", json!({"path": path}));
-                    }
+                if self.services.pick_save.is_some() {
+                    let kind = Type::Or(if vba { "xlsm" } else { "xlsx" });
+                    self.save_where(&suggested, kind, Save { command: "file.save", params: json!({}) });
                 } else if self.services.download.is_some()
                     && let Ok(r) = self.run("file.saveBytes", json!({"format": "xlsx"}))
                     && let Some(dl) = &self.services.download

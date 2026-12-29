@@ -1118,6 +1118,10 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Send or clear the reply typed in the Comments pane before closing." => {
             "Trimiteți sau ștergeți răspunsul tastat în panoul Comentarii înainte de închidere."
         }
+        "{name} already exists. Do you want to replace it?" => "{name} există deja. Doriți să îl înlocuiți?",
+        "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
+            "{name} a fost salvat, dar formatul său nu cuprinde întregul registru de lucru. Pentru a păstra totul, salvați registrul de lucru ca .xlsx."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Recuperat: acest registru de lucru avea modificări nesalvate când Local Sheets s-a închis. Salvați-l pentru a le păstra."
         }

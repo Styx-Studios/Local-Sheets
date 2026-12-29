@@ -1068,6 +1068,10 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Send or clear the reply typed in the Comments pane before closing." => {
             "Στείλτε ή διαγράψτε την απάντηση που πληκτρολογήσατε στο παράθυρο σχολίων πριν από το κλείσιμο."
         }
+        "{name} already exists. Do you want to replace it?" => "Το {name} υπάρχει ήδη. Θέλετε να το αντικαταστήσετε;",
+        "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
+            "Το {name} αποθηκεύτηκε, αλλά η μορφή του δεν χωρά ολόκληρο το βιβλίο εργασίας. Για να κρατήσετε τα πάντα, αποθηκεύστε το βιβλίο εργασίας ως .xlsx."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Ανακτήθηκε: αυτό το βιβλίο εργασίας είχε μη αποθηκευμένες αλλαγές όταν έκλεισε το Local Sheets. Αποθηκεύστε το για να τις διατηρήσετε."
         }

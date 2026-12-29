@@ -542,6 +542,11 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "닫기 전에 매크로 기록을 중지하세요. 단계가 아직 저장되지 않았습니다."
         }
         "Send or clear the reply typed in the Comments pane before closing." => "닫기 전에 메모 창에 입력한 회신을 보내거나 지우세요.",
+        "Replace" => "바꾸기",
+        "{name} already exists. Do you want to replace it?" => "{name}이(가) 이미 있습니다. 바꾸시겠습니까?",
+        "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
+            "{name}을(를) 저장했지만 이 형식은 통합 문서 전체를 담지 못합니다. 모두 유지하려면 통합 문서를 .xlsx로 저장하세요."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "복구됨: Local Sheets가 종료될 때 이 통합 문서에 저장되지 않은 변경 내용이 있었습니다. 유지하려면 저장하세요."
         }

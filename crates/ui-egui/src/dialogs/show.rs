@@ -14,6 +14,7 @@ use super::spelling::spelling;
 use super::zoom::zoom;
 use super::{Dialog, Field, Json, Map, RefPick, SheetApp, json, vec2};
 use crate::answer_keys;
+use crate::app::save_to::{Save, Type};
 use localsheets_engine::model::PageOrder;
 
 /// Builds the command params from form values for dialogs that need translation.
@@ -362,21 +363,20 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                         // A bare name has no folder: written as typed it would land in the
                         // process's working directory (`/` from the Finder, the install folder on
                         // Windows), never where the user looks. The picker chooses the folder.
-                        let pick = app.services.pick_save.as_ref();
-                        let target = if path.is_empty() {
-                            pick.and_then(|f| f(&format!("Copy.{fmt}")))
-                        } else if let Some(f) = pick.filter(|_| std::path::Path::new(&path).is_relative()) {
-                            f(&if path.ends_with(&format!(".{fmt}")) { path } else { format!("{path}.{fmt}") })
-                        } else {
-                            Some(path)
+                        let command = match fmt.as_str() {
+                            "csv" => "file.exportCsv",
+                            "html" => "file.exportHtml",
+                            _ => "file.saveAs",
                         };
-                        if let Some(t) = target {
-                            let id = match fmt.as_str() {
-                                "csv" => "file.exportCsv",
-                                "html" => "file.exportHtml",
-                                _ => "file.saveAs",
-                            };
-                            app.run_or_alert(id, json!({"path": t}));
+                        let kind = Type::only(&fmt).unwrap_or(Type::Or("xlsx"));
+                        let save = Save { command, params: json!({}) };
+                        if path.is_empty() {
+                            app.save_where(&format!("Copy.{fmt}"), kind, save);
+                        } else if app.services.pick_save.is_some() && std::path::Path::new(&path).is_relative() {
+                            let suggested = if path.ends_with(&format!(".{fmt}")) { path } else { format!("{path}.{fmt}") };
+                            app.save_where(&suggested, kind, save);
+                        } else {
+                            app.save_at(&path, false, kind, save);
                         }
                     }
                 }

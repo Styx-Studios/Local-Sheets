@@ -16,6 +16,7 @@ use egui::{Align2, Color32, Key, Modifiers, Rect, RichText, Sense, Stroke, Strok
 use serde_json::{Value as Json, json};
 
 use crate::SheetApp;
+use crate::app::save_to::{Save, Type};
 use crate::i18n::{self, Language};
 use crate::icons::{self, Icon};
 use crate::theme::{self, Tokens};
@@ -737,12 +738,13 @@ fn export(app: &mut SheetApp, ui: &mut Ui, out: &mut Outcome) {
 }
 
 /// Exports the active workbook as `pdf`, `csv` or `html`: through the save picker on the desktop,
-/// as a browser download on the web. Returns whether a file was written or handed over.
+/// as a browser download on the web. Returns whether a file was written or handed over (not yet, while the app
+/// asks about one that is in the way).
 pub fn export_as(app: &mut SheetApp, fmt: &str) -> bool {
     if !app.commit_edit(0, 0, false, false) {
         return false;
     }
-    let id = match fmt {
+    let command = match fmt {
         "pdf" => "file.exportPdf",
         "csv" => "file.exportCsv",
         "html" => "file.exportHtml",
@@ -750,17 +752,8 @@ pub fn export_as(app: &mut SheetApp, fmt: &str) -> bool {
     };
     let title = app.session.active().map(|d| d.display_title()).unwrap_or_else(|| "Book1".into());
     let stem = std::path::Path::new(&title).file_stem().and_then(std::ffi::OsStr::to_str).unwrap_or("Book1").to_string();
-    if let Some(pick) = &app.services.pick_save {
-        let Some(path) = pick(&format!("{stem}.{fmt}")) else { return false };
-        // The picker may suggest a workbook extension; the export writes the chosen format.
-        let path = std::path::Path::new(&path).with_extension(fmt).to_string_lossy().into_owned();
-        return match app.run(id, json!({"path": path})) {
-            Ok(_) => true,
-            Err(e) => {
-                app.message = Some(("Local Sheets".into(), crate::clean_error(&e)));
-                false
-            }
-        };
+    if let Some(kind) = Type::only(fmt).filter(|_| app.services.pick_save.is_some()) {
+        return app.save_where(&format!("{stem}.{fmt}"), kind, Save { command, params: json!({}) });
     }
     if app.services.download.is_none() {
         app.message = Some(("Local Sheets".into(), "Exporting needs a file picker, which this window doesn't have.".into()));
@@ -768,7 +761,7 @@ pub fn export_as(app: &mut SheetApp, fmt: &str) -> bool {
     }
     if fmt == "pdf" {
         // Without a path the PDF comes back as bytes, which `SheetApp::run` hands to the browser.
-        return match app.run(id, json!({})) {
+        return match app.run(command, json!({})) {
             Ok(_) => true,
             Err(e) => {
                 app.message = Some(("Local Sheets".into(), crate::clean_error(&e)));

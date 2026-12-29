@@ -501,6 +501,11 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Send or clear the reply typed in the Comments pane before closing." => {
             "Kapatmadan önce Açıklamalar bölmesine yazdığınız yanıtı gönderin veya silin."
         }
+        "Replace" => "Değiştir",
+        "{name} already exists. Do you want to replace it?" => "{name} zaten var. Değiştirmek istiyor musunuz?",
+        "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
+            "{name} kaydedildi, ancak biçimi çalışma kitabının tamamını tutmuyor. Her şeyi korumak için çalışma kitabını .xlsx olarak kaydedin."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Kurtarıldı: Local Sheets kapandığında bu çalışma kitabında kaydedilmemiş değişiklikler vardı. Korumak için kaydedin."
         }

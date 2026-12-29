@@ -505,6 +505,11 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Send or clear the reply typed in the Comments pane before closing." => {
             "Hãy gửi hoặc xóa câu trả lời đã nhập trong ngăn Chú thích trước khi đóng."
         }
+        "Replace" => "Thay thế",
+        "{name} already exists. Do you want to replace it?" => "{name} đã tồn tại. Bạn có muốn thay thế không?",
+        "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
+            "{name} đã được lưu, nhưng định dạng này không chứa được toàn bộ sổ làm việc. Để giữ mọi thứ, hãy lưu sổ làm việc dưới dạng .xlsx."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Đã khôi phục: sổ làm việc này có thay đổi chưa lưu khi Local Sheets đóng. Hãy lưu để giữ lại các thay đổi đó."
         }

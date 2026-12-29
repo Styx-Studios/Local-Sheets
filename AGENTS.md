@@ -96,7 +96,12 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   `widgets::enter_pressed` is how a dialog reads the Enter that confirms it. A new field or dialog over the sheet uses
   them.
 - **The question about saving** is opened by `open_dialog` alone, which puts the update's offer away: it is drawn over all.
-  A Save that leaves the workbook unsaved (called off, refused, a copy in another format) keeps the question there.
+  A Save that leaves the workbook unsaved (called off, refused, a copy in another format, which a message explains) keeps the
+  question there.
+- **A file is written over only after a question that named it.** The system's save dialog asks about the name typed, which may
+  not be the one written (no type, a dot at the end, another type in an export). `app/save_to.rs` has the one function that says
+  the final name, and asks by itself when a file has it and the dialog didn't ask. Every save that the person starts goes through
+  `save_where` (with the dialog) or `save_at` (a path typed in the app); a test reads the sources for another use of `pick_save`.
 - **A close the person asks for** (`file.close` and `window.close` through `run_or_alert`, and `request_quit`) loses nothing in
   silence. `settle_drafts` first enters what is typed over the sheet (cell, text box, header or footer, a sheet's name), and what
   the workbook refuses stops the close. `close_has_to_wait` says what has no question of its own: a dialog that takes

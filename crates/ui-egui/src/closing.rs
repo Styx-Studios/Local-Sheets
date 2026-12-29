@@ -55,11 +55,13 @@ pub(crate) struct Open<'a> {
     pub editor: Option<&'a editor::EditState>,
     pub text_box: Option<&'a text_box::EditState>,
     pub grid: &'a grid::GridState,
+    /// The question about a file in the way of a save.
+    pub replacing: bool,
 }
 
 impl Open<'_> {
     fn asks(&self) -> bool {
-        self.dialog.is_some_and(holds)
+        self.dialog.is_some_and(holds) || self.replacing
     }
 
     /// A dialog that would go with its window, and what was typed in it. The question about saving is asked
@@ -166,7 +168,13 @@ impl SheetApp {
 
     /// What the window drawn has open over its sheet.
     fn drawn(&self) -> Open<'_> {
-        Open { dialog: self.dialog.as_ref(), editor: self.editor.as_ref(), text_box: self.text_box_editor.as_ref(), grid: &self.grid }
+        Open {
+            dialog: self.dialog.as_ref(),
+            editor: self.editor.as_ref(),
+            text_box: self.text_box_editor.as_ref(),
+            grid: &self.grid,
+            replacing: self.replace.is_some(),
+        }
     }
 
     /// Something chosen or asked waits for the person, in any window.

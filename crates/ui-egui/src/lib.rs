@@ -340,6 +340,10 @@ pub struct SheetApp {
     tab_run: Option<(u64, usize, u32, CellRef)>,
     /// Automate › Macros: relative recording, recent macros, a macro's question.
     pub macros: macro_ui::MacroUi,
+    /// A save that waits for the answer about the file in its way.
+    pub(crate) replace: Option<app::save_to::Replace>,
+    /// The file the last save wrote in a format that doesn't hold a workbook, so that the changes are still unsaved.
+    pub(crate) copy_written: Option<String>,
     /// The replies being typed in the Comments pane, by document, sheet (its identity) and cell.
     pub(crate) replies: std::collections::BTreeMap<(u64, u64, String), String>,
     /// The background work an update waits for, as last seen.

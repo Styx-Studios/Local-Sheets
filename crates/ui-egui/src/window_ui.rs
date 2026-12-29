@@ -18,6 +18,7 @@ pub struct WindowUi {
     dialog: Option<dialogs::Dialog>,
     backstage: Option<backstage::Backstage>,
     message: Option<(String, String)>,
+    replace: Option<crate::app::save_to::Replace>,
     toast: Option<(String, f64)>,
     notice: Option<Notice>,
     grid: grid::GridState,
@@ -52,7 +53,13 @@ impl WindowUi {
     }
 
     fn open(&self) -> closing::Open<'_> {
-        closing::Open { dialog: self.dialog.as_ref(), editor: self.editor.as_ref(), text_box: self.text_box_editor.as_ref(), grid: &self.grid }
+        closing::Open {
+            dialog: self.dialog.as_ref(),
+            editor: self.editor.as_ref(),
+            text_box: self.text_box_editor.as_ref(),
+            grid: &self.grid,
+            replacing: self.replace.is_some(),
+        }
     }
 }
 
@@ -66,6 +73,7 @@ impl SheetApp {
             dialog,
             backstage,
             message,
+            replace,
             toast,
             notice,
             grid,
@@ -83,6 +91,7 @@ impl SheetApp {
         std::mem::swap(&mut self.dialog, dialog);
         std::mem::swap(&mut self.backstage, backstage);
         std::mem::swap(&mut self.message, message);
+        std::mem::swap(&mut self.replace, replace);
         std::mem::swap(&mut self.toast, toast);
         std::mem::swap(&mut self.notice, notice);
         std::mem::swap(&mut self.grid, grid);

@@ -610,6 +610,11 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Send or clear the reply typed in the Comments pane before closing." => {
             "Verzend of wis het antwoord dat u in het deelvenster Opmerkingen hebt getypt voordat u afsluit."
         }
+        "Replace" => "Vervangen",
+        "{name} already exists. Do you want to replace it?" => "{name} bestaat al. Wilt u het bestand vervangen?",
+        "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx." => {
+            "{name} is opgeslagen, maar de indeling bevat niet de hele werkmap. Sla de werkmap op als .xlsx om alles te behouden."
+        }
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
             "Hersteld: deze werkmap had niet-opgeslagen wijzigingen toen Local Sheets werd afgesloten. Sla de werkmap op om ze te behouden."
         }

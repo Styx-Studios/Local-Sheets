@@ -1280,6 +1280,11 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
         "Send or clear the reply typed in the Comments pane before closing.",
         "閉じる前に、コメント ウィンドウに入力した返信を送信するか消去してください。",
     ),
+    ("{name} already exists. Do you want to replace it?", "{name} は既に存在します。置き換えますか?"),
+    (
+        "{name} was saved, but its format does not hold the whole workbook. To keep everything, save the workbook as .xlsx.",
+        "{name} を保存しましたが、この形式ではブック全体を保存できません。すべてを保持するには、ブックを .xlsx として保存してください。",
+    ),
     (
         "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them.",
         "復元されました: このブックには、Local Sheets の終了時に保存されていない変更がありました。保持するには保存してください。",

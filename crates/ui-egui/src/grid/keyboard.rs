@@ -33,6 +33,7 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
         || app.grid.fill_menu.is_some()
         || matches!(app.grid.drag, Drag::Fill { menu: true, .. })
         || app.macros.question.is_some()
+        || app.replace.is_some()
     {
         return;
     }
@@ -55,7 +56,7 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
     let mut shortcut_ran = false;
     for ev in events {
         // A key of this pass put up a question: the ones after it are not the grid's any more.
-        if app.dialog.is_some() || app.message.is_some() || app.macros.question.is_some() {
+        if app.dialog.is_some() || app.message.is_some() || app.macros.question.is_some() || app.replace.is_some() {
             return;
         }
         // Under a menu a key without Ctrl or Cmd is nobody's: it neither types over the cell nor deletes it.
