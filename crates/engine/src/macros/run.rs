@@ -93,7 +93,7 @@ impl StepError {
     }
 
     pub fn into_engine(self, name: &str) -> EngineError {
-        let text = format!("Macro '{name}' stopped. {} {}", self.describe(), rolled_back(&self.wrote_files));
+        let text = format!("Macro '{name}' stopped. {}", [self.describe(), rolled_back(&self.wrote_files)].join(" "));
         if self.confirm { EngineError::Confirm(text) } else { EngineError::Other(text) }
     }
 }
@@ -1470,7 +1470,10 @@ pub fn run(s: &mut Session, name: &str, p: &Json) -> Result<Json> {
         let before_run = machine.executed;
         machine.run_to_end(s).map_err(|e| e.into_engine(name))?;
         match machine.stopped {
-            Some((msg, true)) => Err(EngineError::Other(format!("Macro '{name}' stopped: {msg} {}", rolled_back(&machine.wrote_files)))),
+            Some((msg, true)) => {
+                let text = [msg, rolled_back(&machine.wrote_files)].join(" ");
+                Err(EngineError::Other(format!("Macro '{name}' stopped: {text}")))
+            }
             stopped => {
                 let mut out = json!({"macro": name, "ran": machine.executed.saturating_sub(before_run), "inputs": b.inputs});
                 if let Some((msg, _)) = stopped {

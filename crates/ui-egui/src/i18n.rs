@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 mod cs;
 mod de;
 mod el;
+mod errors;
 mod es;
 mod es_functions;
 mod fr;
@@ -21,6 +22,7 @@ mod ko;
 mod nl;
 mod pl;
 mod pt;
+mod pt_errors;
 mod ro;
 mod ru;
 mod sr;
@@ -211,13 +213,27 @@ impl Language {
         translated.unwrap_or_else(|| text.rsplit_once('|').map_or(text, |(_, label)| label))
     }
 
+    /// An error in this language: whole from the catalog, or, for one with a value in the middle,
+    /// from the language's [`errors::Messages`]. One that neither knows stays in English.
     pub(crate) fn tr_error(self, message: &str) -> String {
-        let message = if message.starts_with("command `") { crate::clean_error(message) } else { message.to_owned() };
+        let prefixed = ["command `", "invalid parameters for `"].iter().any(|prefix| message.starts_with(prefix));
+        let message = if prefixed { crate::clean_error(message) } else { message.to_owned() };
+        let shown = self.known(&message).map(str::to_owned).or_else(|| self.messages()?.word(self, &message));
+        shown.unwrap_or(message)
+    }
 
-        let translated = self.tr(&message);
-        let fallback = message.rsplit_once('|').map_or(message.as_str(), |(_, label)| label);
+    /// The catalog's translation of `text`, or `None` when it would show the English.
+    fn known(self, text: &str) -> Option<&str> {
+        let translated = self.tr(text);
+        (translated != text.rsplit_once('|').map_or(text, |(_, label)| label)).then_some(translated)
+    }
 
-        if translated == fallback { message } else { translated.to_owned() }
+    /// The engine's messages that a catalog can't hold whole, in the languages that have them.
+    fn messages(self) -> Option<errors::Messages> {
+        match self {
+            Self::PtBr => Some(errors::Messages { whole: pt_errors::WHOLE, pieces: pt_errors::PIECES, cells: pt_errors::CELLS }),
+            _ => None,
+        }
     }
 
     /// A worksheet function's description in this language, looked up by the English text of the

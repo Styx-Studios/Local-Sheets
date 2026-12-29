@@ -2093,6 +2093,445 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Page 1 of ?" => "Página 1 de ?",
         "Page &P" => "Página &P",
         "Page &P of &N" => "Página &P de &N",
+        // What the engine refuses and why, and what Solver found. The messages with a value in the middle are in pt_errors.rs.
+        "nothing to undo" => "não há nada para desfazer",
+        "nothing to redo" => "não há nada para refazer",
+        "finish or stop the running action first (automate.stopAction)" => {
+            "conclua ou interrompa antes a ação em andamento (Automatizar › Interromper Ação)"
+        }
+        "the clipboard is empty" => "a área de transferência está vazia",
+        "no such sheet" => "essa planilha não existe",
+        "You can't change part of an array." => "Não é possível alterar parte de uma matriz.",
+        "The fill is too large." => "O preenchimento é grande demais.",
+        "The weekday series runs past the supported date range." => "A série de dias da semana passa do intervalo de datas aceito.",
+        "The password is incorrect." => "A senha está incorreta.",
+        "This workbook was password-protected. Local Sheets saves it without the password." => {
+            "Esta pasta de trabalho estava protegida por senha. O Local Sheets a salva sem a senha."
+        }
+        "To open it, split the data across several sheets, since the limit applies to each part, or save the sheet as CSV, which keeps only its values." => {
+            "Para abri-la, divida os dados em várias planilhas, pois o limite vale para cada parte, ou salve a planilha como CSV, que mantém só os valores."
+        }
+        "To open it, save the data as CSV, which keeps only its values." => "Para abri-la, salve os dados como CSV, que mantém só os valores.",
+        "Excel 97-2003 (.xls) is supported for import only. Save as .xlsx or another supported export format." => {
+            "O formato do Excel 97-2003 (.xls) só pode ser importado. Salve como .xlsx ou outro formato de exportação aceito."
+        }
+        "XLSB is supported for data import only. Save as .xlsx or another supported export format." => {
+            "O XLSB só pode ser importado, e só os dados. Salve como .xlsx ou outro formato de exportação aceito."
+        }
+        "ODS is supported for data import only. Save as .xlsx or another supported export format." => {
+            "O ODS só pode ser importado, e só os dados. Salve como .xlsx ou outro formato de exportação aceito."
+        }
+        "SYLK (.slk) is supported for import only. Save as .xlsx or another supported export format." => {
+            "O SYLK (.slk) só pode ser importado. Salve como .xlsx ou outro formato de exportação aceito."
+        }
+        "files larger than 2 GB aren't supported" => "arquivos com mais de 2 GB não são aceitos",
+        "That undo group has already ended." => "Esse grupo de desfazer já terminou.",
+        "The link contains control characters." => "O link contém caracteres de controle.",
+        "Links to network locations aren't opened." => "Links para locais de rede não são abertos.",
+        "The reference isn't valid." => "A referência não é válida.",
+        "The table needs a header row to be used as a PivotTable source." => {
+            "A tabela precisa de uma linha de cabeçalho para ser a origem de uma Tabela Dinâmica."
+        }
+        "The PivotTable field name is not valid. To create a PivotTable, you must use data that is organized as a list with labeled columns." => {
+            "O nome do campo da Tabela Dinâmica não é válido. Para criar uma Tabela Dinâmica, use dados organizados como uma lista com colunas rotuladas."
+        }
+        "The source range is too large for a PivotTable." => "O intervalo de origem é grande demais para uma Tabela Dinâmica.",
+        "There's no such PivotTable." => "Essa Tabela Dinâmica não existe.",
+        "The PivotTable report will not fit on the sheet. Choose a different location." => {
+            "O relatório de Tabela Dinâmica não cabe na planilha. Escolha outro local."
+        }
+        "There's no such sheet." => "Essa planilha não existe.",
+        "A PivotTable report cannot overlap another PivotTable report." => "Um relatório de Tabela Dinâmica não pode se sobrepor a outro.",
+        "The PivotTable report can't overlap its source data. Choose a different location." => {
+            "O relatório de Tabela Dinâmica não pode se sobrepor aos dados de origem. Escolha outro local."
+        }
+        "A PivotTable report cannot overlap a table." => "Um relatório de Tabela Dinâmica não pode se sobrepor a uma tabela.",
+        "The formula is empty." => "A fórmula está vazia.",
+        "The formula is too long." => "A fórmula é longa demais.",
+        "The formula has an unterminated text value." => "A fórmula tem um texto sem as aspas de fechamento.",
+        "The formula has an unterminated field name." => "A fórmula tem um nome de campo sem fechamento.",
+        "The formula contains an error." => "A fórmula contém um erro.",
+        "A calculated field can't refer to cells or tables; use field names." => {
+            "Um campo calculado não pode se referir a células ou tabelas; use nomes de campos."
+        }
+        "the confidence level must be between 0 and 100" => "o nível de confiança deve estar entre 0 e 100",
+        "alpha must be between 0 and 1" => "alfa deve estar entre 0 e 1",
+        "Input range contains non-numeric data." => "O intervalo de entrada contém dados não numéricos.",
+        "Input range must be a single row or column." => "O intervalo de entrada deve ser uma única linha ou coluna.",
+        "empty input range" => "o intervalo de entrada está vazio",
+        "choose at least one of summary, confidence, kthLargest or kthSmallest" => {
+            "escolha ao menos um: resumo, nível de confiança, k-ésimo maior ou k-ésimo menor"
+        }
+        "The input range holds no numbers." => "O intervalo de entrada não tem números.",
+        "The bin range holds no numbers." => "O intervalo do bloco não tem números.",
+        "Input Y range must be a single column." => "O intervalo Y de entrada deve ser uma única coluna.",
+        "Input Y range and input X range must have the same number of rows." => "Os intervalos Y e X de entrada devem ter o mesmo número de linhas.",
+        "empty input Y range" => "o intervalo Y de entrada está vazio",
+        "Too few observations for this many X variables." => "Há poucas observações para tantas variáveis X.",
+        "The X variables are collinear; the regression can't be computed." => "As variáveis X são colineares; não é possível calcular a regressão.",
+        "The interval must be a whole number from 1 to the number of data points." => {
+            "O intervalo deve ser um número inteiro de 1 até o número de pontos de dados."
+        }
+        "The damping factor must be between 0 and 1." => "O fator de amortecimento deve estar entre 0 e 1.",
+        "Each input range needs at least two numbers." => "Cada intervalo de entrada precisa de ao menos dois números.",
+        "Input ranges must have the same number of values." => "Os intervalos de entrada devem ter o mesmo número de valores.",
+        "Anova needs at least two groups, each with at least one number." => {
+            "A Anova precisa de ao menos dois grupos, cada um com ao menos um número."
+        }
+        "Anova needs at least two rows and two columns of numbers." => "A Anova precisa de ao menos duas linhas e duas colunas de números.",
+        "Rows per sample must be a whole number of at least 2 that divides the number of data rows." => {
+            "As linhas por amostra devem ser um número inteiro de no mínimo 2 que divida o número de linhas de dados."
+        }
+        "The input range must hold a row of labels and at least two samples." => {
+            "O intervalo de entrada deve ter uma linha de rótulos e ao menos duas amostras."
+        }
+        "Anova needs at least two samples and two columns of numbers." => "A Anova precisa de ao menos duas amostras e duas colunas de números.",
+        "Each input range needs at least one number." => "Cada intervalo de entrada precisa de ao menos um número.",
+        "Input range must hold numbers or complex numbers such as 3+4i." => {
+            "O intervalo de entrada deve ter números ou números complexos, como 3+4i."
+        }
+        "The random seed must be a whole number from 0." => "A semente aleatória deve ser um número inteiro a partir de 0.",
+        "The p value must be between 0 and 1." => "O valor de p deve estar entre 0 e 1.",
+        "The distribution could not be tabulated." => "Não foi possível tabular a distribuição.",
+        "The pattern must run from a smaller number to a larger one in positive steps." => {
+            "O padrão deve ir de um número menor a um maior, em passos positivos."
+        }
+        "The standard deviation must not be negative." => "O desvio padrão não pode ser negativo.",
+        "Lambda must be greater than 0 and at most 100000." => "Lambda deve ser maior que 0 e no máximo 100000.",
+        "The value and probability input range must have two columns." => "O intervalo de entrada de valores e probabilidades deve ter duas colunas.",
+        "The probabilities must be between 0 and 1 and add up to 1." => "As probabilidades devem estar entre 0 e 1 e somar 1.",
+        "The period must be at most the number of input values." => "O período deve ser no máximo o número de valores de entrada.",
+        "the report is too large" => "o relatório é grande demais",
+        "The workbook is protected and cannot be changed." => "A pasta de trabalho está protegida e não pode ser alterada.",
+        "The report doesn't fit on the sheet below and right of the output cell." => {
+            "O relatório não cabe na planilha abaixo e à direita da célula de saída."
+        }
+        "a stroke needs at least two points" => "um traço precisa de ao menos dois pontos",
+        "no ink stroke to convert" => "não há traço de tinta para converter",
+        "Pick up a format first." => "Copie um formato primeiro.",
+        "no such equation" => "essa equação não existe",
+        "no such window" => "essa janela não existe",
+        "the timeline and the values are each one row or one column" => "a linha do tempo e os valores devem ser, cada um, uma linha ou uma coluna",
+        "the timeline and the values must be on one sheet" => "a linha do tempo e os valores devem estar na mesma planilha",
+        "Select a timeline column and a values column for the forecast." => {
+            "Selecione uma coluna de linha do tempo e uma de valores para a previsão."
+        }
+        "the timeline and the values need the same number of cells" => "a linha do tempo e os valores precisam ter o mesmo número de células",
+        "The timeline needs at least two points a constant step apart." => {
+            "A linha do tempo precisa de ao menos dois pontos com intervalo constante entre eles."
+        }
+        "There are no values to forecast." => "Não há valores para prever.",
+        "The forecast start needs at least two values before it to fit the forecast." => {
+            "O início da previsão precisa de ao menos dois valores antes dele para ajustar a previsão."
+        }
+        "the forecast runs past the last date" => "a previsão passa da última data possível",
+        "The forecast end must be after the last point of the timeline." => "O fim da previsão deve vir depois do último ponto da linha do tempo.",
+        "the symbol can't contain a quote, a backslash or a control character" => {
+            "o símbolo não pode conter aspas, barra invertida ou caractere de controle"
+        }
+        "You can't change cell protection on a protected sheet. Unprotect it first." => {
+            "Não é possível alterar a proteção das células em uma planilha protegida. Desproteja-a primeiro."
+        }
+        "selection too large to format cell by cell" => "a seleção é grande demais para formatar célula a célula",
+        "The number must be between 1 and 409." => "O número deve estar entre 1 e 409.",
+        "selection too large" => "a seleção é grande demais",
+        "There's no room to the right of the selection for the total." => "Não há espaço à direita da seleção para o total.",
+        "There's no room below the selection for the totals." => "Não há espaço abaixo da seleção para os totais.",
+        "The name that you entered is not valid." => "O nome digitado não é válido.",
+        "There's a problem with this formula." => "Há um problema com esta fórmula.",
+        "no such name to edit" => "não existe esse nome para editar",
+        "The name entered already exists. Enter a unique name." => "O nome digitado já existe. Digite um nome exclusivo.",
+        "no such name" => "esse nome não existe",
+        "This workbook has no names to paste." => "Esta pasta de trabalho não tem nomes para colar.",
+        "There isn't room on the sheet for the list of names." => "Não há espaço na planilha para a lista de nomes.",
+        "The cell has no formula." => "A célula não tem fórmula.",
+        "A table can't overlap another table." => "Uma tabela não pode se sobrepor a outra tabela.",
+        "Multi-cell array formulas aren't allowed in tables." => "Fórmulas de matriz de várias células não são permitidas em tabelas.",
+        "range too large" => "o intervalo é grande demais",
+        "This operation isn't allowed: it would shift cells in a table on your worksheet." => {
+            "Esta operação não é permitida: ela deslocaria células de uma tabela da planilha."
+        }
+        "To prevent possible loss of data, cells can't be pushed off the end of the worksheet." => {
+            "Para evitar possível perda de dados, não é possível empurrar células para fora do fim da planilha."
+        }
+        "There's no room below the table for the total row." => "Não há espaço abaixo da tabela para a linha de totais.",
+        "Select data for the chart first." => "Selecione primeiro os dados do gráfico.",
+        "multi-area charts require a text category column followed by equal-height series columns" => {
+            "gráficos de várias áreas precisam de uma coluna de categorias em texto seguida de colunas de séries da mesma altura"
+        }
+        "multi-area series columns require headers" => "as colunas de séries de várias áreas precisam de cabeçalhos",
+        "range too large for a chart" => "o intervalo é grande demais para um gráfico",
+        "no such chart" => "esse gráfico não existe",
+        "data tables need a column, bar, line, area or compatible combo chart" => {
+            "tabelas de dados precisam de um gráfico de colunas, barras, linhas, área ou de uma combinação compatível"
+        }
+        "invalid cell address" => "endereço de célula inválido",
+        "The cell you're trying to change is on a protected sheet." => "A célula que você está tentando alterar está em uma planilha protegida.",
+        "image larger than 64 MB" => "a imagem tem mais de 64 MB",
+        "cell pictures must be at most 16 MiB" => "imagens na célula podem ter no máximo 16 MiB",
+        "choose a valid PNG or JPEG picture" => "escolha uma imagem PNG ou JPEG válida",
+        "cell pictures support PNG and JPEG" => "imagens na célula aceitam PNG e JPEG",
+        "invalid image dimensions" => "dimensões de imagem inválidas",
+        "cell pictures are limited to 8192 pixels per side and 16 million pixels" => {
+            "imagens na célula têm limite de 8192 pixels por lado e 16 milhões de pixels"
+        }
+        "picture cannot be decoded within the 64 MiB limit" => "não é possível decodificar a imagem dentro do limite de 64 MiB",
+        "no such text box" => "essa caixa de texto não existe",
+        "the shape is not a text box" => "a forma não é uma caixa de texto",
+        "no such object" => "esse objeto não existe",
+        "There's no hyperlink in this cell." => "Não há hiperlink nesta célula.",
+        "There's no comment in this cell." => "Não há comentário nesta célula.",
+        "range larger than 1,000,000 cells; read it in parts" => "o intervalo tem mais de 1.000.000 de células; leia-o em partes",
+        "a macro name can't hold line breaks or other control characters" => {
+            "o nome de uma macro não pode ter quebras de linha nem outros caracteres de controle"
+        }
+        "The workbook where recording started was closed, so the recording was not saved." => {
+            "A pasta de trabalho em que a gravação começou foi fechada, então a gravação não foi salva."
+        }
+        "there are no comments in this workbook" => "não há comentários nesta pasta de trabalho",
+        "There are no comments in this workbook." => "Não há comentários nesta pasta de trabalho.",
+        "The sheet is protected with a password. Unprotect it first (Review › Unprotect Sheet)." => {
+            "A planilha está protegida com senha. Desproteja-a primeiro (Revisão › Desproteger Planilha)."
+        }
+        "The password you supplied is not correct." => "A senha fornecida não está correta.",
+        "Unprotect the sheet to change its edit ranges." => "Desproteja a planilha para alterar os intervalos de edição dela.",
+        "no such range" => "esse intervalo não existe",
+        "To prevent possible loss of data, Local Sheets cannot shift nonblank cells off of the worksheet." => {
+            "Para evitar possível perda de dados, o Local Sheets não pode deslocar células preenchidas para fora da planilha."
+        }
+        "the inserted lines would extend past the end of the worksheet" => "as linhas ou colunas inseridas passariam do fim da planilha",
+        "source columns are outside the worksheet" => "as colunas de origem estão fora da planilha",
+        "destination columns are outside the worksheet" => "as colunas de destino estão fora da planilha",
+        "To prevent possible loss of data, columns cannot be shifted off of the worksheet." => {
+            "Para evitar possível perda de dados, não é possível deslocar colunas para fora da planilha."
+        }
+        "the move is too close to the worksheet boundary" => "o destino está perto demais do limite da planilha",
+        "Nothing to paste." => "Não há nada para colar.",
+        "The copy area is the whole sheet; there is no room to insert it." => "A área de cópia é a planilha inteira; não há espaço para inseri-la.",
+        "Insert Cut Cells works on whole rows or columns; cut whole rows or columns, or use Paste." => {
+            "Inserir Células Recortadas funciona com linhas ou colunas inteiras; recorte linhas ou colunas inteiras ou use Colar."
+        }
+        "The cut rows or columns can't be inserted inside themselves." => {
+            "Não é possível inserir as linhas ou colunas recortadas dentro delas mesmas."
+        }
+        "The copied cells don't fit on the sheet at this position." => "As células copiadas não cabem na planilha nesta posição.",
+        "the table has no columns" => "a tabela não tem colunas",
+        "no slicer on this sheet" => "não há segmentação de dados nesta planilha",
+        "no slicer" => "não há segmentação de dados",
+        "value is not in the column" => "o valor não está na coluna",
+        "This sheet has no saved Solver model." => "Esta planilha não tem um modelo do Solver salvo.",
+        "The Evolutionary method needs a lower and an upper bound on every variable cell (constraints such as \"A1:A3 <= 10\"), or requireBounds: false." => {
+            "O método Evolucionário precisa de um limite inferior e um superior em cada célula variável (restrições como \"A1:A3 <= 10\"); ou desmarque Exigir limites nas variáveis."
+        }
+        "The model isn't linear in the variable cells, so Simplex LP can't solve it. Try GRG Nonlinear." => {
+            "O modelo não é linear nas células variáveis, então o LP Simplex não pode resolvê-lo. Tente o GRG Não Linear."
+        }
+        "Solver stopped when the best solution stopped improving. All constraints are satisfied." => {
+            "O Solver parou quando a melhor solução deixou de melhorar. Todas as restrições foram atendidas."
+        }
+        "The population converged. The best solution found satisfies all constraints." => {
+            "A população convergiu. A melhor solução encontrada atende a todas as restrições."
+        }
+        "Solver found an optimal solution. All constraints are satisfied." => {
+            "O Solver encontrou uma solução ótima. Todas as restrições foram atendidas."
+        }
+        "Solver converged to a locally optimal solution. All constraints are satisfied." => {
+            "O Solver convergiu para uma solução ótima local. Todas as restrições foram atendidas."
+        }
+        "Solver stopped at its evaluation limit; the best solution found satisfies the constraints." => {
+            "O Solver parou no limite de avaliações; a melhor solução encontrada atende às restrições."
+        }
+        "Solver stopped at its evaluation limit without finding a feasible solution." => {
+            "O Solver parou no limite de avaliações sem encontrar uma solução viável."
+        }
+        "Solver could not find a solution that satisfies all constraints." => "O Solver não encontrou uma solução que atenda a todas as restrições.",
+        "The objective can grow without limit: the problem is unbounded." => "O objetivo pode crescer sem limite: o problema é ilimitado.",
+        "No dictionary is available on this system (Local Sheets uses the system word list)." => {
+            "Não há dicionário disponível neste sistema (o Local Sheets usa a lista de palavras do sistema)."
+        }
+        "all cells must be on one sheet" => "todas as células devem estar na mesma planilha",
+        "Cell must contain a formula." => "A célula deve conter uma fórmula.",
+        "Cell must contain a value." => "A célula deve conter um valor.",
+        "the table needs at least two rows and two columns" => "a tabela precisa de ao menos duas linhas e duas colunas",
+        "Input cell reference is not valid." => "A referência da célula de entrada não é válida.",
+        "no filter" => "não há filtro",
+        "column outside the filter range" => "a coluna está fora do intervalo do filtro",
+        "sort key row must be 1 or greater" => "a linha da chave de classificação deve ser 1 ou maior",
+        "too many sort levels (64 max)" => "há níveis de classificação demais (no máximo 64)",
+        "To do this, all the merged cells need to be the same size." => "Para fazer isso, todas as células mescladas precisam ter o mesmo tamanho.",
+        "This value doesn't match the data validation restrictions defined for this cell." => {
+            "Este valor não atende às restrições de validação de dados definidas para esta célula."
+        }
+        "too many rows" => "há linhas demais",
+        "This action won't work on multiple selections." => "Esta ação não funciona em seleções múltiplas.",
+        "There's already data here. Do you want to replace it?" => "Já existem dados aqui. Deseja substituí-los?",
+        "the target must contain the source in one of its corners" => "o destino deve conter a origem em um de seus cantos",
+        "We looked at all the data next to your selection and didn't see a pattern for filling in values for you." => {
+            "Examinamos todos os dados ao lado da seleção e não encontramos um padrão para preencher os valores."
+        }
+        "not found" => "não encontrado",
+        "Reference isn't valid." => "A referência não é válida.",
+        "No cells were found." => "Nenhuma célula foi encontrada.",
+        "The copied sheet no longer exists." => "A planilha copiada não existe mais.",
+        "The cut area doesn't fit at this position; nothing was moved." => "A área recortada não cabe nesta posição; nada foi movido.",
+        "The cell you are trying to change is on a protected sheet that does not allow selecting it." => {
+            "A célula que você está tentando alterar está em uma planilha protegida que não permite selecioná-la."
+        }
+        "no chart on this sheet" => "não há gráfico nesta planilha",
+        "no such series" => "essa série não existe",
+        "trendlines need a 2-D column, bar, line, area, scatter or bubble series" => {
+            "linhas de tendência precisam de uma série 2D de colunas, barras, linhas, área, dispersão ou bolhas"
+        }
+        "not a range" => "não é um intervalo",
+        "select a cell in a table" => "selecione uma célula em uma tabela",
+        "The headers must remain in the same row, and the resulting table range must overlap the original table range." => {
+            "Os cabeçalhos devem permanecer na mesma linha, e o novo intervalo da tabela deve se sobrepor ao original."
+        }
+        "The file is empty." => "O arquivo está vazio.",
+        "Nothing to import." => "Não há nada para importar.",
+        "no such shape" => "essa forma não existe",
+        "no such script" => "esse script não existe",
+        "Stop Action runs on its own, not as a step of a script or macro." => {
+            "Interromper Ação é executado sozinho, não como etapa de um script ou macro."
+        }
+        "no such view" => "esse modo de exibição não existe",
+        "Row height must be between 0 and 546 pixels (409.5 points)." => "A altura da linha deve estar entre 0 e 546 pixels (409,5 pontos).",
+        "Row height must be between 0 and 409.5 points." => "A altura da linha deve estar entre 0 e 409,5 pontos.",
+        "Column width must be between 0 and 1800 pixels." => "A largura da coluna deve estar entre 0 e 1800 pixels.",
+        "Column width must be between 0 and 255 characters." => "A largura da coluna deve estar entre 0 e 255 caracteres.",
+        "Refresh the PivotTable before adding a PivotChart." => "Atualize a Tabela Dinâmica antes de adicionar um Gráfico Dinâmico.",
+        "Add a field to the Values area and one to Rows or Columns before creating a PivotChart." => {
+            "Adicione um campo à área Valores e um a Linhas ou Colunas antes de criar um Gráfico Dinâmico."
+        }
+        "A PivotTable with that name already exists." => "Já existe uma Tabela Dinâmica com esse nome.",
+        "Show Details is turned off for this PivotTable." => "Mostrar Detalhes está desativado para esta Tabela Dinâmica.",
+        "The field you are moving cannot be placed in that PivotTable area." => {
+            "O campo que você está movendo não pode ser colocado nessa área da Tabela Dinâmica."
+        }
+        "A calculated field can only be placed in the Values area." => "Um campo calculado só pode ser colocado na área Valores.",
+        "PivotTable field name already exists." => "O nome do campo da Tabela Dinâmica já existe.",
+        "There's no such calculated field." => "Esse campo calculado não existe.",
+        "no value field at that index" => "não há campo de valor nessa posição",
+        "The name isn't valid." => "O nome não é válido.",
+        "too many items" => "há itens demais",
+        "You must select at least one item." => "Selecione ao menos um item.",
+        "Cannot group that selection." => "Não é possível agrupar essa seleção.",
+        "style name too long" => "o nome do estilo é longo demais",
+        "A workbook must contain at least one visible worksheet." => "Uma pasta de trabalho deve conter ao menos uma planilha visível.",
+        "no free object ids are left for the copied objects" => "não restam identificadores livres para os objetos copiados",
+        "No sheets are hidden." => "Nenhuma planilha está oculta.",
+        "all cells of a reference must be on one sheet" => "todas as células de uma referência devem estar na mesma planilha",
+        "Constraint cells must be on the objective cell's sheet." => "As células de restrição devem estar na planilha da célula de objetivo.",
+        "the constraint's right side must be a number" => "o lado direito da restrição deve ser um número",
+        "The constraint's two sides must be the same size (or the right side one cell)." => {
+            "Os dois lados da restrição devem ter o mesmo tamanho (ou o lado direito, uma só célula)."
+        }
+        "missing the constraint's right side" => "falta o lado direito da restrição",
+        "The objective must be a single cell." => "O objetivo deve ser uma única célula.",
+        "The objective cell must contain a formula." => "A célula de objetivo deve conter uma fórmula.",
+        "The variable cells must be a reference like B2:B4." => "As células variáveis devem ser uma referência como B2:B4.",
+        "The variable cells must be on the objective cell's sheet." => "As células variáveis devem estar na planilha da célula de objetivo.",
+        "Variable cells must hold constants, not formulas." => "As células variáveis devem ter constantes, não fórmulas.",
+        "Integer and binary constraints must be on variable cells." => "Restrições de número inteiro e binárias devem estar em células variáveis.",
+        "Save Model needs each side of a constraint to be one range." => {
+            "Para Salvar Modelo, cada lado de uma restrição precisa ser um único intervalo."
+        }
+        "The range doesn't hold a Solver model saved with Save Model." => "O intervalo não contém um modelo do Solver salvo com Salvar Modelo.",
+        "The saved model doesn't fit below that cell." => "O modelo salvo não cabe abaixo dessa célula.",
+        "Load Model reads a model saved on the active sheet." => "Carregar Modelo lê um modelo salvo na planilha ativa.",
+        "Load Model reads a model of the active sheet." => "Carregar Modelo lê um modelo da planilha ativa.",
+        "The Limits report doesn't apply to models with integer or binary constraints." => {
+            "O relatório de Limites não se aplica a modelos com restrições de número inteiro ou binárias."
+        }
+        "The Limits report is available for Simplex LP and GRG Nonlinear." => {
+            "O relatório de Limites está disponível para LP Simplex e GRG Não Linear."
+        }
+        "Solver did not reach an optimal solution, so the Sensitivity report was not written." => {
+            "O Solver não chegou a uma solução ótima, então o relatório de Sensibilidade não foi gravado."
+        }
+        "Too many report sheets." => "Há planilhas de relatório demais.",
+        "The Sensitivity report doesn't apply to models with integer or binary constraints." => {
+            "O relatório de Sensibilidade não se aplica a modelos com restrições de número inteiro ou binárias."
+        }
+        "The Sensitivity report is available for Simplex LP and GRG Nonlinear." => {
+            "O relatório de Sensibilidade está disponível para LP Simplex e GRG Não Linear."
+        }
+        "The Sensitivity report needs an objective to maximise or minimise." => {
+            "O relatório de Sensibilidade precisa de um objetivo a maximizar ou minimizar."
+        }
+        "Solver ran out of evaluations." => "O Solver esgotou as avaliações.",
+        "The Sensitivity report needs an optimal solution: these values are not optimal for the model. Solve it first." => {
+            "O relatório de Sensibilidade precisa de uma solução ótima: estes valores não são ótimos para o modelo. Resolva-o primeiro."
+        }
+        "The model isn't linear in the variable cells, so Simplex LP can't report its sensitivity." => {
+            "O modelo não é linear nas células variáveis, então o LP Simplex não pode informar a sensibilidade dele."
+        }
+        "Solver could not find an optimal basis for the Sensitivity report." => {
+            "O Solver não encontrou uma base ótima para o relatório de Sensibilidade."
+        }
+        "The Sensitivity report needs the values at the Simplex LP solution: these values are another optimal solution, whose ranges differ. Solve the model with Simplex LP first." => {
+            "O relatório de Sensibilidade precisa dos valores da solução do LP Simplex: estes valores são outra solução ótima, com intervalos diferentes. Resolva o modelo com o LP Simplex primeiro."
+        }
+        "The Sensitivity report of this nonlinear model has too many binding constraints to work out in reasonable time." => {
+            "O relatório de Sensibilidade deste modelo não linear tem restrições ativas demais para ser calculado em tempo razoável."
+        }
+        "the list range is too large" => "o intervalo da lista é grande demais",
+        "the criteria range is too large" => "o intervalo de critérios é grande demais",
+        "the extract range exceeds the worksheet" => "o intervalo de extração passa do limite da planilha",
+        "The extract range can't overlap the list range." => "O intervalo de extração não pode se sobrepor ao intervalo da lista.",
+        "too many sources (255 max)" => "há origens demais (no máximo 255)",
+        "the sources are too large" => "as origens são grandes demais",
+        "The consolidated data doesn't fit below and right of the destination." => "Os dados consolidados não cabem abaixo e à direita do destino.",
+        "the name is too long (255 characters max)" => "o nome é longo demais (no máximo 255 caracteres)",
+        "no changing cells" => "não há células variáveis",
+        "too many scenarios" => "há cenários demais",
+        "no such scenario" => "esse cenário não existe",
+        "There are no scenarios on this sheet." => "Não há cenários nesta planilha.",
+        "result cells must be on the scenarios' sheet" => "as células de resultado devem estar na planilha dos cenários",
+        "The macro debugger runs on its own, not as a step of a script or macro." => {
+            "O depurador de macros é executado sozinho, não como etapa de um script ou macro."
+        }
+        "A macro name cannot hold line breaks or other control characters." => {
+            "O nome de uma macro não pode ter quebras de linha nem outros caracteres de controle."
+        }
+        "'Name:' needs a defined name after it." => "'Name:' precisa de um nome definido depois dele.",
+        "'Output' is used, but the macro has no output anchor." => "'Output' é usado, mas a macro não tem âncora de saída.",
+        "The step's parameters nest too deeply." => "Os parâmetros da etapa têm níveis demais.",
+        "Nothing was changed." => "Nada foi alterado.",
+        "The workbook was closed." => "A pasta de trabalho foi fechada.",
+        "Shifting can't make room: the macro deletes sheets or objects." => "Deslocar não abre espaço: a macro exclui planilhas ou objetos.",
+        "Shifting can't make room: the macro writes more cells than the footprint can follow." => {
+            "Deslocar não abre espaço: a macro grava mais células do que a verificação consegue acompanhar."
+        }
+        "it takes no inputs." => "ela não recebe entradas.",
+        "The PivotTable report is out of date. Refresh it first." => "O relatório de Tabela Dinâmica está desatualizado. Atualize-o primeiro.",
+        "The PivotTable report will not fit on the sheet." => "O relatório de Tabela Dinâmica não cabe na planilha.",
+        "The PivotTable report is too large." => "O relatório de Tabela Dinâmica é grande demais.",
+        "A macro needs a name." => "A macro precisa de um nome.",
+        "A macro name can't hold line breaks or other control characters." => {
+            "O nome de uma macro não pode ter quebras de linha nem outros caracteres de controle."
+        }
+        "A macro can declare at most 64 inputs." => "Uma macro pode declarar no máximo 64 entradas.",
+        "the stored password hash is damaged" => "a senha armazenada está danificada",
+        "This workbook has more equations than are laid out at once; edit this equation to lay it out." => {
+            "Esta pasta de trabalho tem mais equações do que é possível mostrar de uma vez; edite esta equação para mostrá-la."
+        }
+        "A sheet name can't be blank." => "O nome da planilha não pode ficar em branco.",
+        "A sheet name can't be longer than 31 characters." => "O nome da planilha não pode ter mais de 31 caracteres.",
+        "A sheet name can't contain any of these characters: : \\ / ? * [ ]" => {
+            "O nome da planilha não pode conter nenhum destes caracteres: : \\ / ? * [ ]"
+        }
+        "A sheet name can't begin or end with an apostrophe." => "O nome da planilha não pode começar nem terminar com apóstrofo.",
+        "\"History\" is a reserved name." => "\"History\" é um nome reservado.",
+        "That name is already taken. Try a different one." => "Esse nome já está em uso. Tente outro.",
+        "formula is nested too deeply" => "a fórmula tem níveis demais",
+        "expected ! after sheet name" => "falta ! depois do nome da planilha",
+        "unknown error literal" => "valor de erro desconhecido",
+        "unbalanced [" => "falta fechar o colchete [",
+        "too many arguments" => "há argumentos demais",
+        "invalid 3-D reference" => "referência 3D inválida",
+        "array rows must have the same length" => "as linhas da matriz devem ter o mesmo comprimento",
+        "a structured reference names at most two columns" => "uma referência estruturada cita no máximo duas colunas",
         _ => return None,
     })
 }

@@ -1323,7 +1323,7 @@ fn status_line(app: &SheetApp, ui: &mut Ui, ed: &Editor, t: &Tokens) {
                 ui.add(egui::Label::new(egui::RichText::new(p).monospace().color(t.text)).truncate());
             });
         } else if let Some(e) = cur["paramsError"].as_str() {
-            ui.label(egui::RichText::new(e).color(t.danger));
+            ui.label(egui::RichText::new(crate::i18n::current(ui.ctx()).tr_error(e)).color(t.danger));
         }
         let changed: Vec<&str> = st["changed"].as_array().into_iter().flatten().filter_map(Json::as_str).take(6).collect();
         ui.label(
@@ -1336,6 +1336,7 @@ fn status_line(app: &SheetApp, ui: &mut Ui, ed: &Editor, t: &Tokens) {
         );
     } else if let Some(text) = &ed.outcome {
         let bad = !ed.errors.is_empty() || ed.check.as_ref().is_some_and(|c| c["ok"] == false);
+        let text = crate::i18n::current(ui.ctx()).tr_error(text);
         ui.add(egui::Label::new(egui::RichText::new(text).color(if bad { t.danger } else { t.text })).wrap());
     } else {
         ui.label(
@@ -1447,6 +1448,7 @@ fn step_list(app: &mut SheetApp, ui: &mut Ui, ed: &mut Editor, debugging: bool) 
                 let c = pos2(rect.right() - 36.0, rect.center().y);
                 p.circle_filled(c, 7.0, t.danger);
                 p.text(c, egui::Align2::CENTER_CENTER, "!", theme::ui_bold(11.0), t.window);
+                let err = crate::i18n::current(ui.ctx()).tr_error(&err);
                 ui.interact(Rect::from_center_size(c, vec2(16.0, 16.0)), Id::unique(("me_err", &row.key)), Sense::hover()).on_hover_text(err);
             }
             // Enabled.
@@ -1862,7 +1864,7 @@ fn step_tab(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, ed: &mut Editor) {
         }
     });
     if let Some(e) = ed.errors.get(&path).cloned().or_else(|| static_error(&ed.draft, &st)) {
-        ui.label(egui::RichText::new(e).color(t.danger));
+        ui.label(egui::RichText::new(crate::i18n::current(ui.ctx()).tr_error(&e)).color(t.danger));
     }
     ui.add_space(4.0);
     match st.kind.clone() {
