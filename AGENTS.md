@@ -139,6 +139,9 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   `cargo xtask i18n-report` (and a test) fails; what stays in English on purpose is listed, with the reason, in
   `xtask/src/i18n_report.rs`. The same goes for the label and the menu path of a new engine command: the engine keeps them in
   English, `ui-egui/src/command_names.rs` names them, and the ribbon and the search give a command the same name.
+- **Never translate inside `widget_info`, `ctx.data`, `ctx.input` and the like**: egui runs those closures with its context locked,
+  `tr(ui, …)` locks it again, and the app freezes (in `widget_info`, only for who has a screen reader on). Make the text before; a
+  test reads the sources for it.
 
 ## Build
 ```
