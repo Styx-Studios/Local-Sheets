@@ -2539,6 +2539,13 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "A referência não é válida. Selecione uma célula em um intervalo com colunas rotuladas."
         }
         "Select a cell inside a table first, or pass `table`." => "Selecione primeiro uma célula dentro de uma tabela.",
+        // The question before a macro runs: the engine's reasons, each completing "It …".
+        "Run macro '{name}'? It {asks}." => "Executar a macro '{name}'? Ela {asks}.",
+        "came with a workbook you opened" => "veio com uma pasta de trabalho que você abriu",
+        "runs {command}, which {what}" => "executa {command}, que {what}",
+        "writes a file" => "grava um arquivo",
+        "reads a file" => "lê um arquivo",
+        "{list} and {last}" => "{list} e {last}",
         _ => return None,
     })
 }

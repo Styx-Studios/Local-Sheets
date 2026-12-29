@@ -5,9 +5,11 @@
 //! through the `macro.*` and `automate.*` commands.
 
 use egui::{Sense, Ui, vec2};
+use localsheets_engine::macros::run::{self, Ask};
 use serde_json::{Value as Json, json};
 
 use crate::dialogs::Dialog;
+use crate::i18n::Language;
 use crate::theme::{self, Tokens};
 use crate::widgets::tr;
 use crate::{SheetApp, answer_keys};
@@ -84,7 +86,7 @@ pub fn toggle_recording(app: &mut SheetApp) {
 }
 
 /// "1 step", "7 steps".
-fn step_count(lang: crate::i18n::Language, n: u64) -> String {
+fn step_count(lang: Language, n: u64) -> String {
     lang.tr(if n == 1 { "{n} step" } else { "{n} steps" }).replace("{n}", &n.to_string())
 }
 
@@ -136,12 +138,32 @@ fn question_text(e: &str, prefix: &str) -> Option<String> {
     Some(rest.split_once(" (run again with").map(|(q, _)| q).unwrap_or(rest).to_string())
 }
 
+/// "Run macro 'Import'? It came with a workbook you opened and runs data.fromTextCsv, which reads a
+/// file.", in the interface language: the engine's own question, worded from its data.
+fn approval_question(lang: Language, name: &str, asks: &[Ask]) -> String {
+    let asks: Vec<String> = asks
+        .iter()
+        .map(|ask| match ask {
+            Ask::Why(why) => lang.tr(why).to_owned(),
+            Ask::Runs { command, what } => lang.tr("runs {command}, which {what}").replace("{command}", command).replace("{what}", lang.tr(what)),
+        })
+        .collect();
+    let asks = match asks.as_slice() {
+        [first @ .., last] if !first.is_empty() => lang.tr("{list} and {last}").replace("{list}", &first.join(", ")).replace("{last}", last),
+        only => only.concat(),
+    };
+    // The name comes from the file and is put in last: nothing in it is taken for a placeholder.
+    lang.tr("Run macro '{name}'? It {asks}.").replace("{asks}", &asks).replace("{name}", name)
+}
+
 /// Turns a question from command `id` into a prompt whose buttons run it again: Run for a macro
 /// that needs approval; Overwrite, Shift Down or Shift Right for a macro whose output would land
 /// on data; OK (`overwrite: true`) for anything else. False when `e` is not a question.
 pub fn ask(app: &mut SheetApp, title: &str, id: &str, params: &Json, e: &str) -> bool {
     let (text, choices) = if let Some(q) = question_text(e, "approve: ") {
-        (q, vec![("Run".to_string(), json!({"approve": true}))])
+        let asked = params["name"].as_str().and_then(|name| run::asks(&app.session, name)).filter(|(_, asks)| !asks.is_empty());
+        let text = asked.map_or(q, |(name, asks)| approval_question(app.ui.language, &name, &asks));
+        (text, vec![("Run".to_string(), json!({"approve": true}))])
     } else if let Some(q) = question_text(e, "confirm: ") {
         if id.starts_with("macro.") {
             // The engine's hint for programs ("run again with onConflict …") becomes the buttons.
@@ -691,6 +713,40 @@ pub fn record_dialog(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, open: &mut
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A workbook someone else made, whose macro reads a file and writes another.
+    fn session_with_a_macro_that_asks() -> localsheets_engine::Session {
+        let mut session = localsheets_engine::Session::new();
+        let mut workbook = localsheets_engine::model::Workbook::new();
+        workbook.macros.push(localsheets_engine::model::Macro {
+            name: "{asks} & Table".into(),
+            permissions: vec!["data.fromTextCsv".into(), "file.exportCsv".into()],
+            steps: vec![
+                localsheets_engine::model::Step::command("cell.set", json!({"cell": "A1", "input": "1"})),
+                localsheets_engine::model::Step::command("file.exportCsv", json!({"path": "b.csv"})),
+                localsheets_engine::model::Step::command("data.fromTextCsv", json!({"path": "a.csv"})),
+            ],
+            ..Default::default()
+        });
+        session.add_document(localsheets_engine::DocState::new(workbook, None, "Theirs".into(), localsheets_engine::Trust::FromFile));
+        session
+    }
+
+    /// Before a macro runs, the person reads what it does in their language, and the English is the
+    /// engine's own, which agents read.
+    #[test]
+    fn the_approval_says_what_the_macro_does_in_the_interface_language() {
+        let mut session = session_with_a_macro_that_asks();
+        let name = "{asks} & Table";
+        let error = session.execute("macro.run", json!({"name": name})).unwrap_err().to_string();
+        let (name, asks) = run::asks(&session, name).unwrap();
+        assert_eq!(question_text(&error, "approve: "), Some(approval_question(Language::En, &name, &asks)));
+        assert_eq!(
+            approval_question(Language::PtBr, &name, &asks),
+            "Executar a macro '{asks} & Table'? Ela veio com uma pasta de trabalho que você abriu, \
+             executa data.fromTextCsv, que lê um arquivo e executa file.exportCsv, que grava um arquivo."
+        );
+    }
 
     #[test]
     fn questions_are_read_from_the_error() {

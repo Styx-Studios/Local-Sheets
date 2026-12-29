@@ -118,3 +118,15 @@ fn a_ready_made_header_is_in_portuguese_on_the_list_and_on_the_sheet() {
     let header = h.state().session.active().and_then(|doc| doc.wb.active()).map(|sheet| sheet.print.header.clone());
     assert_eq!(header.as_deref(), Some("&CPágina &P de &N"));
 }
+
+/// A macro is asked about before it reads or writes a file: what it does is said in Portuguese.
+#[test]
+fn the_question_before_a_macro_runs_is_in_portuguese() {
+    let mut h = portuguese();
+    let step = json!({"command": "file.exportCsv", "params": {"path": "never-written.csv"}});
+    h.state_mut().run("macro.save", json!({"macro": {"name": "Export", "permissions": ["file.exportCsv"], "steps": [step]}})).unwrap();
+    localsheets_ui_egui::macro_ui::run_macro(h.state_mut(), "Export");
+    h.run_steps(3);
+    let text = "Executar a macro 'Export'? Ela executa file.exportCsv, que grava um arquivo.";
+    assert!(h.query_all_by_label(text).next().is_some(), "{:?}", h.state().macros.question);
+}

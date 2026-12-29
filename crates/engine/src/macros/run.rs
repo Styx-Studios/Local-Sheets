@@ -119,9 +119,37 @@ fn json_bytes(v: &Json) -> u64 {
 
 // ---------------------------------------------------------------- gate
 
+/// Why a macro runs only once the person approves it, in the order the question lists them. As text
+/// ("runs data.fromTextCsv, which reads a file") it completes "It …".
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Ask {
+    /// Where it is from ("came with a workbook you opened").
+    Why(String),
+    /// A command in its permissions, and what that does ("reads a file").
+    Runs { command: String, what: String },
+}
+
+impl std::fmt::Display for Ask {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Ask::Why(why) => f.write_str(why),
+            Ask::Runs { command, what } => write!(f, "runs {command}, which {what}"),
+        }
+    }
+}
+
+/// The name of macro `name` of the active workbook and what the person must approve in it: the data
+/// of the question an [`EngineError::Approve`] asks in English, for a front end to ask in another
+/// language. `None` when there is no such macro or it can't run at all.
+pub fn asks(s: &Session, name: &str) -> Option<(String, Vec<Ask>)> {
+    let d = s.active()?;
+    let m = super::find(&d.wb, name).and_then(|i| d.wb.macros.get(i))?;
+    Some((m.name.clone(), gate(m, d.trust).ok()?))
+}
+
 /// Checks every enabled step against the policy: denied commands and undeclared file access are
 /// errors; otherwise returns what the person must approve (empty when nothing).
-pub fn gate(m: &Macro, trust: Trust) -> Result<Vec<String>> {
+pub fn gate(m: &Macro, trust: Trust) -> Result<Vec<Ask>> {
     let mut asks = BTreeSet::new();
     let mut err = None;
     walk_enabled(&m.steps, "", &mut |path, id, params| {
@@ -131,11 +159,11 @@ pub fn gate(m: &Macro, trust: Trust) -> Result<Vec<String>> {
         match macro_policy(id, params, trust) {
             Policy::Allow => {}
             Policy::Ask(why) => {
-                asks.insert(why);
+                asks.insert(Ask::Why(why));
             }
             Policy::NeedsPermission(what) => {
                 if m.permissions.iter().any(|p| p == id) {
-                    asks.insert(format!("runs {id}, which {what}"));
+                    asks.insert(Ask::Runs { command: id.to_string(), what });
                 } else {
                     err = Some(format!("Step {path} ({id}) {what}. Add {id} to the macro's permissions to allow it."));
                 }
@@ -174,7 +202,7 @@ fn child_path(prefix: &str, i: usize) -> String {
 
 /// Approves the macro for this session when `approve` is set, or asks (an
 /// [`EngineError::Approve`]) when it needs approval it doesn't have.
-pub fn approve(s: &mut Session, m: &Macro, doc: u64, asks: &[String], approve: bool) -> Result<()> {
+pub fn approve(s: &mut Session, m: &Macro, doc: u64, asks: &[Ask], approve: bool) -> Result<()> {
     if asks.is_empty() {
         return Ok(());
     }
@@ -186,7 +214,11 @@ pub fn approve(s: &mut Session, m: &Macro, doc: u64, asks: &[String], approve: b
         s.macro_approvals.insert(key);
         return Ok(());
     }
-    Err(EngineError::Approve(format!("Run macro '{}'? It {}.", m.name, join_and(asks))))
+    Err(EngineError::Approve(format!("Run macro '{}'? It {}.", m.name, join_and(&texts(asks)))))
+}
+
+fn texts(asks: &[Ask]) -> Vec<String> {
+    asks.iter().map(Ask::to_string).collect()
 }
 
 fn join_and(items: &[String]) -> String {
@@ -1597,7 +1629,7 @@ pub fn check(s: &mut Session, name: &str, p: &Json) -> Result<Json> {
     let approved = s.macro_approvals.contains(&(doc, super::fingerprint(&m)));
     if !asks.is_empty() && !approved {
         // Nothing from an unapproved macro runs, not even in a dry run.
-        out["needsApproval"] = json!(asks);
+        out["needsApproval"] = json!(texts(&asks));
     }
     let prepared = match prepare(s, &m, p.get("inputs")) {
         Ok(pr) => pr,

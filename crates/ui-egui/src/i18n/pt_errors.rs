@@ -259,8 +259,6 @@ pub(super) const PIECES: &[(&str, &str)] = &[
     ("macros don't record or run other macros", "macros não gravam nem executam outras macros"),
     ("a macro is undone as one step after it runs", "uma macro é desfeita de uma só vez, depois de executada"),
     ("macros don't open, hide or show windows", "macros não abrem, ocultam nem mostram janelas"),
-    ("writes a file", "grava um arquivo"),
-    ("reads a file", "lê um arquivo"),
     ("{id} {what}. Add it to the macro's permissions to allow it.", "{id} {what*}. Adicione-o às permissões da macro para permitir."),
     // Where a run was.
     ("step {} ({})", "etapa {0} ({1*})"),
