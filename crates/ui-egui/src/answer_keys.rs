@@ -31,13 +31,66 @@ const LEFT_DOWN: f64 = 1.2;
 /// The keys that answer: the one a question heard means nothing else until it goes up.
 const KEYS: [Key; 3] = [Key::Enter, Key::Space, Key::Escape];
 
+/// An Enter that may still be down from a system dialog.
+#[derive(Clone, Copy)]
+struct FromDialog {
+    /// The last sign that it is down: the dialog's end, the window having the keyboard back, then each press.
+    down_at: f64,
+    /// The keyboard has not come back from the dialog yet. Coming back from anywhere else says nothing of
+    /// the key.
+    returning: bool,
+    /// The pass before this one is the one that was told. The dialog holds that pass, whose clock can be the
+    /// one from before it opened.
+    just_told: bool,
+}
+
 #[derive(Clone, Copy, Default)]
 struct Held {
-    /// The last sign that Enter is down since a system dialog: the dialog's end, the window having the
-    /// keyboard back, then each press.
-    from_dialog: Option<f64>,
+    from_dialog: Option<FromDialog>,
     /// By place in [`KEYS`]: a question heard the press, and the key has not gone up.
     spent: [bool; KEYS.len()],
+}
+
+impl Held {
+    /// A pass starts at `now`: a dialog closed since the last one, or the one before may be long gone.
+    fn dialog(&mut self, closed: bool, now: f64) {
+        if closed {
+            self.from_dialog = Some(FromDialog { down_at: now, returning: true, just_told: true });
+        } else if let Some(from) = &mut self.from_dialog
+            && !std::mem::take(&mut from.just_told)
+            && now - from.down_at >= LEFT_DOWN
+        {
+            self.from_dialog = None;
+        }
+    }
+
+    /// The window lost the keyboard. egui forgets what is down, so the next press is new. The dialog itself
+    /// took it, if it is not back from there yet.
+    fn away(&mut self) {
+        self.spent = Default::default();
+        self.from_dialog = self.from_dialog.filter(|from| from.returning);
+    }
+
+    /// The window has the keyboard back. `true`: from a system dialog.
+    fn back(&mut self, now: f64) -> bool {
+        let Some(from) = self.from_dialog.as_mut().filter(|from| from.returning) else { return false };
+        from.down_at = now;
+        true
+    }
+
+    /// Enter went down or up. `true`: it is the one that closed a system dialog.
+    fn enter(&mut self, pressed: bool, now: f64) -> bool {
+        match &mut self.from_dialog {
+            Some(from) if pressed && now - from.down_at < LEFT_DOWN => {
+                from.down_at = now;
+                true
+            }
+            _ => {
+                self.from_dialog = None;
+                false
+            }
+        }
+    }
 }
 
 fn held_id() -> Id {
@@ -73,25 +126,20 @@ pub(crate) fn begin_pass(ctx: &Context, after_dialog: bool) {
     let mut held = ctx.data(|d| d.get_temp::<Held>(held_id())).unwrap_or_default();
     ctx.input_mut(|i| {
         let now = i.time;
-        if after_dialog {
-            held.from_dialog = Some(now);
-        }
+        held.dialog(after_dialog, now);
+        // Two dialogs in a row give the keyboard back twice in one pass, so it is over only at the end.
+        let mut back = false;
         // A press and a release can share a pass, so they are read in order.
         let mut gone = Vec::new();
         for (at, event) in i.events.iter().enumerate() {
             match event {
-                Event::WindowFocused(true) if held.from_dialog.is_some() => held.from_dialog = Some(now),
-                // egui forgets what is down, so the next press is new.
-                Event::WindowFocused(false) => held.spent = Default::default(),
+                Event::WindowFocused(true) => back |= held.back(now),
+                Event::WindowFocused(false) => held.away(),
                 Event::Key { key, pressed, repeat, .. } => {
                     let Some(place) = place_of(*key) else { continue };
-                    if *key == Key::Enter {
-                        if *pressed && held.from_dialog.is_some_and(|since| now - since < LEFT_DOWN) {
-                            held.from_dialog = Some(now);
-                            gone.push(at);
-                            continue;
-                        }
-                        held.from_dialog = None;
+                    if *key == Key::Enter && held.enter(*pressed, now) {
+                        gone.push(at);
+                        continue;
                     }
                     if *pressed && *repeat && held.spent[place] {
                         gone.push(at);
@@ -101,6 +149,9 @@ pub(crate) fn begin_pass(ctx: &Context, after_dialog: bool) {
                 }
                 _ => {}
             }
+        }
+        if back && let Some(from) = &mut held.from_dialog {
+            from.returning = false;
         }
         let space = gone.iter().any(|at| matches!(i.events.get(*at), Some(Event::Key { key: Key::Space, .. })));
         let mut at = 0;

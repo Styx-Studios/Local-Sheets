@@ -334,20 +334,26 @@ fn enter(pressed: bool) -> Event {
     Event::Key { key: Key::Enter, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE }
 }
 
+/// One pass at `time`, `dialog` closed right before it: how many presses of Enter are left to answer with.
+fn pass(ctx: &Context, time: f64, events: Vec<Event>, dialog: bool) -> usize {
+    let mut left = 0;
+    ctx.run_ui(egui::RawInput { time: Some(time), events, ..Default::default() }, |ui| {
+        begin_pass(ui.ctx(), dialog);
+        left = ui.input(|i| i.num_presses(Key::Enter));
+    })
+    .textures_delta
+    .clear();
+    left
+}
+
+const AWAY: Event = Event::WindowFocused(false);
+const BACK: Event = Event::WindowFocused(true);
+
 /// The key went up before the window had the keyboard back, so nothing says it did.
 #[test]
 fn enter_answers_again_some_time_after_a_system_dialog() {
     let ctx = Context::default();
-    let pass = |time: f64, events: Vec<Event>, dialog: bool| {
-        let mut left = 0;
-        ctx.run_ui(egui::RawInput { time: Some(time), events, ..Default::default() }, |ui| {
-            begin_pass(ui.ctx(), dialog);
-            left = ui.input(|i| i.num_presses(Key::Enter));
-        })
-        .textures_delta
-        .clear();
-        left
-    };
+    let pass = |time, events, dialog| pass(&ctx, time, events, dialog);
     pass(1.0, vec![Event::WindowFocused(false), Event::WindowFocused(true)], true);
     assert_eq!(pass(1.5, vec![enter(true)], false), 0, "it may be the one that closed the dialog");
     assert_eq!(pass(1.6, vec![enter(false), enter(true)], false), 1, "it went up");
@@ -357,6 +363,56 @@ fn enter_answers_again_some_time_after_a_system_dialog() {
     // Another program had the keyboard, not a dialog of the app's.
     pass(5.0, vec![enter(false), Event::WindowFocused(false)], false);
     assert_eq!(pass(5.1, vec![Event::WindowFocused(true), enter(true)], false), 1);
+}
+
+/// The dialog was confirmed with the mouse. Coming back from another program later is not coming back from it.
+#[test]
+fn enter_answers_when_the_window_comes_back_from_somewhere_else() {
+    // What the pass told of the dialog has: its focus events, or none (it never took the keyboard).
+    for of_dialog in [vec![AWAY, BACK], vec![]] {
+        let ctx = Context::default();
+        pass(&ctx, 1.0, of_dialog.clone(), true);
+        pass(&ctx, 10.0, vec![AWAY], false);
+        pass(&ctx, 12.0, vec![BACK], false);
+        assert_eq!(pass(&ctx, 12.5, vec![enter(true)], false), 1, "{of_dialog:?}: a real Enter was taken out");
+    }
+    // Nor is it right after the dialog.
+    let ctx = Context::default();
+    pass(&ctx, 1.0, vec![AWAY, BACK], true);
+    pass(&ctx, 1.3, vec![AWAY], false);
+    assert_eq!(pass(&ctx, 1.6, vec![BACK, enter(true)], false), 1);
+}
+
+/// The keyboard comes back in the pass that is told of the dialog or in a later one, whole or in halves, and
+/// the clock of the pass that was held by the dialog is from before it.
+#[test]
+fn the_enter_that_closed_a_system_dialog_answers_nothing_until_it_goes_up() {
+    for (told, then, at) in
+        [(vec![AWAY, BACK], vec![], 1.1), (vec![AWAY], vec![BACK], 1.1), (vec![], vec![AWAY, BACK], 1.1), (vec![], vec![AWAY, BACK], 30.0)]
+    {
+        let ctx = Context::default();
+        let case = format!("{told:?}, {then:?} at {at}");
+        pass(&ctx, 1.0, told, true);
+        pass(&ctx, at, then, false);
+        for held in 0..5 {
+            assert_eq!(pass(&ctx, at + 0.8 + f64::from(held), vec![enter(true)], false), 0, "{case}: press {held}");
+        }
+        pass(&ctx, at + 5.0, vec![enter(false)], false);
+        assert_eq!(pass(&ctx, at + 5.1, vec![enter(true)], false), 1, "{case}: a new press");
+    }
+}
+
+/// One dialog after the other, each told in its pass or both in the same one.
+#[test]
+fn the_enter_of_the_second_of_two_system_dialogs_answers_nothing() {
+    let ctx = Context::default();
+    pass(&ctx, 1.0, vec![AWAY, BACK], true);
+    pass(&ctx, 8.0, vec![AWAY, BACK], true);
+    assert_eq!(pass(&ctx, 9.0, vec![enter(true)], false), 0);
+
+    let ctx = Context::default();
+    pass(&ctx, 1.0, vec![AWAY, BACK, AWAY, BACK], true);
+    assert_eq!(pass(&ctx, 2.0, vec![enter(true)], false), 0);
 }
 
 // ── What goes on as it was ──────────────────────────────────────────────────────────────────────────────
