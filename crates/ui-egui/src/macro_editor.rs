@@ -29,7 +29,7 @@ use crate::dialogs::Dialog;
 use crate::icons::{self, Icon};
 use crate::theme::{self, Cat, Tokens};
 use crate::widgets::small_button;
-use crate::{SheetApp, dnd, macro_ui};
+use crate::{SheetApp, answer_keys, dnd, macro_ui};
 
 /// The inspector's tabs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -885,6 +885,11 @@ pub fn apply_debug(ed: &mut Editor, v: &Json) {
 
 // ---------------------------------------------------------------- the window
 
+/// The id of the editor's window.
+pub(crate) fn window_id() -> Id {
+    Id::unique("localsheets.macro_editor")
+}
+
 /// Draws the editor window. `open` turns false when it closes.
 pub fn window(app: &mut SheetApp, ctx: &egui::Context, d: &mut Dialog, open: &mut bool) {
     let Some(mut ed) = app.macros.editor.take() else {
@@ -920,7 +925,7 @@ pub fn window(app: &mut SheetApp, ctx: &egui::Context, d: &mut Dialog, open: &mu
     let mut win_open = true;
     ed.refs.drawn = false;
     egui::Window::new(format!("Macro: {}{dirty_mark}", ed.draft.name))
-        .id(Id::unique("localsheets.macro_editor"))
+        .id(window_id())
         .collapsible(false)
         .resizable(true)
         // Never larger than the app's window, so a narrow one keeps every control on screen.
@@ -1104,19 +1109,21 @@ fn ref_edit(app: &SheetApp, ui: &mut Ui, d: &mut Dialog, refs: &mut RefPick, key
 fn prompts(app: &mut SheetApp, ctx: &egui::Context, ed: &mut Editor, open: &mut bool) {
     if ed.ask_stop {
         let mut answer: Option<Option<bool>> = None;
-        egui::Modal::new(Id::unique("localsheets.macro_editor.stop")).show(ctx, |ui| {
+        let modal = Id::unique("localsheets.macro_editor.stop");
+        let turn = answer_keys::asking_modal(ctx, modal, modal);
+        egui::Modal::new(modal).show(ctx, |ui| {
             ui.set_width(360.0);
             ui.label(egui::RichText::new("Stop debugging").strong());
             ui.label("Keep the changes the macro has made so far? They are one undo step either way.");
             ui.add_space(8.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                if ui.button("Cancel").clicked() || answer_keys::escape(ctx, turn) {
                     answer = Some(None);
                 }
                 if ui.button("Undo Changes").clicked() {
                     answer = Some(Some(false));
                 }
-                if ui.button("Keep Changes").clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                if ui.button("Keep Changes").clicked() || answer_keys::enter(ctx, turn) {
                     answer = Some(Some(true));
                 }
             });
@@ -1142,18 +1149,20 @@ fn prompts(app: &mut SheetApp, ctx: &egui::Context, ed: &mut Editor, open: &mut 
     }
     if ed.ask_close {
         let mut answer: Option<Option<bool>> = None;
-        egui::Modal::new(Id::unique("localsheets.macro_editor.close")).show(ctx, |ui| {
+        let modal = Id::unique("localsheets.macro_editor.close");
+        let turn = answer_keys::asking_modal(ctx, modal, modal);
+        egui::Modal::new(modal).show(ctx, |ui| {
             ui.set_width(360.0);
             ui.label(egui::RichText::new(format!("Save changes to macro “{}”?", ed.draft.name)).strong());
             ui.add_space(8.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                if ui.button("Cancel").clicked() || answer_keys::escape(ctx, turn) {
                     answer = Some(None);
                 }
                 if ui.button("Don't Save").clicked() {
                     answer = Some(Some(false));
                 }
-                if ui.button("Save").clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                if ui.button("Save").clicked() || answer_keys::enter(ctx, turn) {
                     answer = Some(Some(true));
                 }
             });
@@ -1579,6 +1588,9 @@ pub fn new_step(item: &str) -> Step {
 
 fn picker(ui: &mut Ui, ed: &mut Editor) {
     let Some(pk) = ed.picker.as_mut() else { return };
+    // The Enter on Add Step that opened it picks nothing.
+    let place = Id::unique("localsheets.macro_editor.picker");
+    let turn = answer_keys::asking(ui.ctx(), ui.layer_id(), place, place);
     let t = Tokens::get(ui.ctx());
     ui.horizontal(|ui| {
         ui.label(egui::RichText::new(if pk.replace.is_some() { "Change the command" } else { "Add a step" }).strong());
@@ -1611,7 +1623,7 @@ fn picker(ui: &mut Ui, ed: &mut Editor) {
     if ui.input(|i| i.key_pressed(egui::Key::ArrowUp)) {
         pk.index = pk.index.saturating_sub(1);
     }
-    let mut chosen = crate::widgets::enter_pressed(ui).then_some(pk.index);
+    let mut chosen = answer_keys::enter(ui.ctx(), turn).then_some(pk.index);
     egui::ScrollArea::vertical().id_salt("me_pick_list").auto_shrink([false, false]).show(ui, |ui| {
         for (i, (id, label, menu)) in items.iter().enumerate() {
             let r = ui.add(egui::Button::selectable(i == pk.index, label.as_str()).min_size(vec2(ui.available_width(), 20.0)));

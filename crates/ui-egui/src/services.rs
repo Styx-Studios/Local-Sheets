@@ -1,3 +1,6 @@
+use std::cell::Cell;
+use std::rc::Rc;
+
 use super::printing;
 
 type PickSave = Box<dyn Fn(&str) -> Option<String>>;
@@ -44,6 +47,33 @@ pub struct Services {
     /// Web: hand PDF bytes to the browser's print flow directly (no download,
     /// no intermediate file) — opens the system print dialog on that PDF.
     pub print: Option<PrintPdf>,
+}
+
+impl Services {
+    /// Wraps the pickers that hold the app until their dialog closes, so that the flag returned is set
+    /// after each one: the key that closed it may still be down.
+    pub(crate) fn tell_after_dialogs(&mut self) -> Rc<Cell<bool>> {
+        let closed = Rc::new(Cell::new(false));
+        for picker in [&mut self.pick_open, &mut self.pick_picture] {
+            if let Some(pick) = picker.take() {
+                let closed = closed.clone();
+                *picker = Some(Box::new(move || {
+                    let picked = pick();
+                    closed.set(true);
+                    picked
+                }));
+            }
+        }
+        if let Some(pick) = self.pick_save.take() {
+            let closed = closed.clone();
+            self.pick_save = Some(Box::new(move |suggested: &str| {
+                let picked = pick(suggested);
+                closed.set(true);
+                picked
+            }));
+        }
+        closed
+    }
 }
 
 /// Shared queue of files read asynchronously (browser file picker, drag and drop).

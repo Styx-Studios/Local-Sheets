@@ -7,9 +7,9 @@
 use egui::{Sense, Ui, vec2};
 use serde_json::{Value as Json, json};
 
-use crate::SheetApp;
 use crate::dialogs::Dialog;
 use crate::theme::{self, Tokens};
+use crate::{SheetApp, answer_keys};
 
 /// Shortcut rules live in the engine, so the dialogs and `macro.record` agree.
 pub use localsheets_engine::macros::{RESERVED_SHORTCUTS, parse_shortcut, shortcut_conflict, shortcut_text};
@@ -202,22 +202,22 @@ pub fn question_box(app: &mut SheetApp, ctx: &egui::Context) {
         return;
     }
     let Some(q) = app.macros.question.clone() else { return };
+    let modal = egui::Id::unique("localsheets.macro_question");
+    let turn = answer_keys::asking_modal(ctx, modal, egui::Id::unique((&q.title, &q.text, &q.command)));
     let mut answer: Option<Option<Json>> = None;
-    egui::Modal::new(egui::Id::unique("localsheets.macro_question")).show(ctx, |ui| {
+    egui::Modal::new(modal).show(ctx, |ui| {
         ui.set_width(400.0);
         ui.label(egui::RichText::new(&q.title).strong());
         ui.add(egui::Label::new(&q.text).wrap());
         ui.add_space(8.0);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            if ui.button("Cancel").clicked() || answer_keys::escape(ctx, turn) {
                 answer = Some(None);
             }
             // Right to left: list the choices reversed, so the first one ends up next to Cancel
             // and Enter picks it.
             for (k, (label, extra)) in q.choices.iter().enumerate().rev() {
-                if ui.add(egui::Button::new(label.as_str()).min_size(vec2(72.0, 0.0))).clicked()
-                    || (k == 0 && ui.input(|i| i.key_pressed(egui::Key::Enter)))
-                {
+                if ui.add(egui::Button::new(label.as_str()).min_size(vec2(72.0, 0.0))).clicked() || (k == 0 && answer_keys::enter(ctx, turn)) {
                     answer = Some(Some(extra.clone()));
                 }
             }

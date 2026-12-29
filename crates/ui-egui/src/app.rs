@@ -27,7 +27,8 @@ mod view;
 
 impl SheetApp {
     /// Constructs a `SheetApp` with default UI, grid, printing, control and screenshot state and the caller's session and services.
-    pub fn new(session: Session, services: Services) -> SheetApp {
+    pub fn new(session: Session, mut services: Services) -> SheetApp {
+        let after_system_dialog = services.tell_after_dialogs();
         SheetApp {
             session,
             ui: UiState::default(),
@@ -85,6 +86,7 @@ impl SheetApp {
             native_windows: false,
             arrange_windows: None,
             updates_rt: Default::default(),
+            after_system_dialog,
         }
     }
 
@@ -186,6 +188,7 @@ impl SheetApp {
             return;
         }
         let t0 = now_ms();
+        crate::answer_keys::begin_pass(&ctx, self.after_system_dialog.take());
         // A script may have switched windows since the last frame.
         self.follow_active_window();
         // This window's key tip request that waited for this frame (its tab or ribbon was just

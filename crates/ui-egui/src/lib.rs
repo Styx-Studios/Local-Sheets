@@ -16,6 +16,7 @@ pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
 
 pub mod ai;
 mod ai_paste;
+mod answer_keys;
 pub mod backstage;
 mod border_preview;
 mod cell_pictures;
@@ -343,6 +344,9 @@ pub struct SheetApp {
     pub arrange_windows: Option<(String, Vec<u64>)>,
     /// The update check, the startup prompt and a running self-update (desktop only).
     updates_rt: updates_ui::Runtime,
+    /// A system dialog closed since the last pass: the Enter that closed it may still be down (see
+    /// [`answer_keys::begin_pass`]).
+    after_system_dialog: std::rc::Rc<std::cell::Cell<bool>>,
 }
 
 /// Strips the engine's error prefixes for message boxes.

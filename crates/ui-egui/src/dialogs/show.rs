@@ -12,7 +12,8 @@ use super::paste::{paste_special, paste_special_shortcuts};
 use super::ref_edit::{RefLabel, SHEET_DELETED, end_pick, home_sheet_deleted, place_window, ref_edit, window_shown};
 use super::spelling::spelling;
 use super::zoom::zoom;
-use super::{Dialog, Field, Json, Key, Map, RefPick, SheetApp, json, vec2};
+use super::{Dialog, Field, Json, Map, RefPick, SheetApp, json, vec2};
+use crate::answer_keys;
 use localsheets_engine::model::PageOrder;
 
 /// Builds the command params from form values for dialogs that need translation.
@@ -157,8 +158,15 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     let Some(mut d) = app.dialog.take() else { return };
     d.age += 1;
     let home = app.ui_window();
+    let own_window = d.name == "macroEditor";
+    let window_id = if own_window { crate::macro_editor::window_id() } else { egui::Id::unique("dialog").with(&d.name) };
+    if d.age <= 1 {
+        // Another of the same kind may have been here in the last pass.
+        answer_keys::forget(ctx, window_id);
+    }
+    let turn = answer_keys::asking(ctx, egui::LayerId::new(egui::Order::Middle, window_id), window_id, window_id);
     // The macro step editor is a large resizable window of its own.
-    if d.name == "macroEditor" {
+    if own_window {
         let mut open = true;
         crate::macro_editor::window(app, ctx, &mut d, &mut open);
         if !open {
@@ -172,7 +180,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
         }
         return;
     }
-    if d.name == "pasteSpecial" {
+    if d.name == "pasteSpecial" && turn == answer_keys::Turn::Ours {
         paste_special_shortcuts(&mut d, ctx);
     }
     let mut open = true;
@@ -194,7 +202,6 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     // window's minimum (About is 660 pt against a 640 pt window), so the width is capped here and
     // the content wraps inside it instead of making the window unreachable on the sides.
     let width: f32 = width.min(ctx.content_rect().width() - 24.0).max(200.0);
-    let window_id = egui::Id::unique("dialog").with(&d.name);
     let window = egui::Window::new(app.ui.language.tr(&d.title))
         .id(window_id)
         .collapsible(false)
@@ -417,8 +424,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     window_shown(ctx, &mut d, collapsed.is_some(), shown.map(|r| r.response.rect));
     forward_open_urls(app, ctx);
     // Under a message, Escape closes the message alone.
-    let covered = app.message.is_some() || crate::widgets::modal_open_besides_message(ctx);
-    if (!covered && ctx.input(|i| i.key_pressed(Key::Escape))) || !win_open {
+    if (app.message.is_none() && answer_keys::escape(ctx, turn)) || !win_open {
         // In Solver Options, Escape (or closing the window) cancels the options only.
         if in_solver_options(&d) {
             cancel_solver_options(&mut d);
@@ -656,6 +662,10 @@ pub(super) fn form_fields(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                         } else {
                             ui.add(egui::TextEdit::singleline(&mut s).desired_width(320.0)).labelled_by(label.id)
                         };
+                        // A comment has lines; the other texts of this key are one that Enter confirms.
+                        if matches!(d.name.as_str(), "comment" | "note") {
+                            answer_keys::lines(&r);
+                        }
                         take_first_focus(d, &r);
                         if r.changed() {
                             d.values.insert(key.into(), json!(s));

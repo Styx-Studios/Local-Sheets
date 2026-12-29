@@ -3,11 +3,11 @@
 
 use egui::{Align2, Color32, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
-use crate::SheetApp;
 pub use crate::code_editor::{Lang, code_editor};
 use crate::i18n;
 use crate::icons::{self, Icon};
 use crate::theme::{self, Cat, Tokens};
+use crate::{SheetApp, answer_keys};
 
 /// Translates a label or tooltip for the language of the frame being drawn (English if untranslated).
 /// Ribbon chrome all flows through these widgets, so translating here localises it in one place.
@@ -596,9 +596,9 @@ fn message_box_id() -> egui::Id {
     egui::Id::unique("message_box")
 }
 
-/// Enter, for a dialog that it confirms: not under a modal, whose own button it presses.
+/// Enter, for the dialog `ui` is in, that it confirms (see [`answer_keys`]).
 pub(crate) fn enter_pressed(ui: &Ui) -> bool {
-    ui.memory(|m| m.is_above_modal_layer(ui.layer_id())) && ui.input(|i| i.key_pressed(egui::Key::Enter))
+    answer_keys::enter(ui.ctx(), answer_keys::turn_of(ui.ctx(), ui.layer_id().id))
 }
 
 /// Draws the modal warning/error message; OK, Enter or Esc clears it and restores editor focus when an edit exists.
@@ -606,6 +606,7 @@ pub fn message_box(app: &mut SheetApp, ctx: &egui::Context) {
     let Some((title, msg)) = app.message.clone() else { return };
     let title = app.ui.language.tr(&title).to_owned();
     let msg = app.ui.language.tr_error(&msg);
+    let turn = answer_keys::asking_modal(ctx, message_box_id(), egui::Id::unique((&title, &msg)));
     let mut close = false;
     egui::Modal::new(message_box_id()).show(ctx, |ui| {
         ui.set_width(380.0);
@@ -621,7 +622,7 @@ pub fn message_box(app: &mut SheetApp, ctx: &egui::Context) {
         });
         ui.add_space(8.0);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button("  OK  ").clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Escape)) {
+            if ui.button("  OK  ").clicked() || answer_keys::enter(ctx, turn) || answer_keys::escape(ctx, turn) {
                 close = true;
             }
         });
