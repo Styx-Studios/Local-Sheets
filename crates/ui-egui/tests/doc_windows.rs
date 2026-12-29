@@ -406,10 +406,7 @@ fn a_key_held_in_one_window_does_not_answer_the_question_of_another() {
         let (at_b, at_c) = (desk.viewport(b), desk.viewport(c));
         desk.events(at_b, [enter(true)]);
         assert_eq!(desk.app.session.active_window(), Some(c), "{dont_save}: B is answered, and C asks");
-        // Windows tells the window that loses the keyboard that every key went up, which they did not.
-        if desk.windows.viewport_of(b).is_some() {
-            desk.events(at_b, [enter(false), Event::WindowFocused(false)]);
-        }
+        assert!(desk.windows.viewport_of(b).is_none(), "{dont_save}: its window is gone, so nothing says there that the key went up");
         desk.events(at_c, [Event::WindowFocused(true), enter(true)]);
         for _ in 0..5 {
             desk.events(at_c, [enter(true)]);
