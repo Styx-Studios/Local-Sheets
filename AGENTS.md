@@ -96,6 +96,12 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   `widgets::enter_pressed` is how a dialog reads the Enter that confirms it. A new field or dialog over the sheet uses
   them.
 - **The question about saving** is opened by `open_dialog` alone, which puts the update's offer away: it is drawn over all.
+  A Save that leaves the workbook unsaved (called off, refused, a copy in another format) keeps the question there.
+- **A close the person asks for** (`file.close` and `window.close` through `run_or_alert`, and `request_quit`) loses nothing in
+  silence. `settle_drafts` first enters what is typed over the sheet (cell, text box, header or footer, a sheet's name), and what
+  the workbook refuses stops the close. `close_has_to_wait` says what has no question of its own: a dialog that takes
+  something (not Find or Go To), recorded steps, a reply not sent. A script's `run` asks nothing. A new kind of draft goes into
+  `Open::typing` and `settle_drafts`.
 - **The end of the Windows session** asks nothing and writes no file of the person's, with AutoSave on or off:
   `apps/localsheets/src/recovery.rs` writes a copy of every unsaved workbook of every window, on a thread, and waits 1.5
   seconds at most in each of the two phases. A cell or text box being typed goes into the copy alone. The next start opens the
@@ -110,6 +116,17 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   first change that no copy has starts the clock, only what changed since its copy is written, on the same thread, and an app
   with nothing to write asks for no frame. A copy replaces the one before by rename, after its bytes are on the disk. With
   the option on, a shutdown that is called off deletes no copy.
+
+## Keyboard over the sheet (`crates/ui-egui`)
+- **A question is confirmed only by a key given to it** (`answer_keys.rs`): an Enter, Space or Escape that was already down when
+  it appeared, a repeat of a held key, and what comes right after a dialog of the system do nothing. Enter is the default answer
+  only with the keyboard on an answer or on nothing. A new dialog, message or question goes through `answer_keys`.
+- **A menu the app draws with `egui::Area`** is in the registry of `app_menus.rs` (a test reads the sources for one that is not):
+  under it a plain key does not reach the sheet, Esc closes it, and a question that appears closes them all.
+- **A field the app also writes to** (a reference clicked, a function picked) tells its undo with `field_undo::Shown`, or `Ctrl+Z`
+  skips what the app wrote.
+- **A field that every window draws** takes its id from `widgets::field_of_window`: egui keeps the selection by id, and a window
+  without the keyboard would take it away from the one that has it.
 
 ## Build
 ```
