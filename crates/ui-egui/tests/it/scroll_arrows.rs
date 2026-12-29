@@ -60,6 +60,7 @@ fn disabled(h: &Harness, name: &str) -> bool {
 #[test]
 fn a_click_scrolls_one_row_or_column_and_leaves_the_selection_and_the_keyboard() {
     let mut h = harness(&[]);
+    let keyboard = h.ctx.memory(|m| m.focused());
     assert_eq!(first(&h), (0, 0));
     click(&mut h, "Scroll down");
     assert_eq!(first(&h), (1, 0));
@@ -73,7 +74,7 @@ fn a_click_scrolls_one_row_or_column_and_leaves_the_selection_and_the_keyboard()
     assert_eq!(first(&h), (1, 0));
 
     assert_eq!(h.state().session.active().unwrap().selection.active, CellRef::new(0, 0));
-    assert_eq!(h.ctx.memory(|m| m.focused()), None, "the arrows don't take the keyboard");
+    assert_eq!(h.ctx.memory(|m| m.focused()), keyboard, "the arrows don't take the keyboard");
     h.input_mut().events.push(Event::Text("7".into()));
     h.run_steps(2);
     assert!(h.state().editor.is_some(), "typing goes to the sheet");
@@ -105,6 +106,8 @@ fn holding_an_arrow_repeats_after_a_delay_and_stops_at_the_release() {
         h.run_steps(42);
         let held = line(&h);
         assert!((6..=16).contains(&held), "{name}: several steps in one second, not one a frame: {held}");
+        h.run_steps(60);
+        assert!((14..=26).contains(&(line(&h) - held)), "{name}: and as many in each second after that: {}", line(&h) - held);
 
         // Off the arrow it waits, and goes on when the pointer is back.
         h.input_mut().events.push(Event::PointerMoved(at - egui::vec2(80.0, 80.0)));

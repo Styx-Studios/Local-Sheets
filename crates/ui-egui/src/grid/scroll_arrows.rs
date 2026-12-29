@@ -36,8 +36,9 @@ pub(super) fn bar_arrows(ui: &egui::Ui, bar: Rect, vertical: bool, targets: [Opt
     };
     let rects = [Rect::from_min_size(bar.min, size), Rect::from_min_size(bar.max - size, size)];
     for (i, ((rect, name), target)) in rects.into_iter().zip(names).zip(targets).enumerate() {
-        // Not focusable: the keyboard stays with the sheet.
-        let resp = ui.interact(rect, ui.scope_id().with(("scroll_arrow", vertical, i)), Sense::CLICK);
+        // Not focusable: the keyboard stays with the sheet. The drag is for the hold: egui gives up a click that
+        // lasts, or whose pointer moves away, and the arrow would stop there.
+        let resp = ui.interact(rect, ui.scope_id().with(("scroll_arrow", vertical, i)), Sense::CLICK | Sense::DRAG);
         let name = tr(ui, name);
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, target.is_some(), name));
         if fires(ui, &resp) && target.is_some() {

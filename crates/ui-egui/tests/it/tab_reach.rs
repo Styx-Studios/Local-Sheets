@@ -122,6 +122,13 @@ fn reach_screens() -> Vec<Reach> {
     out
 }
 
+/// The arrows at the ends of the grid's scroll bars are the mouse's, as the bars are: a stop there would take the
+/// keyboard from the sheet, whose own keys scroll it.
+fn scroll_arrow(finding: &craft_a11y::Finding) -> bool {
+    matches!(finding.problem, craft_a11y::Problem::NotReached)
+        && ["Scroll up", "Scroll down", "Scroll left", "Scroll right"].contains(&finding.name.as_str())
+}
+
 #[test]
 fn tab_reaches_every_control() {
     let mut problems = Vec::new();
@@ -132,7 +139,7 @@ fn tab_reaches_every_control() {
             let mut h = harness();
             setup(&mut h);
             h.run_steps(4);
-            craft_a11y::not_reached_by_tab(&mut h, &options).into_iter().map(|f| f.to_string()).collect::<Vec<_>>()
+            craft_a11y::not_reached_by_tab(&mut h, &options).into_iter().filter(|f| !scroll_arrow(f)).map(|f| f.to_string()).collect::<Vec<_>>()
         }));
         match walked {
             Ok(findings) => problems.extend(findings.into_iter().map(|f| format!("{name}: {f}"))),
