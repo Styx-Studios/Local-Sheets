@@ -48,8 +48,11 @@ impl SheetApp {
             ed.window = self.session.active_window();
             self.editor = Some(ed);
             self.session.mode = localsheets_engine::Mode::Edit;
+            self.grid.ensure_visible |= !from_formula_bar;
             return;
         }
+        // The view may have been scrolled away from the cell: what is typed is seen, as in Excel.
+        self.grid.ensure_visible |= !from_formula_bar;
         let locale = self.ui.language.formula_locale();
         let current = if sh.cell_pictures.contains_key(&at) {
             String::new()

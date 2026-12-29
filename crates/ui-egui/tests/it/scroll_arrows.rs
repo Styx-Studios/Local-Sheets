@@ -227,3 +227,22 @@ fn a_bar_too_short_for_arrows_keeps_its_track() {
     }
     assert!(without, "the shortest windows have none");
 }
+
+/// As in Excel: what is typed goes in the active cell, and the view goes back to it.
+#[test]
+fn typing_after_scrolling_away_shows_the_active_cell() {
+    let mut h = harness(&[]);
+    for (typed, shows) in [(Event::Text("7".into()), true), (Event::PointerGone, false)] {
+        for _ in 0..40 {
+            click(&mut h, "Scroll down");
+        }
+        assert!(first(&h).0 > 30, "{:?}", first(&h));
+        h.event(typed);
+        h.run_steps(20);
+        assert_eq!(first(&h).0 == 0, shows, "{:?}", first(&h));
+        if shows {
+            assert_eq!(h.state().editor.as_ref().map(|e| (e.cell, e.text.as_str())), Some((CellRef::new(0, 0), "7")));
+            h.state_mut().cancel_edit();
+        }
+    }
+}
