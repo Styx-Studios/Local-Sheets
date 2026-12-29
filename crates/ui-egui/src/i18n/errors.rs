@@ -2,6 +2,8 @@
 //! up whole and can't hold these, so a language keeps them under the engine's own `format!` text,
 //! `There is no macro called '{name}'.`, which is matched against the message and filled in again.
 
+use std::cell::Cell;
+
 use super::Language;
 
 type Table = &'static [(&'static str, &'static str)];
@@ -21,6 +23,9 @@ pub(super) struct Messages {
 const DEPTH: u8 = 6;
 /// The longest message looked at: each frame that shows one words it again.
 const MAX_LEN: usize = 4096;
+/// How many texts are looked up in the tables for one message. What is still to be worded after that stays in
+/// English: a long message of nothing but short sentences took a third of a second.
+const MAX_LOOKS: u32 = 1000;
 /// How many sentences (or commas) in a row are tried as one message.
 const MAX_BREAKS: usize = 12;
 
@@ -49,53 +54,70 @@ impl Messages {
         if message.len() > MAX_LEN {
             return None;
         }
-        self.row(language, message, Place::Message, DEPTH)
+        Wording { messages: *self, language, looks: Cell::new(0) }.row(message, Place::Message, DEPTH)
     }
+}
 
+/// One message being worded.
+struct Wording {
+    messages: Messages,
+    language: Language,
+    /// How many texts were looked up in the tables.
+    looks: Cell<u32>,
+}
+
+impl Wording {
     /// One text, or several in a row ("… can't run. Nothing was changed."): the ones that are known
     /// are worded and the others stay.
-    fn row(&self, language: Language, text: &str, place: Place, depth: u8) -> Option<String> {
-        if let Some(worded) = self.one(language, text, place, depth) {
+    fn row(&self, text: &str, place: Place, depth: u8) -> Option<String> {
+        if depth == 0 || self.looks.get() > MAX_LOOKS {
+            return None;
+        }
+        if let Some(worded) = self.one(text, place, depth) {
             return Some(worded);
         }
         let mut breaks: Vec<(usize, usize)> =
             place.breaks().iter().flat_map(|(mark, kept)| text.match_indices(mark).map(move |(at, _)| (at + kept, at + mark.len()))).collect();
         breaks.sort_unstable();
-        let first = breaks.iter().take(MAX_BREAKS).find_map(|&(end, next)| Some((self.one(language, text.get(..end)?, place, depth)?, end, next)));
+        let first = breaks.iter().take(MAX_BREAKS).find_map(|&(end, next)| Some((self.one(text.get(..end)?, place, depth)?, end, next)));
         if let Some((worded, end, next)) = first {
             let rest = text.get(next..)?;
-            let rest = self.row(language, rest, place, depth).unwrap_or_else(|| rest.to_owned());
+            let rest = self.row(rest, place, depth).unwrap_or_else(|| rest.to_owned());
             return Some(format!("{worded}{}{rest}", text.get(end..next)?));
         }
         let (_, next) = *breaks.first()?;
-        let rest = self.row(language, text.get(next..)?, place, depth)?;
+        let rest = self.row(text.get(next..)?, place, depth)?;
         Some(format!("{}{rest}", text.get(..next)?))
     }
 
-    fn one(&self, language: Language, text: &str, place: Place, depth: u8) -> Option<String> {
+    fn one(&self, text: &str, place: Place, depth: u8) -> Option<String> {
         let depth = depth.checked_sub(1)?;
+        self.looks.set(self.looks.get().saturating_add(1));
+        if self.looks.get() > MAX_LOOKS {
+            return None;
+        }
         let look = |table: Table, apart: &str| {
             table.iter().find_map(|(english, local)| {
                 let values = captures(english, text)?;
                 // A value that holds what separates two texts is two of them, taken for one.
                 let one = |(name, value): &(String, &str)| !cites(local, name) || !(value.contains(apart) || value.contains('\n'));
-                if values.iter().all(one) { self.fill(language, local, &values, depth) } else { None }
+                if values.iter().all(one) { self.fill(local, &values, depth) } else { None }
             })
         };
         let worded = match place {
-            Place::Message => look(self.whole, ". "),
-            Place::Piece => look(self.whole, ". ").or_else(|| look(self.pieces, ", ")),
-            Place::Cells => look(self.cells, "; "),
+            Place::Message => look(self.messages.whole, ". "),
+            Place::Piece => look(self.messages.whole, ". ").or_else(|| look(self.messages.pieces, ", ")),
+            Place::Cells => look(self.messages.cells, "; "),
         };
         // What a macro writes over names sheets, which the catalog must not translate.
         if worded.is_some() || place == Place::Cells {
             return worded;
         }
-        language.known(text).map(str::to_owned)
+        self.language.known(text).map(str::to_owned)
     }
 
     /// `local` with each placeholder replaced by what the message has there.
-    fn fill(&self, language: Language, local: &str, values: &[(String, &str)], depth: u8) -> Option<String> {
+    fn fill(&self, local: &str, values: &[(String, &str)], depth: u8) -> Option<String> {
         let mut out = String::new();
         let mut rest = local;
         while let Some((before, after)) = rest.split_once('{') {
@@ -108,7 +130,7 @@ impl Messages {
                 Some('@') => Some(Place::Cells),
                 _ => None,
             };
-            let worded = place.and_then(|place| self.row(language, value, place, depth));
+            let worded = place.and_then(|place| self.row(value, place, depth));
             out.push_str(worded.as_deref().unwrap_or(value));
             rest = next;
         }
@@ -219,6 +241,42 @@ mod tests {
         );
         // What no one worded stays, beside what is.
         assert_eq!(portuguese("Something new. Nothing was changed."), "Something new. Nada foi alterado.");
+    }
+
+    /// The dearest messages there can be, for the time and the looks they take.
+    fn dearest() -> Vec<(&'static str, String)> {
+        let cut = |mut text: String| {
+            while text.len() > MAX_LEN {
+                text.pop();
+            }
+            text
+        };
+        vec![
+            ("sentences nobody knows", cut("ab. ".repeat(2000))),
+            ("one letter each", cut("a. ".repeat(2000))),
+            ("pieces of a formula error", cut(format!("There's a problem with this formula: {}", "a, ".repeat(2000)))),
+            ("sentences that are known", cut("Macro 'a' stopped. Nothing was changed. ".repeat(200))),
+            ("one in the other", cut("Macro 'a' stopped: Step 1 (b): We can't open 'c': ".repeat(200))),
+            (
+                "one in the other, with pieces",
+                cut(format!("{}{}", "Macro 'a' stopped: Step 1 (b): We can't open 'c': ".repeat(3), "a, b? c. ".repeat(600))),
+            ),
+            ("paragraphs", cut("a\n\n".repeat(2000))),
+        ]
+    }
+
+    /// One of them may be on the screen, and is worded in the frame that shows it first.
+    #[test]
+    fn no_message_takes_long_to_word() {
+        for (name, message) in dearest() {
+            let wording = Wording { messages: Language::PtBr.messages().unwrap(), language: Language::PtBr, looks: Cell::new(0) };
+            let shown = wording.row(&message, Place::Message, DEPTH);
+            assert!(wording.looks.get() <= MAX_LOOKS + 1 + MAX_BREAKS as u32, "{name}: {} looks", wording.looks.get());
+            assert!(shown.is_none_or(|text| !text.is_empty()), "{name}");
+        }
+        // Far longer than what a macro says, and worded to the end.
+        let long = "Something new. Nothing was changed. ".repeat(30);
+        assert_eq!(portuguese(long.trim_end()), "Something new. Nada foi alterado. ".repeat(30).trim_end());
     }
 
     #[test]
