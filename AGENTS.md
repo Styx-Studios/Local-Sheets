@@ -130,7 +130,8 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   it appeared, a repeat of a held key, and what comes right after a dialog of the system do nothing. Enter is the default answer
   only with the keyboard on an answer or on nothing. A new dialog, message or question goes through `answer_keys`.
 - **A menu the app draws with `egui::Area`** is in the registry of `app_menus.rs` (a test reads the sources for one that is not):
-  under it a plain key does not reach the sheet, Esc closes it, and a question that appears closes them all.
+  under it a plain key does not reach the sheet, Esc closes it, and a question that appears closes them all. The list of a
+  validation also has the arrows and Enter, and a character closes it and begins the cell's new content (`grid/editor.rs`).
 - **A field the app also writes to** (a reference clicked, a function picked) tells its undo with `field_undo::Shown`, or `Ctrl+Z`
   skips what the app wrote.
 - **A field that every window draws** takes its id from `widgets::field_of_window`: egui keeps the selection by id, and a window

@@ -235,6 +235,14 @@ impl Trace {
     }
 }
 
+impl GridState {
+    /// Opens the validation list of `cell`, on the item the cell has.
+    pub(crate) fn open_list(&mut self, cell: CellRef) {
+        self.list_picker = Some(cell);
+        self.list_item = Default::default();
+    }
+}
+
 #[derive(Default)]
 pub struct GridState {
     pub drag: Drag,
@@ -273,7 +281,9 @@ pub struct GridState {
     pub trace: Option<Trace>,
     pub renaming_tab: Option<usize>,
     pub rename_text: String,
+    /// The cell whose validation list is open (`open_list` opens it).
     pub list_picker: Option<CellRef>,
+    pub(crate) list_item: editor::ListItem,
     /// Open task pane: comments, watch, selection, formatChart.
     pub pane: Option<String>,
     /// Ink stroke being drawn (sheet points).

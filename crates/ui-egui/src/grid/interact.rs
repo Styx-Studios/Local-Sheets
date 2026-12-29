@@ -403,7 +403,7 @@ fn handle_press(app: &mut SheetApp, input: &InteractionInput<'_>) {
     if let Some(r) = validation_arrow(sh, geo, sel.active)
         && r.contains(p)
     {
-        app.grid.list_picker = Some(sel.active);
+        app.grid.open_list(sel.active);
         return;
     }
     // Filter dropdown buttons.

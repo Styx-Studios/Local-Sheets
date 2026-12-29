@@ -94,8 +94,9 @@ fn open(h: &mut App, area: &str) {
 fn the_keys_of_an_open_menu_do_not_reach_the_sheet_and_escape_closes_it() {
     let mut wrong = Vec::new();
     for menu in MENUS {
-        // Enter in the filter's menu is its Apply, and its search takes the letters.
-        if menu.area != "filter_menu" {
+        // Enter in the filter's menu is its Apply, and its search takes the letters. The list of a validation
+        // has the keys of the tests below.
+        if !["filter_menu", "dv_list"].contains(&menu.area) {
             let mut h = harness();
             open(&mut h, menu.area);
             use_the_keyboard(&mut h);
@@ -117,6 +118,130 @@ fn the_keys_of_an_open_menu_do_not_reach_the_sheet_and_escape_closes_it() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+fn key_event(key: Key, modifiers: Modifiers, pressed: bool) -> Event {
+    Event::Key { key, physical_key: None, pressed, repeat: false, modifiers }
+}
+
+/// Alt+Down, on the cell with the list.
+fn open_the_list(h: &mut App) {
+    h.key_press_modifiers(Modifiers::ALT, Key::ArrowDown);
+    h.run_steps(2);
+    assert_eq!(h.state().grid.list_picker, CellRef::parse("A2"), "Alt+Down opens the list");
+}
+
+fn list_open(h: &App) -> bool {
+    h.state().grid.list_picker.is_some()
+}
+
+/// The list starts at what the cell has, stops at its ends, and Enter chooses. Held down it goes no further.
+#[test]
+fn the_arrows_and_enter_choose_from_the_list_of_a_validation() {
+    for (moves, chosen) in [
+        (&[Key::ArrowDown][..], "Blue"),
+        (&[Key::ArrowDown, Key::ArrowDown, Key::ArrowDown][..], "Blue"),
+        (&[Key::ArrowDown, Key::ArrowUp, Key::ArrowUp][..], "Red"),
+        (&[][..], "Red"),
+    ] {
+        let mut h = harness();
+        open_the_list(&mut h);
+        for key in moves {
+            press(&mut h, *key);
+        }
+        assert_eq!((value(&h, "A2"), active(&h).as_str()), (Value::Text("Red".into()), "A2"), "{moves:?}: nothing is chosen yet");
+        for _ in 0..5 {
+            h.key_down(Key::Enter);
+            h.run_steps(1);
+        }
+        assert_eq!((value(&h, "A2"), active(&h).as_str()), (Value::Text(chosen.into()), "A2"), "{moves:?}");
+        assert!(!list_open(&h), "{moves:?}");
+        h.key_up(Key::Enter);
+        h.run_steps(1);
+        press(&mut h, Key::Enter);
+        assert_eq!(active(&h), "A3", "a new press is the sheet's");
+    }
+}
+
+/// With nothing of the list in the cell no item is Enter's before an arrow.
+#[test]
+fn enter_on_a_list_with_no_item_reached_only_closes_it() {
+    let mut h = harness();
+    press(&mut h, Key::Delete);
+    open_the_list(&mut h);
+    press(&mut h, Key::Enter);
+    assert_eq!((value(&h, "A2"), active(&h).as_str(), list_open(&h)), (Value::Empty, "A2", false));
+    open_the_list(&mut h);
+    press(&mut h, Key::ArrowDown);
+    press(&mut h, Key::Enter);
+    assert_eq!(value(&h, "A2"), Value::Text("Red".into()));
+}
+
+/// An Enter that comes with the keys that open the list, and its repeats: nobody has seen the list yet.
+#[test]
+fn an_enter_from_before_the_list_chooses_nothing() {
+    let mut h = harness();
+    let events = [
+        key_event(Key::ArrowDown, Modifiers::ALT, true),
+        key_event(Key::ArrowDown, Modifiers::ALT, false),
+        key_event(Key::ArrowDown, Modifiers::NONE, true),
+        key_event(Key::ArrowDown, Modifiers::NONE, false),
+        key_event(Key::Enter, Modifiers::NONE, true),
+    ];
+    h.input_mut().events.extend(events);
+    h.run_steps(1);
+    for _ in 0..4 {
+        h.key_down(Key::Enter);
+        h.run_steps(1);
+    }
+    assert!(list_open(&h));
+    assert_eq!((value(&h, "A2"), active(&h).as_str()), (Value::Text("Red".into()), "A2"));
+    h.key_up(Key::Enter);
+    h.run_steps(1);
+    press(&mut h, Key::Enter);
+    assert_eq!((value(&h, "A2"), list_open(&h)), (Value::Text("Blue".into()), false), "a new press chooses");
+}
+
+/// As in Excel: the first character is of the cell, not lost.
+#[test]
+fn a_character_closes_the_list_of_a_validation_and_begins_to_type() {
+    for (key, typed) in [(Key::X, "x"), (Key::Num7, "7")] {
+        let mut h = harness();
+        open_the_list(&mut h);
+        h.key_down(key);
+        h.event(Event::Text(typed.into()));
+        h.key_up(key);
+        h.run_steps(2);
+        assert!(!list_open(&h), "{typed}");
+        assert_eq!(h.state().editor.as_ref().map(|e| e.text.as_str()), Some(typed));
+        press(&mut h, Key::Escape);
+        assert_eq!(value(&h, "A2"), Value::Text("Red".into()), "{typed}");
+    }
+    // What writes no character is still nobody's.
+    let mut h = harness();
+    open_the_list(&mut h);
+    for key in [Key::Delete, Key::Backspace, Key::F2, Key::Tab] {
+        press(&mut h, key);
+    }
+    assert_eq!((value(&h, "A2"), active(&h).as_str(), h.state().editor.is_some()), (Value::Text("Red".into()), "A2", false));
+    assert!(list_open(&h));
+}
+
+/// A list longer than its popup follows the arrows.
+#[test]
+fn the_item_the_arrows_reach_is_in_view() {
+    let mut h = harness();
+    let items = (0..30).map(|i| format!("item {i}")).collect::<Vec<_>>().join(",");
+    h.state_mut().run("data.validation", json!({"range": "A2", "type": "list", "formula1": format!("\"{items}\"")})).unwrap();
+    open_the_list(&mut h);
+    let first = h.get_by_label("item 0").rect();
+    for _ in 0..21 {
+        press(&mut h, Key::ArrowDown);
+    }
+    h.run_steps(6);
+    let reached = h.get_by_label("item 20").rect();
+    // Eight rows, and the gaps between them.
+    assert!(reached.top() >= first.top() - 1.0 && reached.bottom() < first.top() + 8.0 * 26.0, "{reached:?}, and the list starts at {first:?}");
 }
 
 /// egui's own menus, which take no focus when the mouse opens them.

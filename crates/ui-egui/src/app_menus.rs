@@ -1,6 +1,7 @@
 //! The menus the app draws by itself over the sheet, with an `egui::Area` instead of `egui::Popup`. egui doesn't
 //! know they are menus and none takes the focus, so without a word from here their keys would act on the sheet
-//! behind: Delete on the cells, a letter or a digit over what the active one holds.
+//! behind: Delete on the cells, a letter or a digit over what the active one holds. The list of a validation has keys
+//! of its own (`grid::editor::list_key`): the character that closes it begins the cell's new content.
 //!
 //! A new one needs its row in [`MENUS`]: the test at the end reads every `Area::new` of the crate and fails until
 //! the row, or the reason for none, is there.

@@ -272,6 +272,12 @@ fn spend(ctx: &Context, heard: [bool; KEYS.len()]) {
     });
 }
 
+/// `key` did something outside a question, which closed what heard it: as if a question had, its repeats mean
+/// nothing until it goes up.
+pub(crate) fn used(ctx: &Context, key: Key) {
+    spend(ctx, KEYS.map(|k| k == key));
+}
+
 /// Whether `key` went down in this pass. The repeats of a held one don't count.
 fn went_down(ctx: &Context, key: Key) -> bool {
     ctx.input(|i| i.events.iter().any(|e| matches!(e, Event::Key { key: k, pressed: true, repeat: false, .. } if *k == key)))
@@ -294,7 +300,7 @@ pub(crate) fn enter(ctx: &Context, turn: Turn) -> bool {
     if lines.is_some() && lines == ctx.memory(|m| m.focused()) {
         return false;
     }
-    spend(ctx, KEYS.map(|key| key == Key::Enter));
+    used(ctx, Key::Enter);
     true
 }
 

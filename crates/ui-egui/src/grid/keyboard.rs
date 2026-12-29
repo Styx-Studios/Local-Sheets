@@ -1,3 +1,4 @@
+use super::editor::list_key;
 use super::geo::Geo;
 use super::menus::is_checkbox;
 use super::{CellRef, Drag, Sheet, SheetApp, json};
@@ -67,8 +68,9 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
         if app.asks() {
             return;
         }
-        // Under a menu a plain key is nobody's: it neither types over the cell nor deletes it.
-        if plain(&ev) && crate::app_menus::any_open(app, ctx) {
+        // Under a menu a plain key is nobody's: it neither types over the cell nor deletes it. A character is
+        // the cell's again when it closes the list of a validation.
+        if plain(&ev) && crate::app_menus::any_open(app, ctx) && !list_key(app, ctx, &ev, shortcut_pressed || shortcut_ran) {
             continue;
         }
         match ev {
