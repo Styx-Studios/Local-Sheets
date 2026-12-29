@@ -212,6 +212,38 @@ fn no_key_replaces_the_file_by_itself() {
     assert!(h.state().replace.is_none() && std::fs::read(&there).unwrap() != THERE);
 }
 
+/// The File view under a question hears nothing: Escape is the question's, and the next one the view's.
+#[test]
+fn escape_on_a_question_over_the_file_view_leaves_the_view() {
+    let folder = Folder::new();
+    folder.with("Book.xlsx");
+    for asked in ["the file in the way", "a macro"] {
+        let mut h = drawn(app(&folder.path("Book")));
+        h.state_mut().open_backstage(crate::backstage::Page::SaveAs);
+        h.run_steps(2);
+        let app = h.state_mut();
+        if asked == "a macro" {
+            app.macros.question = Some(crate::macro_ui::Question {
+                doc: app.session.active().unwrap().uid,
+                title: "Run Macro".into(),
+                text: "Run macro 'Put'?".into(),
+                command: "macro.run".into(),
+                params: json!({"name": "Put"}),
+                choices: vec![("Run".into(), json!({"approve": true}))],
+            });
+        } else {
+            app.run_or_alert("file.save", json!({}));
+        }
+        h.run_steps(3);
+        assert!(h.state().asks() && h.state().message.is_none(), "{asked}: {:?}", h.state().message);
+        press(&mut h, Key::Escape);
+        assert!(h.state().backstage.is_some(), "{asked}: the view closed");
+        assert!(!h.state().asks(), "{asked}: the question stayed");
+        press(&mut h, Key::Escape);
+        assert!(h.state().backstage.is_none(), "{asked}: the next Escape is the view's");
+    }
+}
+
 /// The question about saving waits behind this one: Replace answers both, Cancel leaves it there, and a copy
 /// is told from a save.
 #[test]

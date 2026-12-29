@@ -1,6 +1,11 @@
 use super::{Json, SheetApp, backstage, json, keytips};
 
 impl SheetApp {
+    /// Something is asked, or shown to be read: the keys are its own.
+    pub(crate) fn asks(&self) -> bool {
+        self.dialog.is_some() || self.message.is_some() || self.macros.question.is_some() || self.replace.is_some()
+    }
+
     pub(super) fn ribbon_keys(&mut self, ctx: &egui::Context) {
         let before = self.keytips.prefix().map(str::to_string);
         let enabled = self.editor.is_none()

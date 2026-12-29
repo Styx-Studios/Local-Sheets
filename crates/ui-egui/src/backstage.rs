@@ -244,9 +244,10 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
         });
     });
     bs.text_edit_focused = ctx.text_edit_focused();
+    // Everything that asks is drawn over the view and after it: the key would never get there.
     if !typing
-        && app.dialog.is_none()
-        && app.message.is_none()
+        && !app.asks()
+        && !crate::widgets::modal_open(&ctx)
         && !egui::Popup::is_any_open(&ctx)
         && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
     {

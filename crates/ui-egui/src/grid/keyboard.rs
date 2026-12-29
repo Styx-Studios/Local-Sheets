@@ -12,16 +12,11 @@ fn under_a_modal(ctx: &egui::Context, resp: &egui::Response) -> bool {
     modal
 }
 
-/// Something is asked, or shown to be read: the keys are its own.
-fn asks(app: &SheetApp) -> bool {
-    app.dialog.is_some() || app.message.is_some() || app.macros.question.is_some() || app.replace.is_some()
-}
-
 /// Something else on the screen owns the keyboard. An open filter menu does even when a click inside it left
 /// focus on nothing (#1516). So do the fill menu (its Esc closes it, not the copy) and the right-drag that opens
 /// it (an arrow key would move the selection the menu fills from), and a question.
 fn taken(app: &SheetApp) -> bool {
-    asks(app) || app.grid.filter_menu.is_some() || app.grid.fill_menu.is_some() || matches!(app.grid.drag, Drag::Fill { menu: true, .. })
+    app.asks() || app.grid.filter_menu.is_some() || app.grid.fill_menu.is_some() || matches!(app.grid.drag, Drag::Fill { menu: true, .. })
 }
 
 /// A key without Ctrl or Cmd, or the text it types.
@@ -69,7 +64,7 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
     let mut shortcut_ran = false;
     for ev in events {
         // A key of this pass put up a question: the ones after it are not the grid's any more.
-        if asks(app) {
+        if app.asks() {
             return;
         }
         // Under a menu a plain key is nobody's: it neither types over the cell nor deletes it.
