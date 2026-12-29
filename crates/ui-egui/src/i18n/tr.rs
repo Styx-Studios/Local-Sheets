@@ -507,6 +507,10 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} kaydedildi, ancak biçimi çalışma kitabının tamamını tutmuyor. Her şeyi korumak için çalışma kitabını .xlsx olarak kaydedin."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Kurtarma kopyaları yazılamıyor. Sık sık kaydedin. Neden: {why}",
+        "Vertical scroll bar" => "Dikey kaydırma çubuğu",
+        "Horizontal scroll bar" => "Yatay kaydırma çubuğu",
+        "AI" => "YZ",
+        "New sheet" => "Yeni sayfa",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Kurtarıldı: Local Sheets kapanmadan önceki kaydedilmemiş değişiklikler. Son yapılanlar eksik olabilir. Korumak için çalışma kitabını kaydedin."
         }
@@ -561,8 +565,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Denklem Ekle",
         "Error at character {n}: {error}" => "{n}. karakterde hata: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "LaTeX ile bir denklem yazın, örneğin x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "Uygulamak için ⌘/Ctrl+Enter",
-        "⌘/Ctrl+Enter to insert" => "Eklemek için ⌘/Ctrl+Enter",
+        "{keys} to apply" => "Uygulamak için {keys}",
+        "{keys} to insert" => "Eklemek için {keys}",
         "Picture in cell" => "Hücredeki resim",
         "Picture: {name}" => "Resim: {name}",
         "Most Recently Used" => "En Son Kullanılanlar",

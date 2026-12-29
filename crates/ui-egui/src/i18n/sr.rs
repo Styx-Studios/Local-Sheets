@@ -450,7 +450,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Previous sheet" => "Претходни лист",
         "Next sheet" => "Следећи лист",
         "All sheets" => "Сви листови",
-        "New sheet (⇧F11)" => "Нови лист (⇧F11)",
+        "New sheet" => "Нови лист",
         "Text Box" => "Текстуално поље",
         "Macros" => "Makroi",
         "Record Macro" => "Snimi makro",
@@ -541,6 +541,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} je sačuvan, ali njegov format ne čuva celu radnu svesku. Da biste zadržali sve, sačuvajte radnu svesku kao .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Kopije za oporavak ne mogu da se upišu. Čuvajte često. Razlog: {why}",
+        "Vertical scroll bar" => "Вертикална трака за померање",
+        "Horizontal scroll bar" => "Хоризонтална трака за померање",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Oporavljeno: nesačuvane izmene od pre zatvaranja aplikacije Local Sheets. Poslednje možda nedostaju. Sačuvajte radnu svesku da biste ih zadržali."
         }
@@ -595,8 +597,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Umetni jednačinu",
         "Error at character {n}: {error}" => "Greška kod znaka {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Unesite jednačinu u LaTeX zapisu, na primer x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter za primenu",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter za umetanje",
+        "{keys} to apply" => "{keys} za primenu",
+        "{keys} to insert" => "{keys} za umetanje",
         "Picture in cell" => "Slika u ćeliji",
         "Picture: {name}" => "Slika: {name}",
         "Most Recently Used" => "Nedavno korišćeno",

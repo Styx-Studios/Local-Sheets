@@ -208,8 +208,9 @@ pub fn editor(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &m
         if ui.add(egui::Button::new(tr(ui, "Cancel")).min_size(vec2(64.0, 0.0))).clicked() {
             *open = false;
         }
-        let keys = if d.command == Some("equation.edit") { "\u{2318}/Ctrl+Enter to apply" } else { "\u{2318}/Ctrl+Enter to insert" };
-        ui.label(egui::RichText::new(tr(ui, keys)).small().color(t.text_dim));
+        let keys = if d.command == Some("equation.edit") { "{keys} to apply" } else { "{keys} to insert" };
+        let keys = tr(ui, keys).replace("{keys}", if ui.ctx().os() == egui::os::OperatingSystem::Mac { "\u{2318}Enter" } else { "Ctrl+Enter" });
+        ui.label(egui::RichText::new(keys).small().color(t.text_dim));
     });
 }
 

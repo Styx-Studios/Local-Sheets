@@ -461,7 +461,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Previous sheet" => "이전 시트",
         "Next sheet" => "다음 시트",
         "All sheets" => "모든 시트",
-        "New sheet (⇧F11)" => "새 시트 (⇧F11)",
+        "New sheet" => "새 시트",
         "Text Box" => "텍스트 상자",
         "Macros" => "매크로",
         "Record Macro" => "매크로 기록",
@@ -548,6 +548,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name}을(를) 저장했지만 이 형식은 통합 문서 전체를 담지 못합니다. 모두 유지하려면 통합 문서를 .xlsx로 저장하세요."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "복구용 복사본을 쓸 수 없습니다. 자주 저장하세요. 이유: {why}",
+        "Vertical scroll bar" => "세로 스크롤 막대",
+        "Horizontal scroll bar" => "가로 스크롤 막대",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "복구됨: Local Sheets가 종료되기 전의 저장되지 않은 변경 내용입니다. 마지막 변경 내용은 빠져 있을 수 있습니다. 유지하려면 통합 문서를 저장하세요."
         }
@@ -602,8 +604,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "수식 삽입",
         "Error at character {n}: {error}" => "{n}번째 문자에서 오류: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "LaTeX로 수식을 입력하세요(예: x^2 + y^2 = r^2)",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter로 적용",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter로 삽입",
+        "{keys} to apply" => "{keys}로 적용",
+        "{keys} to insert" => "{keys}로 삽입",
         "Picture in cell" => "셀 안의 그림",
         "Picture: {name}" => "그림: {name}",
         "Most Recently Used" => "최근 사용 항목",

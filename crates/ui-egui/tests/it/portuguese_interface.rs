@@ -3,7 +3,7 @@
 //! (a user found them in English in the Brazilian Portuguese interface), then what a macro or a
 //! refused command asks and says. `cargo xtask i18n-report` looks for others.
 
-use egui_kittest::kittest::Queryable as _;
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::json;
 
 use crate::common::{Harness, app, builder, harness_with};
@@ -155,5 +155,47 @@ fn an_error_of_the_engine_is_shown_in_portuguese() {
         h.state_mut().run_or_alert(id, params);
         h.run_steps(3);
         assert!(h.query_all_by_label(text).next().is_some(), "{id}: {:?}", h.state().message);
+    }
+}
+
+/// The keys are the ones of the keyboard in front of the person, in every language.
+#[test]
+fn no_language_shows_the_keys_of_a_mac_elsewhere() {
+    use egui::os::OperatingSystem;
+    for language in localsheets_ui_egui::i18n::Language::ALL {
+        let mut h = crate::common::os_harness(crate::support::blank_session(), OperatingSystem::Windows);
+        h.state_mut().ui.language = language;
+        h.state_mut().open_dialog("equation", json!({}));
+        h.run_steps(4);
+        let texts: Vec<String> = h.root().children_recursive().filter_map(|n| n.accesskit_node().label().or(n.accesskit_node().value())).collect();
+        assert!(texts.iter().any(|t| t.contains("Ctrl+Enter")), "{language:?}: the keys of the equation are gone");
+        assert!(texts.iter().any(|t| t.contains("Shift+F11")), "{language:?}: the keys of a new sheet are gone");
+        let mac: Vec<_> = texts.iter().filter(|t| t.contains(['⌘', '⇧', '⌥'])).collect();
+        assert!(mac.is_empty(), "{language:?}: {mac:?}");
+    }
+}
+
+/// Messages a tester saw in English, or asked about.
+#[test]
+fn the_messages_of_names_and_tables_are_in_portuguese() {
+    let mut h = portuguese();
+    for name in ["Put", "Set"] {
+        let steps = json!([{"command": "cell.set", "params": {"cell": "B1", "input": "new"}}]);
+        h.state_mut().run("macro.save", json!({"macro": {"name": name, "steps": steps}})).unwrap();
+    }
+    for (command, params, says) in [
+        ("macro.rename", json!({"name": "Put", "to": "Set"}), "Já existe uma macro chamada 'Set'."),
+        ("sheet.rename", json!({"sheet": 0, "name": "a/b"}), "O nome da planilha não pode conter"),
+        ("formulas.defineName", json!({"name": "9Z", "refersTo": "=Sheet1!$A$1"}), "O nome digitado não é válido."),
+        ("insert.slicer", json!({"column": "Total"}), "Selecione primeiro uma célula dentro de uma tabela."),
+    ] {
+        h.state_mut().run_or_alert(command, params);
+        h.run_steps(3);
+        let (_, english) = h.state().message.clone().unwrap_or_else(|| panic!("{command} is not refused"));
+        let shown = h.root().children_recursive().filter_map(|n| n.accesskit_node().value().or(n.accesskit_node().label())).collect::<Vec<_>>();
+        assert!(!shown.contains(&english), "{command}: {english:?} is in English");
+        assert!(shown.iter().any(|t| t.contains(says)), "{command}: {shown:?}");
+        h.state_mut().message = None;
+        h.run_steps(2);
     }
 }

@@ -149,7 +149,7 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
                         let job = code_editor::layout_job(&text, Lang::Python, &code_editor::font(), color, &t.syntax, inner.width());
                         child.fonts_mut(|f| f.layout_job(job))
                     } else {
-                        child.painter().layout(text, font.clone(), color, inner.width())
+                        child.painter().layout(text.clone(), font.clone(), color, inner.width())
                     };
                     let lines = galley.rows.len();
                     // Each cell's view starts at its top: the offset is kept per cell, not per bar.
@@ -162,8 +162,14 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
                             }
                         },
                     );
-                    if !read_only && ui.interact(field, id.with("click"), Sense::click()).clicked() {
-                        app.begin_edit(None, true);
+                    if !read_only {
+                        let bar = ui.interact(field, id.with("click"), Sense::click());
+                        let name = tr(ui, "Formula Bar");
+                        bar.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+                        ui.ctx().accesskit_node_builder(bar.id, |node| node.set_value(text.as_str()));
+                        if bar.clicked() {
+                            app.begin_edit(None, true);
+                        }
                     }
                     EditorInfo { lines, caret: None }
                 };
@@ -415,6 +421,8 @@ fn name_box(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Rect {
     let mb = Rect::from_min_size(pos2(rect.right() - 16.0, rect.top() + 4.0), vec2(14.0, 16.0));
     icons::paint(ui.painter(), mb, Icon::Chevron, t.text_dim);
     let r = ui.interact(mb, id.with("drop"), Sense::click());
+    let options = tr(ui, "{name} options").replace("{name}", tr(ui, "Name Box"));
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &options));
     egui::Popup::menu(&r).show(|ui| {
         if names.is_empty() {
             ui.label(egui::RichText::new(tr(ui, "No names defined")).italics());

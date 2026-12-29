@@ -527,7 +527,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "£ English (United Kingdom)" => "£ Engels (Verenigd Koninkrijk)",
         "¥ Japanese" => "¥ Japans",
         "€ Euro" => "€ Euro",
-        "New sheet (⇧F11)" => "Nieuw blad (⇧F11)",
+        "New sheet" => "Nieuw blad",
         "Next sheet" => "Volgend blad",
         "Previous sheet" => "Vorig blad",
         "Zoom In" => "Inzoomen",
@@ -616,6 +616,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} is opgeslagen, maar de indeling bevat niet de hele werkmap. Sla de werkmap op als .xlsx om alles te behouden."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Herstelkopieën kunnen niet worden geschreven. Sla vaak op. Reden: {why}",
+        "Vertical scroll bar" => "Verticale schuifbalk",
+        "Horizontal scroll bar" => "Horizontale schuifbalk",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Hersteld: niet-opgeslagen wijzigingen van voordat Local Sheets werd afgesloten. De laatste kunnen ontbreken. Sla de werkmap op om ze te behouden."
         }
@@ -672,8 +674,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Vergelijking invoegen",
         "Error at character {n}: {error}" => "Fout bij teken {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Typ een vergelijking in LaTeX, bijvoorbeeld x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter om toe te passen",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter om in te voegen",
+        "{keys} to apply" => "{keys} om toe te passen",
+        "{keys} to insert" => "{keys} om in te voegen",
         "Picture in cell" => "Afbeelding in cel",
         "Picture: {name}" => "Afbeelding: {name}",
         "Most Recently Used" => "Laatst gebruikt",

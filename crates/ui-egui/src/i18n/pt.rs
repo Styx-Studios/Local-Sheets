@@ -937,7 +937,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Middle Align" => "Alinhar no Meio",
         "More commands" => "Mais comandos",
         "Move or Copy Sheet…" => "Mover ou Copiar Planilha…",
-        "New sheet (⇧F11)" => "Nova planilha (⇧F11)",
+        "New sheet" => "Nova planilha",
         "Next sheet" => "Próxima planilha",
         "Page Breaks" => "Quebras",
         "Paper Size" => "Tamanho",
@@ -1142,6 +1142,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovery copies can't be written. Save often. Reason: {why}" => {
             "Não é possível gravar as cópias de recuperação. Salve com frequência. Motivo: {why}"
         }
+        "Vertical scroll bar" => "Barra de rolagem vertical",
+        "Horizontal scroll bar" => "Barra de rolagem horizontal",
+        "AI" => "IA",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Recuperada: alterações não salvas de antes de o Local Sheets ser encerrado. As últimas podem faltar. Salve a pasta de trabalho para mantê-las."
         }
@@ -1198,8 +1201,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Inserir Equação",
         "Error at character {n}: {error}" => "Erro no caractere {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Digite uma equação em LaTeX, como x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter para aplicar",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter para inserir",
+        "{keys} to apply" => "{keys} para aplicar",
+        "{keys} to insert" => "{keys} para inserir",
         "Picture in cell" => "Imagem na célula",
         "Picture: {name}" => "Imagem: {name}",
         "Most Recently Used" => "Usadas Recentemente",

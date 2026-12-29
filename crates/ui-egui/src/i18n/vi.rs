@@ -511,6 +511,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} đã được lưu, nhưng định dạng này không chứa được toàn bộ sổ làm việc. Để giữ mọi thứ, hãy lưu sổ làm việc dưới dạng .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Không thể ghi bản sao khôi phục. Hãy lưu thường xuyên. Lý do: {why}",
+        "Vertical scroll bar" => "Thanh cuộn dọc",
+        "Horizontal scroll bar" => "Thanh cuộn ngang",
+        "New sheet" => "Trang tính mới",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Đã khôi phục: các thay đổi chưa lưu từ trước khi Local Sheets đóng. Những thay đổi cuối cùng có thể bị thiếu. Hãy lưu sổ làm việc để giữ lại."
         }
@@ -565,8 +568,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Chèn phương trình",
         "Error at character {n}: {error}" => "Lỗi tại ký tự {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Nhập phương trình bằng LaTeX, chẳng hạn x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter để áp dụng",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter để chèn",
+        "{keys} to apply" => "{keys} để áp dụng",
+        "{keys} to insert" => "{keys} để chèn",
         "Picture in cell" => "Ảnh trong ô",
         "Picture: {name}" => "Ảnh: {name}",
         "Most Recently Used" => "Dùng gần đây nhất",

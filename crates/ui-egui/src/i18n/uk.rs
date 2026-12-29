@@ -907,7 +907,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Middle Align" => "Middle Align",
         "More commands" => "More commands",
         "Move or Copy Sheet…" => "Move or Copy Sheet…",
-        "New sheet (⇧F11)" => "New sheet (⇧F11)",
+        "New sheet" => "Новий аркуш",
         "Next sheet" => "Next sheet",
         "Page Breaks" => "Page Breaks",
         "Paper Size" => "Paper Size",
@@ -1069,6 +1069,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovery copies can't be written. Save often. Reason: {why}" => {
             "Не вдається записати копії для відновлення. Зберігайте частіше. Причина: {why}"
         }
+        "Vertical scroll bar" => "Вертикальна смуга прокрутки",
+        "Horizontal scroll bar" => "Горизонтальна смуга прокрутки",
+        "AI" => "ШІ",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Відновлено: незбережені зміни, зроблені до закриття Local Sheets. Останніх може бракувати. Збережіть книгу, щоб не втратити їх."
         }
@@ -1123,8 +1126,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Вставити рівняння",
         "Error at character {n}: {error}" => "Помилка в символі {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Введіть рівняння у форматі LaTeX, наприклад x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter — застосувати",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter — вставити",
+        "{keys} to apply" => "{keys} — застосувати",
+        "{keys} to insert" => "{keys} — вставити",
         "Picture in cell" => "Зображення в комірці",
         "Picture: {name}" => "Зображення: {name}",
         "Most Recently Used" => "Нещодавно використані",

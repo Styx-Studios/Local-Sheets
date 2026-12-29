@@ -910,7 +910,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Middle Align" => "Aliniere la mijloc",
         "More commands" => "Mai multe comenzi",
         "Move or Copy Sheet…" => "Mutare sau copiere foaie…",
-        "New sheet (⇧F11)" => "Foaie nouă (⇧F11)",
+        "New sheet" => "Foaie nouă",
         "Next sheet" => "Foaia următoare",
         "Page Breaks" => "Întreruperi de pagină",
         "Paper Size" => "Dimensiune hârtie",
@@ -1123,6 +1123,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} a fost salvat, dar formatul său nu cuprinde întregul registru de lucru. Pentru a păstra totul, salvați registrul de lucru ca .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Copiile de recuperare nu pot fi scrise. Salvați des. Motiv: {why}",
+        "Vertical scroll bar" => "Bară de defilare verticală",
+        "Horizontal scroll bar" => "Bară de defilare orizontală",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Recuperat: modificări nesalvate dinainte ca Local Sheets să se închidă. Ultimele pot lipsi. Salvați registrul de lucru pentru a le păstra."
         }
@@ -1179,8 +1181,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Inserare ecuație",
         "Error at character {n}: {error}" => "Eroare la caracterul {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Tastați o ecuație în LaTeX, de exemplu x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter pentru aplicare",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter pentru inserare",
+        "{keys} to apply" => "{keys} pentru aplicare",
+        "{keys} to insert" => "{keys} pentru inserare",
         "Picture in cell" => "Imagine în celulă",
         "Picture: {name}" => "Imagine: {name}",
         "Most Recently Used" => "Utilizate cel mai recent",

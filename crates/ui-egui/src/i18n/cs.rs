@@ -557,7 +557,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "¥ Japanese" => "¥ Japonština",
         "€ Euro" => "€ Euro",
         // tabs.rs (alphabetical keys).
-        "New sheet (⇧F11)" => "Nový list (⇧F11)",
+        "New sheet" => "Nový list",
         "Next sheet" => "Další list",
         "Previous sheet" => "Předchozí list",
         "Zoom In" => "Přiblížit",
@@ -657,6 +657,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "Soubor {name} byl uložen, ale jeho formát neobsáhne celý sešit. Chcete-li zachovat vše, uložte sešit jako .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Kopie pro obnovení nelze zapsat. Ukládejte často. Důvod: {why}",
+        "Vertical scroll bar" => "Svislý posuvník",
+        "Horizontal scroll bar" => "Vodorovný posuvník",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Obnoveno: neuložené změny z doby, než se aplikace Local Sheets ukončila. Poslední z nich mohou chybět. Chcete-li je zachovat, uložte sešit."
         }
@@ -711,8 +713,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Vložit rovnici",
         "Error at character {n}: {error}" => "Chyba u znaku {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Zadejte rovnici v LaTeX, například x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter: použít",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter: vložit",
+        "{keys} to apply" => "{keys}: použít",
+        "{keys} to insert" => "{keys}: vložit",
         "Picture in cell" => "Obrázek v buňce",
         "Picture: {name}" => "Obrázek: {name}",
         "Most Recently Used" => "Naposledy použité",

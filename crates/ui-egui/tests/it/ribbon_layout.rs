@@ -150,3 +150,40 @@ fn formulas_autosum_runs_sum_and_its_arrow_opens_the_menu() {
     let last = h.state().session.journal.iter().rev().find(|(id, _)| id == "formulas.autoSum").map(|(_, p)| p.clone());
     assert_eq!(last.and_then(|p| p.get("function").and_then(|f| f.as_str().map(str::to_string))).as_deref(), Some("AVERAGE"));
 }
+
+/// At 656 points the last tabs don't fit: the wheel over the row brings them, and so does opening one by a command.
+#[test]
+fn every_tab_can_be_brought_into_a_narrow_window() {
+    use egui_kittest::kittest::Queryable as _;
+    let harness = || {
+        crate::common::harness_with(
+            crate::common::builder().with_size(egui::vec2(656.0, 600.0)),
+            crate::common::app(crate::support::blank_session()),
+            4,
+        )
+    };
+    let at = |h: &crate::common::Harness, tab: &str| h.get_by_role_and_label(egui::accesskit::Role::Tab, tab).rect();
+    let mut h = harness();
+    assert!(at(&h, "Help").right() > 656.0, "it fits: {:?}", at(&h, "Help"));
+    let over = at(&h, "Insert").center();
+    for _ in 0..12 {
+        h.event(egui::Event::PointerMoved(over));
+        h.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -80.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.run_steps(4);
+    }
+    assert!(at(&h, "Help").right() <= 656.0, "the wheel: {:?}", at(&h, "Help"));
+
+    let mut h = harness();
+    h.state_mut().run("ui.ribbonTab", serde_json::json!({"tab": "Help"})).unwrap();
+    h.run_steps(30);
+    assert!(at(&h, "Help").right() <= 656.0, "opened: {:?}", at(&h, "Help"));
+    h.state_mut().run("ui.ribbonTab", serde_json::json!({"tab": "Home"})).unwrap();
+    h.run_steps(30);
+    assert!(at(&h, "Home").left() >= 0.0, "and back: {:?}", at(&h, "Home"));
+}

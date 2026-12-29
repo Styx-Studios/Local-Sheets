@@ -487,7 +487,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Previous sheet" => "Vorheriges Blatt",
         "Next sheet" => "Nächstes Blatt",
         "All sheets" => "Alle Blätter",
-        "New sheet (⇧F11)" => "Neues Blatt (⇧F11)",
+        "New sheet" => "Neues Blatt",
         "Text Box" => "Textfeld",
         "Macros" => "Makros",
         "Record Macro" => "Makro aufzeichnen",
@@ -584,6 +584,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovery copies can't be written. Save often. Reason: {why}" => {
             "Wiederherstellungskopien können nicht geschrieben werden. Speichern Sie oft. Grund: {why}"
         }
+        "Vertical scroll bar" => "Vertikale Bildlaufleiste",
+        "Horizontal scroll bar" => "Horizontale Bildlaufleiste",
+        "AI" => "KI",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Wiederhergestellt: nicht gespeicherte Änderungen vor dem Beenden von Local Sheets. Die letzten können fehlen. Speichern Sie die Arbeitsmappe, um sie zu behalten."
         }
@@ -640,8 +643,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Formel einfügen",
         "Error at character {n}: {error}" => "Fehler bei Zeichen {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Geben Sie eine Formel in LaTeX ein, z. B. x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter zum Übernehmen",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter zum Einfügen",
+        "{keys} to apply" => "{keys} zum Übernehmen",
+        "{keys} to insert" => "{keys} zum Einfügen",
         "Picture in cell" => "Bild in Zelle",
         "Picture: {name}" => "Bild: {name}",
         "Most Recently Used" => "Zuletzt verwendet",

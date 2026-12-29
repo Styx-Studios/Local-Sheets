@@ -904,7 +904,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Middle Align" => "Wyrównaj do środka",
         "More commands" => "Więcej poleceń",
         "Move or Copy Sheet…" => "Przenieś lub kopiuj arkusz…",
-        "New sheet (⇧F11)" => "Nowy arkusz (⇧F11)",
+        "New sheet" => "Nowy arkusz",
         "Next sheet" => "Następny arkusz",
         "Page Breaks" => "Podziały stron",
         "Paper Size" => "Rozmiar papieru",
@@ -1063,6 +1063,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "Plik {name} został zapisany, ale jego format nie mieści całego skoroszytu. Aby zachować wszystko, zapisz skoroszyt jako .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Nie można zapisać kopii odzyskiwania. Zapisuj często. Przyczyna: {why}",
+        "Vertical scroll bar" => "Pionowy pasek przewijania",
+        "Horizontal scroll bar" => "Poziomy pasek przewijania",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Odzyskano: niezapisane zmiany sprzed zamknięcia programu Local Sheets. Ostatnich może brakować. Zapisz skoroszyt, aby je zachować."
         }
@@ -1117,8 +1119,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Wstawianie równania",
         "Error at character {n}: {error}" => "Błąd przy znaku {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Wpisz równanie w LaTeX, na przykład x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter, aby zastosować",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter, aby wstawić",
+        "{keys} to apply" => "{keys}, aby zastosować",
+        "{keys} to insert" => "{keys}, aby wstawić",
         "Picture in cell" => "Obraz w komórce",
         "Picture: {name}" => "Obraz: {name}",
         "Most Recently Used" => "Ostatnio używane",

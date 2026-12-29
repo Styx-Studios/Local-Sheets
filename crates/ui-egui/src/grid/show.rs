@@ -436,6 +436,17 @@ fn paint_panes(input: PanesInput<'_>, cf: &mut CfCache) -> Vec<PaneQuad> {
     quads
 }
 
+/// What a screen reader says of a scroll bar: its name and how far it is scrolled.
+fn bar_for_readers(ui: &egui::Ui, bar: &egui::Response, name: &'static str, scroll: f32, extent: f32) {
+    let name = crate::widgets::tr(ui, name);
+    bar.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ScrollBar, true, name));
+    ui.ctx().accesskit_node_builder(bar.id, |node| {
+        node.set_min_numeric_value(0.0);
+        node.set_max_numeric_value(f64::from(extent));
+        node.set_numeric_value(f64::from(scroll.min(extent)));
+    });
+}
+
 /// The worksheet is painted virtually, so it needs its own scrollbar rather than a
 /// ScrollArea containing all million rows. Keep the scroll extent stable during a drag.
 fn vertical_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, sh: &Sheet, geo: &Geo, track_x: (f32, f32), limit: f32, t: &Tokens) {
@@ -457,6 +468,7 @@ fn vertical_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, sh: &Sheet, geo: &G
     let extent = (content - visible).max(scroll).max(0.0).min(limit);
     let id = ui.scope_id().with("vscroll");
     let resp = ui.interact(track, id, Sense::click_and_drag());
+    bar_for_readers(ui, &resp, "Vertical scroll bar", scroll, extent);
     let drag_id = id.with("extent");
     if resp.drag_started() {
         ui.ctx().data_mut(|d| d.insert_temp(drag_id, extent));
@@ -517,6 +529,7 @@ pub(crate) fn horizontal_scrollbar(app: &mut SheetApp, ui: &mut egui::Ui, bar: R
     let extent = (content - visible).max(scroll).max(0.0);
     let id = ui.scope_id().with("hscroll");
     let resp = ui.interact(track, id, Sense::click_and_drag());
+    bar_for_readers(ui, &resp, "Horizontal scroll bar", scroll, extent);
     let drag_id = id.with("extent");
     if resp.drag_started() {
         ui.ctx().data_mut(|d| d.insert_temp(drag_id, extent));

@@ -463,7 +463,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Previous sheet" => "Предыдущий лист",
         "Next sheet" => "Следующий лист",
         "All sheets" => "Все листы",
-        "New sheet (⇧F11)" => "Новый лист (⇧F11)",
+        "New sheet" => "Новый лист",
         "Text Box" => "Надпись",
         "Macros" => "Макросы",
         "Record Macro" => "Запись макроса",
@@ -552,6 +552,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovery copies can't be written. Save often. Reason: {why}" => {
             "Не удаётся записать копии для восстановления. Сохраняйте чаще. Причина: {why}"
         }
+        "Vertical scroll bar" => "Вертикальная полоса прокрутки",
+        "Horizontal scroll bar" => "Горизонтальная полоса прокрутки",
+        "AI" => "ИИ",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Восстановлено: несохранённые изменения, сделанные до закрытия Local Sheets. Последних может не быть. Сохраните книгу, чтобы не потерять их."
         }
@@ -606,8 +609,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Вставить уравнение",
         "Error at character {n}: {error}" => "Ошибка в символе {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Введите уравнение в формате LaTeX, например x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter — применить",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter — вставить",
+        "{keys} to apply" => "{keys} — применить",
+        "{keys} to insert" => "{keys} — вставить",
         "Picture in cell" => "Изображение в ячейке",
         "Picture: {name}" => "Изображение: {name}",
         "Most Recently Used" => "Недавно использовавшиеся",

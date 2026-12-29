@@ -53,6 +53,7 @@ const TOOLTIP_SHORTCUTS: &[(&str, &str, &str)] = &[
     // The Control key, written the way each platform names it. macOS's ⌃ is supplied by its
     // system fonts; elsewhere the Windows spelling avoids a glyph no bundled face has.
     ("Show Formulas", "⌃`", "Ctrl+`"),
+    ("New sheet", "⇧F11", "Shift+F11"),
 ];
 
 /// The shortcut a ribbon tooltip shows after `tip`, for this platform (`mac`).
@@ -71,6 +72,12 @@ fn tip_text(ui: &Ui, tip: &str) -> String {
     };
     // A tooltip must not paint a tofu box on a host whose faces lack one of its symbols.
     if text.chars().any(|c| theme::symbol_fallback(c).is_some()) { theme::available_text(ui, &text) } else { text }
+}
+
+/// What a screen reader says of a tab the app draws by itself.
+pub(crate) fn tab_for_readers(tab: &Response, name: &str, open: bool) {
+    tab.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Tab, true, name));
+    tab.ctx.accesskit_node_builder(tab.id, |node| node.set_selected(open));
 }
 
 /// A flat square icon button with hover highlight and tooltip.
@@ -278,6 +285,11 @@ pub fn split_button(ui: &mut Ui, icon: Icon, accent: Option<Color32>, tip: &str)
         ui.painter().rect_filled(Rect::from_min_size(pos2(main.left() + 4.0, main.bottom() - 5.0), vec2(17.0, 3.0)), 0.0, c);
     }
     icons::paint(ui.painter(), Rect::from_center_size(arrow.center(), vec2(10.0, 10.0)), Icon::Chevron, t.text_dim);
+    let name = tr(ui, tip).replace('\n', " ");
+    let enabled = ui.is_enabled();
+    m.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &name));
+    let options = tr(ui, "{name} options").replace("{name}", &name);
+    a.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, &options));
     (m.on_hover_text(tip_text(ui, tip)).clicked(), a)
 }
 
@@ -621,11 +633,27 @@ pub(crate) fn enter_pressed(ui: &Ui) -> bool {
     answer_keys::enter(ui.ctx(), answer_keys::turn_of(ui.ctx(), ui.layer_id().id))
 }
 
+/// `message` in the interface language ([`i18n::Language::tr_error`]), looked up once for as long as `place` goes on
+/// showing it: the lookup goes through hundreds of messages, and this runs in every frame.
+fn worded(ctx: &egui::Context, place: &'static str, language: i18n::Language, message: &str) -> String {
+    type Worded = std::sync::Arc<(i18n::Language, String, String)>;
+    let id = egui::Id::unique(("localsheets.worded", place));
+    if let Some(last) = ctx.data(|d| d.get_temp::<Worded>(id))
+        && last.0 == language
+        && last.1 == message
+    {
+        return last.2.clone();
+    }
+    let shown = language.tr_error(message);
+    ctx.data_mut(|d| d.insert_temp::<Worded>(id, std::sync::Arc::new((language, message.to_owned(), shown.clone()))));
+    shown
+}
+
 /// Draws the modal warning/error message; OK, Enter or Esc clears it and restores editor focus when an edit exists.
 pub fn message_box(app: &mut SheetApp, ctx: &egui::Context) {
     let Some((title, msg)) = app.message.clone() else { return };
     let title = app.ui.language.tr(&title).to_owned();
-    let msg = app.ui.language.tr_error(&msg);
+    let msg = worded(ctx, "message", app.ui.language, &msg);
     let turn = answer_keys::asking_modal(ctx, message_box_id(), egui::Id::unique((&title, &msg)));
     if turn == answer_keys::Turn::New {
         crate::app_menus::close_all(app, ctx);
@@ -667,7 +695,7 @@ pub fn toast(app: &mut SheetApp, ctx: &egui::Context) {
         app.toast = None;
         return;
     }
-    let msg = app.ui.language.tr_error(&msg);
+    let msg = worded(ctx, "toast", app.ui.language, &msg);
     let Some(rect) = app.grid.rect else { return };
     egui::Area::new(egui::Id::unique("toast")).fixed_pos(pos2(rect.center().x - 160.0, rect.bottom() - 48.0)).order(egui::Order::Tooltip).show(
         ctx,
@@ -697,18 +725,7 @@ pub fn notice_bar(app: &mut SheetApp, ui: &mut Ui) {
         let bar = ui.max_rect();
         ui.painter().rect_stroke(bar, 0.0, Stroke::new(1.0, border), StrokeKind::Inside);
         ui.horizontal_centered(|ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-            icons::paint(
-                ui.painter(),
-                r,
-                match notice.kind {
-                    crate::NoticeKind::Warning => Icon::Lock,
-                    crate::NoticeKind::Info => Icon::Note,
-                },
-                border,
-            );
-            ui.add_space(6.0);
-            ui.label(egui::RichText::new(app.ui.language.tr_error(&notice.text)).font(theme::ui_font(12.5)).color(t.text));
+            // From the right: the buttons take what they need, and the text what is left.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if icon_button(ui, Icon::Close, t.text_dim, "Dismiss", vec2(20.0, 20.0)).clicked() {
                     dismiss = true;
@@ -718,6 +735,18 @@ pub fn notice_bar(app: &mut SheetApp, ui: &mut Ui) {
                 {
                     action = Some((label.clone(), dialog.clone()));
                 }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                    let icon = match notice.kind {
+                        crate::NoticeKind::Warning => Icon::Lock,
+                        crate::NoticeKind::Info => Icon::Note,
+                    };
+                    icons::paint(ui.painter(), r, icon, border);
+                    ui.add_space(6.0);
+                    let text = worded(ui.ctx(), "notice", app.ui.language, &notice.text);
+                    // Cut where it does not fit: egui shows all of it under the pointer.
+                    ui.add(egui::Label::new(egui::RichText::new(text).font(theme::ui_font(12.5)).color(t.text)).truncate());
+                });
             });
         });
     });
@@ -726,6 +755,33 @@ pub fn notice_bar(app: &mut SheetApp, ui: &mut Ui) {
     }
     if dismiss {
         app.notice = None;
+    }
+}
+
+#[cfg(test)]
+mod worded_tests {
+    use super::*;
+    use crate::i18n::Language;
+
+    /// Every frame asks for it: the lookup runs once for each text, place and language.
+    #[test]
+    fn a_message_on_the_screen_is_worded_once() {
+        let ctx = egui::Context::default();
+        let undo = "command `edit.undo` is not available right now: nothing to undo";
+        let says = "O comando não está disponível agora: não há nada para desfazer";
+        assert_eq!(worded(&ctx, "message", Language::PtBr, undo), says);
+        // What is kept is what is shown, so a mark there tells whether it was looked up again.
+        let id = egui::Id::unique(("localsheets.worded", "message"));
+        let mark = |ctx: &egui::Context| {
+            ctx.data_mut(|d| d.insert_temp(id, std::sync::Arc::new((Language::PtBr, undo.to_owned(), "kept".to_owned()))));
+        };
+        mark(&ctx);
+        assert_eq!(worded(&ctx, "message", Language::PtBr, undo), "kept");
+        assert_eq!(worded(&ctx, "toast", Language::PtBr, undo), says, "another place");
+        assert_eq!(worded(&ctx, "message", Language::En, undo), Language::En.tr_error(undo), "another language");
+        mark(&ctx);
+        assert_eq!(worded(&ctx, "message", Language::PtBr, "Nothing was changed."), Language::PtBr.tr_error("Nothing was changed."));
+        assert_eq!(worded(&ctx, "message", Language::PtBr, undo), says, "and it is not the last text any more");
     }
 }
 
@@ -798,7 +854,7 @@ mod tooltip_shortcut_tests {
         assert_eq!(tooltip_shortcut("Search commands", false), None);
         for (name, mac, other) in super::TOOLTIP_SHORTCUTS {
             assert!(!other.contains(['⌘', '⇧', '⌥']), "{name}: {other}");
-            assert!(mac.starts_with('⌘') || mac.starts_with('⌃'), "{name}: {mac}");
+            assert!(mac.starts_with(['⌘', '⌃', '⇧']), "{name}: {mac}");
         }
     }
 

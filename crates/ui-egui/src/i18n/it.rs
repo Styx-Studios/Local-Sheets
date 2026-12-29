@@ -911,7 +911,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Middle Align" => "Allinea al centro",
         "More commands" => "Altri comandi",
         "Move or Copy Sheet…" => "Sposta o copia foglio…",
-        "New sheet (⇧F11)" => "Nuovo foglio (⇧F11)",
+        "New sheet" => "Nuovo foglio",
         "Next sheet" => "Foglio successivo",
         "Page Breaks" => "Interruzioni di pagina",
         "Paper Size" => "Dimensioni",
@@ -1073,6 +1073,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} è stato salvato, ma il suo formato non contiene l'intera cartella di lavoro. Per mantenere tutto, salva la cartella di lavoro come .xlsx."
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "Impossibile scrivere le copie di recupero. Salva spesso. Motivo: {why}",
+        "Vertical scroll bar" => "Barra di scorrimento verticale",
+        "Horizontal scroll bar" => "Barra di scorrimento orizzontale",
+        "AI" => "IA",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Recuperata: modifiche non salvate prima della chiusura di Local Sheets. Le ultime potrebbero mancare. Salva la cartella di lavoro per conservarle."
         }
@@ -1129,8 +1132,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Inserisci equazione",
         "Error at character {n}: {error}" => "Errore al carattere {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Digita un'equazione in LaTeX, ad esempio x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter per applicare",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter per inserire",
+        "{keys} to apply" => "{keys} per applicare",
+        "{keys} to insert" => "{keys} per inserire",
         "Picture in cell" => "Immagine nella cella",
         "Picture: {name}" => "Immagine: {name}",
         "Most Recently Used" => "Usate più di recente",

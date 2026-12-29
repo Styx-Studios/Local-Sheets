@@ -213,6 +213,7 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                                     let tw = ui.painter().layout_no_wrap(name.clone(), font.clone(), t.text).size().x;
                                     let w = (tw + 32.0).max(72.0);
                                     let (r, resp) = ui.allocate_exact_size(vec2(w, 30.0), Sense::click_and_drag());
+                                    crate::widgets::tab_for_readers(&resp, &name, active);
                                     if active && reveal_active {
                                         resp.scroll_to_me(None);
                                     }
@@ -248,12 +249,13 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                                             ed.request_focus();
                                         }
                                         if !under_a_modal && ed.lost_focus() {
-                                            if !ui.input(|i| i.key_pressed(egui::Key::Escape))
-                                                && let Err(e) = settle_rename(app)
-                                            {
+                                            let typed = !ui.input(|i| i.key_pressed(egui::Key::Escape));
+                                            let refused = if typed { settle_rename(app).err() } else { None };
+                                            // A refused name stays in its field, to be corrected, as in Excel.
+                                            app.grid.renaming_tab = refused.as_ref().map(|_| i);
+                                            if let Some(e) = refused {
                                                 app.message = Some(("Local Sheets".into(), crate::clean_error(&e)));
                                             }
-                                            app.grid.renaming_tab = None;
                                         }
                                     } else {
                                         ui.painter().text(r.center(), Align2::CENTER_CENTER, &name, font, if active { t.accent } else { t.text });
@@ -334,7 +336,7 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                         });
                 });
                 ui.add_space(6.0);
-                if crate::widgets::icon_button(ui, Icon::Plus, t.text_dim, app.ui.language.tr("New sheet (⇧F11)"), vec2(26.0, 26.0)).clicked() {
+                if crate::widgets::icon_button(ui, Icon::Plus, t.text_dim, "New sheet", vec2(26.0, 26.0)).clicked() {
                     app.run_or_alert("home.insertSheet", json!({}));
                 }
             }

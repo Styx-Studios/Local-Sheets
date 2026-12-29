@@ -453,7 +453,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Previous sheet" => "上一个工作表",
         "Next sheet" => "下一个工作表",
         "All sheets" => "所有工作表",
-        "New sheet (⇧F11)" => "新建工作表 (⇧F11)",
+        "New sheet" => "新建工作表",
         "Text Box" => "文本框",
         "Macros" => "宏",
         "Record Macro" => "录制宏",
@@ -526,6 +526,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
             "{name} 已保存，但其格式无法保存整个工作簿。若要保留全部内容，请将工作簿另存为 .xlsx。"
         }
         "Recovery copies can't be written. Save often. Reason: {why}" => "无法写入恢复副本。请经常保存。原因：{why}",
+        "Vertical scroll bar" => "垂直滚动条",
+        "Horizontal scroll bar" => "水平滚动条",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "已恢复：Local Sheets 关闭前未保存的更改。最后的更改可能缺失。请保存工作簿以保留这些更改。"
         }
@@ -580,8 +582,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "插入公式",
         "Error at character {n}: {error}" => "第 {n} 个字符处出错：{error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "用 LaTeX 键入公式，例如 x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "按 ⌘/Ctrl+Enter 应用",
-        "⌘/Ctrl+Enter to insert" => "按 ⌘/Ctrl+Enter 插入",
+        "{keys} to apply" => "按 {keys} 应用",
+        "{keys} to insert" => "按 {keys} 插入",
         "Picture in cell" => "单元格中的图片",
         "Picture: {name}" => "图片：{name}",
         "Most Recently Used" => "最近使用的函数",

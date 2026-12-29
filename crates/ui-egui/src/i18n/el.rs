@@ -543,7 +543,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "£ English (United Kingdom)" => "£ Αγγλικά (Ηνωμένο Βασίλειο)",
         "¥ Japanese" => "¥ Ιαπωνικά",
         "€ Euro" => "€ Ευρώ",
-        "New sheet (⇧F11)" => "Νέο φύλλο (⇧F11)",
+        "New sheet" => "Νέο φύλλο",
         "Next sheet" => "Επόμενο φύλλο",
         "Previous sheet" => "Προηγούμενο φύλλο",
         "Zoom In" => "Μεγέθυνση",
@@ -1075,6 +1075,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recovery copies can't be written. Save often. Reason: {why}" => {
             "Δεν είναι δυνατή η εγγραφή αντιγράφων ανάκτησης. Αποθηκεύετε συχνά. Αιτία: {why}"
         }
+        "Vertical scroll bar" => "Κατακόρυφη γραμμή κύλισης",
+        "Horizontal scroll bar" => "Οριζόντια γραμμή κύλισης",
+        "AI" => "ΤΝ",
         "Recovered: unsaved changes from before Local Sheets closed. The last ones may be missing. Save the workbook to keep them." => {
             "Ανακτήθηκαν μη αποθηκευμένες αλλαγές πριν κλείσει το Local Sheets. Οι τελευταίες μπορεί να λείπουν. Αποθηκεύστε το βιβλίο εργασίας για να τις διατηρήσετε."
         }
@@ -1131,8 +1134,8 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Insert Equation" => "Εισαγωγή εξίσωσης",
         "Error at character {n}: {error}" => "Σφάλμα στον χαρακτήρα {n}: {error}",
         "Type an equation in LaTeX, such as x^2 + y^2 = r^2" => "Πληκτρολογήστε μια εξίσωση σε LaTeX, όπως x^2 + y^2 = r^2",
-        "⌘/Ctrl+Enter to apply" => "⌘/Ctrl+Enter για εφαρμογή",
-        "⌘/Ctrl+Enter to insert" => "⌘/Ctrl+Enter για εισαγωγή",
+        "{keys} to apply" => "{keys} για εφαρμογή",
+        "{keys} to insert" => "{keys} για εισαγωγή",
         "Picture in cell" => "Εικόνα σε κελί",
         "Picture: {name}" => "Εικόνα: {name}",
         "Most Recently Used" => "Χρησιμοποιήθηκαν πρόσφατα",

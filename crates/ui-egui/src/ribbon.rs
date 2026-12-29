@@ -62,54 +62,45 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
             // Tabs row.
             let tabs_rect = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 32.0));
             ui.scope_builder(egui::UiBuilder::new().max_rect(tabs_rect), |ui| {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 2.0;
-                    ui.add_space(8.0);
-                    if app.chrome.file_tab {
-                        file_menu(app, ui);
+                // A window too narrow for all of them: the wheel goes along the row, and the tab that is opened, with
+                // a key tip or by a command, comes into view.
+                let wheel = if ui.rect_contains_pointer(tabs_rect) {
+                    let by = ui.input(|i| i.smooth_scroll_delta);
+                    if by.x.abs() > by.y.abs() { by.x } else { by.y }
+                } else {
+                    0.0
+                };
+                let opened = egui::Id::unique((&app.ui.ribbon_tab, tabs_rect.width().to_bits()));
+                let reveal = ui.ctx().data_mut(|d| {
+                    let last = egui::Id::unique("ribbon_tab_in_view");
+                    let changed = d.get_temp::<egui::Id>(last) != Some(opened);
+                    d.insert_temp(last, opened);
+                    changed
+                });
+                let row = egui::ScrollArea::horizontal().id_salt("ribbon_tabs").auto_shrink([false, true]);
+                row.scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+                    // Only the sides are cut: a key tip hangs below its tab.
+                    let cut = ui.clip_rect();
+                    ui.set_clip_rect(Rect::from_min_max(cut.min, pos2(cut.right(), cut.bottom() + 12.0)));
+                    if wheel != 0.0 {
+                        ui.scroll_with_delta(vec2(wheel, 0.0));
                     }
-                    let mut tabs: Vec<&str> = TABS.to_vec();
-                    let ctx_tabs = contextual_tabs(app);
-                    tabs.extend(ctx_tabs.iter());
-                    for tab in tabs {
-                        let active = app.ui.ribbon_tab == tab;
-                        let contextual = ctx_tabs.contains(&tab);
-                        let font = theme::ui_font(13.5);
-                        let label = app.ui.language.tr(tab);
-                        let tw = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x;
-                        let (r, resp) = ui.allocate_exact_size(vec2(tw + 22.0, 30.0), Sense::click());
-                        if resp.hovered() && !active {
-                            ui.painter().rect_filled(r.shrink2(vec2(2.0, 4.0)), 5.0, t.hover);
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 2.0;
+                        ui.add_space(8.0);
+                        if app.chrome.file_tab {
+                            file_menu(app, ui);
                         }
-                        let color = if contextual {
-                            t.accent
-                        } else if active {
-                            t.text
-                        } else {
-                            t.text_dim
-                        };
-                        ui.painter().text(r.center(), Align2::CENTER_CENTER, label, if active { theme::ui_bold(13.5) } else { font }, color);
-                        if active {
-                            let ul = Rect::from_center_size(pos2(r.center().x, r.bottom() - 3.0), vec2(tw.clamp(20.0, 40.0), 3.0));
-                            ui.painter().rect_filled(ul, 1.5, t.accent);
-                        }
-                        if resp.clicked() {
-                            if active && !collapsed {
-                                app.ui.ribbon_collapsed = true;
-                            } else {
-                                app.ui.ribbon_tab = tab.to_string();
-                                app.ui.ribbon_collapsed = false;
+                        let mut tabs: Vec<&str> = TABS.to_vec();
+                        let ctx_tabs = contextual_tabs(app);
+                        tabs.extend(ctx_tabs.iter());
+                        for tab in tabs {
+                            let shown = ribbon_tab(app, ui, &t, tab, ctx_tabs.contains(&tab), collapsed);
+                            if reveal && app.ui.ribbon_tab == tab {
+                                shown.scroll_to_me(None);
                             }
                         }
-                        if resp.double_clicked() {
-                            app.ui.ribbon_collapsed = !collapsed;
-                        }
-                        if app.keytips.prefix() == Some("")
-                            && let Some(sequence) = keytip_table::tab_sequence(tab)
-                        {
-                            keytip(app, ui, sequence, pos2(r.center().x, r.bottom() - 1.0));
-                        }
-                    }
+                    });
                 });
             });
             if collapsed {
@@ -165,6 +156,48 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                 scroll_arrows(ui, &t, tab.as_str(), scroll);
             });
         });
+}
+
+/// One tab of the ribbon: a click opens it, and folds the ribbon up when it is the open one.
+fn ribbon_tab(app: &mut SheetApp, ui: &mut Ui, t: &Tokens, tab: &str, contextual: bool, collapsed: bool) -> egui::Response {
+    let active = app.ui.ribbon_tab == tab;
+    let font = theme::ui_font(13.5);
+    let label = app.ui.language.tr(tab);
+    let tw = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x;
+    let (r, resp) = ui.allocate_exact_size(vec2(tw + 22.0, 30.0), Sense::click());
+    crate::widgets::tab_for_readers(&resp, label, active);
+    if resp.hovered() && !active {
+        ui.painter().rect_filled(r.shrink2(vec2(2.0, 4.0)), 5.0, t.hover);
+    }
+    let color = if contextual {
+        t.accent
+    } else if active {
+        t.text
+    } else {
+        t.text_dim
+    };
+    ui.painter().text(r.center(), Align2::CENTER_CENTER, label, if active { theme::ui_bold(13.5) } else { font }, color);
+    if active {
+        let ul = Rect::from_center_size(pos2(r.center().x, r.bottom() - 3.0), vec2(tw.clamp(20.0, 40.0), 3.0));
+        ui.painter().rect_filled(ul, 1.5, t.accent);
+    }
+    if resp.clicked() {
+        if active && !collapsed {
+            app.ui.ribbon_collapsed = true;
+        } else {
+            app.ui.ribbon_tab = tab.to_string();
+            app.ui.ribbon_collapsed = false;
+        }
+    }
+    if resp.double_clicked() {
+        app.ui.ribbon_collapsed = !collapsed;
+    }
+    if app.keytips.prefix() == Some("")
+        && let Some(sequence) = keytip_table::tab_sequence(tab)
+    {
+        keytip(app, ui, sequence, pos2(r.center().x, r.bottom() - 1.0));
+    }
+    resp
 }
 
 /// How much of the active tab's groups the ribbon card shows, recorded each frame for the scroll

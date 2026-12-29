@@ -58,3 +58,33 @@ fn clicking_a_cell_saves_the_sheet_name_and_closes_the_field() {
     assert_eq!(h.state().grid.renaming_tab, None, "clicking elsewhere must close the rename field");
     assert_eq!(sheet_name(&h), "Ledger");
 }
+
+/// As in Excel: what was typed stays in the field, to be corrected, and Escape gives it up.
+#[test]
+fn a_refused_name_stays_to_be_corrected() {
+    let press = |h: &mut egui_kittest::Harness<'static, SheetApp>, key: Key| {
+        h.key_press(key);
+        h.run_steps(4);
+    };
+    for corrected in [true, false] {
+        let mut h = harness();
+        let before = sheet_name(&h);
+        start_rename(&mut h, "a/b");
+        press(&mut h, Key::Enter);
+        assert!(h.state().message.is_some(), "it is refused");
+        press(&mut h, Key::Enter);
+        assert!(h.state().message.is_none());
+        let grid = &h.state().grid;
+        assert_eq!((grid.renaming_tab, grid.rename_text.as_str()), (Some(0), "a/b"));
+        if corrected {
+            press(&mut h, Key::Backspace);
+            press(&mut h, Key::Backspace);
+            press(&mut h, Key::Enter);
+        } else {
+            press(&mut h, Key::Escape);
+        }
+        assert_eq!(h.state().grid.renaming_tab, None, "corrected: {corrected}");
+        assert_eq!(sheet_name(&h), if corrected { "a".to_owned() } else { before });
+        assert!(h.state().message.is_none());
+    }
+}
