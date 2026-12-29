@@ -685,6 +685,23 @@ fn copies_that_are_not_written_are_told_once_until_they_are() {
     assert!(round(&mut app, &mut recovery).is_some(), "it fails again after it worked");
 }
 
+/// An ordinary file has the name of the folder of the copies: it stays, and the person is told.
+#[test]
+fn a_file_in_the_place_of_the_folder_of_the_copies_is_told_of() {
+    let dir = Folder::new("recovery-a-file");
+    std::fs::write(dir.path().join("recovery"), b"mine").unwrap();
+    let (mut app, mut recovery) = started(&dir);
+    set(&mut app, "A1", "typed");
+    let start = Instant::now();
+    frame(&mut app, &mut recovery, start);
+    frame(&mut app, &mut recovery, start + INTERVAL);
+    written(&mut app, &mut recovery, start + INTERVAL);
+    let said = app.notice.take().expect("it is told").text;
+    assert!(said.contains("Save often"), "{said}");
+    assert_eq!(std::fs::read(dir.path().join("recovery")).unwrap(), b"mine");
+    assert_eq!(recovery.session_ending(&app, soon()), 1, "and the end of the session says it has no copy");
+}
+
 /// What failed is no longer unsaved when it could be said, or the person turned the copies off.
 #[test]
 fn a_copy_nobody_needs_any_more_is_not_told_of() {
