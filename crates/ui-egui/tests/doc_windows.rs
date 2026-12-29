@@ -17,8 +17,15 @@ thread_local! {
     static INFOS: RefCell<egui::ViewportIdMap<ViewportInfo>> = RefCell::new(egui::ViewportIdMap::default());
     /// The viewport commands the app sent this frame.
     static SENT: RefCell<Vec<(ViewportId, ViewportCommand)>> = const { RefCell::new(Vec::new()) };
-    /// Input events for the root window's next frame (a key pressed in it).
-    static EVENTS: RefCell<Vec<egui::Event>> = const { RefCell::new(Vec::new()) };
+    /// Input events for a window's next frame (a key pressed in it).
+    static EVENTS: RefCell<Vec<(ViewportId, egui::Event)>> = const { RefCell::new(Vec::new()) };
+}
+
+fn take_events(viewport: ViewportId) -> Vec<egui::Event> {
+    let (its, others) = EVENTS.with(|e| std::mem::take(&mut *e.borrow_mut())).into_iter().partition(|(id, _)| *id == viewport);
+    EVENTS.with(|e| *e.borrow_mut() = others);
+    let its: Vec<(ViewportId, egui::Event)> = its;
+    its.into_iter().map(|(_, event)| event).collect()
 }
 
 fn record(mut out: egui::FullOutput) {
@@ -47,6 +54,7 @@ impl Desk {
             let mut input = RawInput { viewport_id: id, ..RawInput::default() };
             input.viewports = INFOS.with(|i| i.borrow().clone());
             input.viewports.entry(id).or_default().parent = Some(viewport.ids.parent);
+            input.events = take_events(id);
             let mut cb = viewport.viewport_ui_cb;
             record(ctx.run_ui(input, |ui| cb(ui)));
         });
@@ -66,7 +74,7 @@ impl Desk {
         let mut input = RawInput { viewport_id: ViewportId::ROOT, ..RawInput::default() };
         input.viewports = INFOS.with(|i| i.borrow().clone());
         input.viewports.entry(ViewportId::ROOT).or_default();
-        input.events = EVENTS.with(|e| std::mem::take(&mut *e.borrow_mut()));
+        input.events = take_events(ViewportId::ROOT);
         let Desk { ctx, app, windows } = self;
         let mut act = Some(act);
         let out = ctx.clone().run_ui(input, |ui| {
@@ -120,12 +128,45 @@ impl Desk {
 
     /// The user presses `key` in the root window.
     fn key(&mut self, key: egui::Key) -> Vec<(ViewportId, ViewportCommand)> {
-        EVENTS.with(|e| {
-            e.borrow_mut().push(egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE })
-        });
+        let press = |pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+        self.events(ViewportId::ROOT, [press(true), press(false)])
+    }
+
+    /// `events` come to the window of `viewport`.
+    fn events(&mut self, viewport: ViewportId, events: impl IntoIterator<Item = egui::Event>) -> Vec<(ViewportId, ViewportCommand)> {
+        EVENTS.with(|e| e.borrow_mut().extend(events.into_iter().map(|event| (viewport, event))));
         let mut sent = self.frame_with(|_, _| {});
         sent.extend(self.frames(2));
         sent
+    }
+
+    /// The user presses and releases `key` in window `window`.
+    fn key_in(&mut self, window: u64, key: egui::Key, modifiers: egui::Modifiers) {
+        let viewport = self.viewport(window);
+        for pressed in [true, false] {
+            self.events(viewport, [egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers }]);
+        }
+    }
+
+    fn type_in(&mut self, window: u64, text: &str) {
+        let viewport = self.viewport(window);
+        self.events(viewport, [egui::Event::Text(text.into())]);
+    }
+
+    /// A click on the Name Box of `window`, which is right above the corner of its grid.
+    fn click_name_box(&mut self, window: u64) {
+        self.app.enter_window(window);
+        self.frames(1);
+        let corner = self.app.grid.rect.unwrap().left_top();
+        let pos = corner + egui::vec2(30.0, -15.0);
+        let viewport = self.viewport(window);
+        self.events(viewport, [egui::Event::PointerMoved(pos)]);
+        for pressed in [true, false] {
+            let button = egui::PointerButton::Primary;
+            self.events(viewport, [egui::Event::PointerButton { pos, button, pressed, modifiers: egui::Modifiers::NONE }]);
+        }
+        self.app.enter_window(window);
+        assert!(self.app.name_box.is_some(), "the click is in the box");
     }
 
     /// Opens the step editor on a new macro in the active window and edits it, so the draft has
@@ -577,4 +618,61 @@ fn quit_with_a_draft_in_one_window_and_unsaved_cells_in_another_asks_in_order_an
     assert_eq!(desk.app.dialog.as_ref().map(|d| d.name()), Some("macroEditor"), "no Save Changes question followed");
     assert_eq!(desk.app.session.documents().len(), 2);
     assert_eq!(desk.windows.shown_windows(), [w1, w2]);
+}
+
+/// Every window draws a Name Box of its own: the ones without the keyboard leave the selection of the other alone.
+#[test]
+fn the_name_box_of_each_window_edits_like_any_field() {
+    use egui::{Key, Modifiers};
+    let mut desk = Desk::new(true);
+    desk.app.run("file.new", json!({})).unwrap();
+    desk.frames(3);
+    for w in [desk.window_of(1), desk.window_of(0)] {
+        let active = |desk: &mut Desk| {
+            desk.app.enter_window(w);
+            desk.app.session.doc().unwrap().selection.active.a1()
+        };
+        desk.click_name_box(w);
+        desk.type_in(w, "D7");
+        desk.key_in(w, Key::Enter, Modifiers::NONE);
+        assert_eq!(active(&mut desk), "D7", "window {w}: the click selected what was there");
+        desk.click_name_box(w);
+        desk.type_in(w, "zz");
+        desk.key_in(w, Key::A, Modifiers::COMMAND);
+        desk.type_in(w, "9");
+        desk.key_in(w, Key::Home, Modifiers::NONE);
+        desk.type_in(w, "E");
+        desk.key_in(w, Key::End, Modifiers::NONE);
+        desk.type_in(w, "0");
+        desk.key_in(w, Key::Enter, Modifiers::NONE);
+        assert_eq!(active(&mut desk), "E90", "window {w}: Ctrl+A, Home and End");
+        desk.click_name_box(w);
+        desk.key_in(w, Key::Home, Modifiers::NONE);
+        desk.key_in(w, Key::End, Modifiers::SHIFT);
+        desk.type_in(w, "F3");
+        desk.key_in(w, Key::Enter, Modifiers::NONE);
+        assert_eq!(active(&mut desk), "F3", "window {w}: Home and Shift+End");
+        assert!(desk.app.session.doc().unwrap().wb.names.is_empty() && desk.app.message.is_none());
+    }
+}
+
+/// The box of the font size too, whose half-typed number the other window used to throw away.
+#[test]
+fn the_font_size_typed_in_a_second_window_is_applied() {
+    use egui::{Key, Modifiers};
+    let mut desk = Desk::new(true);
+    desk.app.run("file.new", json!({})).unwrap();
+    desk.frames(3);
+    for w in [desk.window_of(1), desk.window_of(0)] {
+        desk.app.enter_window(w);
+        desk.app.ui.keytip_invoke_next = Some("home.fontSize");
+        desk.frames(3);
+        desk.type_in(w, "2");
+        desk.type_in(w, "4");
+        desk.key_in(w, Key::Enter, Modifiers::NONE);
+        desk.app.enter_window(w);
+        let doc = desk.app.session.doc().unwrap();
+        let style = doc.wb.active().unwrap().style_id(CellRef::default());
+        assert_eq!(doc.wb.styles.get(style).font.size, 24.0, "window {w}");
+    }
 }

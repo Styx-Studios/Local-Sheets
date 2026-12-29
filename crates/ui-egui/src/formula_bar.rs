@@ -353,9 +353,14 @@ fn python_badge(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Option<Rec
 }
 
 /// Draws the Name Box and its name dropdown; Enter jumps to a reference or known name (or defines a new name) and is consumed so the grid does not move down.
+/// What is refused stays in the box, which takes the keyboard back when the message about it closes.
 fn name_box(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Rect {
-    let id = egui::Id::unique("localsheets.name_box");
+    let id = crate::widgets::field_of_window(ui.ctx(), "localsheets.name_box");
     let shown = app.name_box_text();
+    let refused = id.with("refused");
+    if app.message.is_none() && ui.data_mut(|d| d.remove_temp::<bool>(refused)).is_some() {
+        ui.memory_mut(|m| m.request_focus(id));
+    }
     let mut text = app.name_box.clone().unwrap_or(shown.clone());
     let rect = Rect::from_min_size(ui.cursor().min, vec2(118.0, 24.0));
     ui.painter().rect_filled(rect, 4.0, t.input_bg);
@@ -364,16 +369,17 @@ fn name_box(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Rect {
     // The box has no visible label of its own: screen readers and the strict accessibility check
     // need a name (egui 0.37 makes unnamed text inputs a test failure).
     let accessible_name = app.ui.language.tr("Name Box").to_string();
-    let resp = child
-        .add(TextEdit::singleline(&mut text).id(id).frame(egui::Frame::NONE).font(theme::ui_font(13.0)).desired_width(96.0))
-        .accessible_name(accessible_name);
+    let field = TextEdit::singleline(&mut text).id(id).frame(egui::Frame::NONE).font(theme::ui_font(13.0)).desired_width(96.0).show(&mut child);
+    let resp = field.response.response.accessible_name(accessible_name);
+    crate::widgets::select_on_focus(ui.ctx(), &resp, field.state, &text);
     if resp.gained_focus() {
-        app.name_box = Some(shown.clone());
+        app.name_box = Some(text.clone());
     }
     if resp.changed() {
         app.name_box = Some(text.clone());
     }
     if resp.lost_focus() {
+        app.name_box = None;
         if ui.input(|i| i.key_pressed(Key::Enter)) {
             // The Enter that commits the Name Box is used up here. Left in the frame's input, the
             // grid (drawn after the formula bar, and focused again now the box let go) would read
@@ -391,11 +397,13 @@ fn name_box(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Rect {
                 };
                 if let Err(e) = r {
                     app.message = Some(("Local Sheets".into(), crate::clean_error(&e)));
+                    app.name_box = Some(text);
+                    ui.data_mut(|d| d.insert_temp(refused, true));
+                } else {
+                    app.grid.ensure_visible = true;
                 }
-                app.grid.ensure_visible = true;
             }
         }
-        app.name_box = None;
     }
     ui.allocate_space(vec2(118.0, 24.0));
     // Dropdown of names.

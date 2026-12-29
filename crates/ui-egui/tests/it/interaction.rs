@@ -222,6 +222,44 @@ fn name_box_enter_goes_to_the_typed_cell_not_the_one_below() {
     assert_eq!(h.state().session.active().unwrap().selection.active, CellRef::new(1, 0));
 }
 
+/// A click in the box is enough: what is typed replaces the address there.
+#[test]
+fn a_click_in_the_name_box_selects_its_text() {
+    let mut h = harness(blank());
+    // On the left of the address, where the press alone would leave the cursor before it.
+    let at = h.get_by_label("Name Box").rect().left_center() + egui::vec2(2.0, 0.0);
+    click(&mut h, at);
+    text(&mut h, "C5");
+    assert_eq!(h.state().name_box.as_deref(), Some("C5"), "not A1C5");
+    key(&mut h, Key::Enter, Modifiers::NONE);
+    let doc = h.state().session.active().unwrap();
+    assert_eq!(doc.selection.active, CellRef::new(4, 2));
+    assert!(doc.wb.names.is_empty(), "nor a name for A1");
+}
+
+/// The box says that it takes no such thing, and keeps the keyboard: the correction does not go to the sheet.
+#[test]
+fn an_address_the_name_box_refuses_is_told_and_stays_there() {
+    let mut h = harness(blank());
+    let at = h.get_by_label("Name Box").rect().center();
+    click(&mut h, at);
+    text(&mut h, "9Z");
+    key(&mut h, Key::Enter, Modifiers::NONE);
+    assert!(h.state().message.is_some());
+    key(&mut h, Key::Enter, Modifiers::NONE);
+    h.run_steps(2);
+    assert!(h.state().message.is_none());
+    assert_eq!(h.state().name_box.as_deref(), Some("9Z"));
+    text(&mut h, "B3");
+    assert_eq!((h.state().name_box.as_deref(), h.state().editor.is_none()), (Some("B3"), true));
+    key(&mut h, Key::Enter, Modifiers::NONE);
+    assert_eq!(h.state().session.active().unwrap().selection.active, CellRef::new(2, 1));
+    assert_eq!(value(&h, "A1"), Value::Empty);
+    // The keyboard is the grid's again, and Escape would have given it back too.
+    text(&mut h, "7");
+    assert!(h.state().editor.is_some());
+}
+
 #[test]
 fn name_box_shows_a_name_defined_on_a_sheet_with_an_apostrophe() {
     // #1458: the quotes of `'Bob''s'!$A$1:$B$2` were taken off without reading `''` as `'`.

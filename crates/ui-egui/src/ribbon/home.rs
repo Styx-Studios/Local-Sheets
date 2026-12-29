@@ -610,7 +610,7 @@ fn size_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
     let t = Tokens::get(ui.ctx());
     let size = st.font.size;
     let current = if size.fract() == 0.0 { format!("{}", size as i32) } else { format!("{size}") };
-    let field = egui::Id::unique("localsheets.font_size_box");
+    let field = crate::widgets::field_of_window(ui.ctx(), "localsheets.font_size_box");
     let draft = field.with("draft");
     let mut text = ui.data_mut(|d| d.get_temp::<String>(draft)).unwrap_or_else(|| current.clone());
     // One frame like the Font name box beside it (same fill, border, height and corners), with the
@@ -637,12 +637,8 @@ fn size_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
     if invoke(app, "home.fontSize") {
         ui.memory_mut(|m| m.request_focus(field));
     }
-    if resp.gained_focus() {
-        // Typing replaces the size, as in Excel, whether the box was clicked or reached by keytip.
-        let mut state = out.state;
-        state.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(text.chars().count()))));
-        state.store(ui.ctx(), field);
-    }
+    // Typing replaces the size, as in Excel, whether the box was clicked or reached by keytip.
+    crate::widgets::select_on_focus(ui.ctx(), &resp, out.state, &text);
     if resp.lost_focus() {
         ui.data_mut(|d| d.remove::<String>(draft));
         // Consume the Enter so the grid behind does not also move the active cell down.
