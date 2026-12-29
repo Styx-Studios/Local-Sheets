@@ -489,6 +489,98 @@ fn the_enter_of_the_second_of_two_system_dialogs_answers_nothing() {
     assert_eq!(pass(&ctx, 2.0, vec![enter(true)], false), 0);
 }
 
+/// Enter was still down when the dialog opened: Windows tells the window that it went up, as it loses the
+/// keyboard.
+#[test]
+fn a_key_does_not_go_up_because_the_window_lost_the_keyboard_to_a_dialog() {
+    let ctx = Context::default();
+    pass(&ctx, 1.0, vec![enter(false), AWAY, BACK], true);
+    assert_eq!(pass(&ctx, 1.5, vec![enter(true)], false), 0);
+}
+
+// ── One key, two windows ────────────────────────────────────────────────────────────────────────────────
+
+fn key(key: Key, pressed: bool) -> Vec<Event> {
+    let text = (pressed && key == Key::Space).then(|| Event::Text(" ".into()));
+    std::iter::once(Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE }).chain(text).collect()
+}
+
+/// One pass of the window `window` at `time`: how many presses and spaces are left there. `answers`: a question
+/// of that window hears this key.
+fn pass_in(ctx: &Context, window: &str, time: f64, events: Vec<Event>, answers: Option<Key>) -> usize {
+    let window = ViewportId::from_hash_of(window);
+    let mut input = egui::RawInput { viewport_id: window, time: Some(time), events, ..Default::default() };
+    input.viewports = std::iter::once((window, egui::ViewportInfo::default())).collect();
+    let mut left = 0;
+    ctx.run_ui(input, |ui| {
+        begin_pass(ui.ctx(), false);
+        left = ui.input(|i| i.events.iter().filter(|e| matches!(e, Event::Key { pressed: true, .. } | Event::Text(_))).count());
+        if let Some(key) = answers {
+            used(ui.ctx(), key);
+        }
+    })
+    .textures_delta
+    .clear();
+    left
+}
+
+/// The key answers in window B at 1.0 and nobody lets it go; the next question is in window C.
+#[test]
+fn a_key_that_answered_in_one_window_is_the_same_press_in_the_next() {
+    for k in KEYS {
+        // B is gone with the answer, only loses the keyboard, or says as well that every key went up.
+        for leaving in [vec![], vec![AWAY], [key(k, false), vec![AWAY]].concat()] {
+            let ctx = Context::default();
+            let case = format!("{k:?}, {leaving:?}");
+            assert!(pass_in(&ctx, "B", 1.0, key(k, true), Some(k)) > 0, "{case}");
+            pass_in(&ctx, "B", 1.1, leaving, None);
+            assert_eq!(pass_in(&ctx, "C", 1.2, [vec![BACK], key(k, true)].concat(), None), 0, "{case}: the first repeat there");
+            // And on to a third one, for as long as it is held.
+            assert_eq!(pass_in(&ctx, "C", 2.1, key(k, true), None), 0, "{case}");
+            assert_eq!(pass_in(&ctx, "D", 3.0, [vec![BACK], key(k, true)].concat(), None), 0, "{case}: held through C");
+            pass_in(&ctx, "D", 3.1, key(k, false), None);
+            assert!(pass_in(&ctx, "D", 3.2, key(k, true), None) > 0, "{case}: a new press");
+        }
+    }
+}
+
+/// Answering can take long (a file is written), and the time of that pass is from before it.
+#[test]
+fn a_slow_answer_does_not_make_the_held_key_a_new_press() {
+    let ctx = Context::default();
+    pass_in(&ctx, "B", 1.0, key(Key::Enter, true), Some(Key::Enter));
+    assert_eq!(pass_in(&ctx, "C", 9.0, [vec![BACK], key(Key::Enter, true)].concat(), None), 0);
+}
+
+/// Where the next press is a real one.
+#[test]
+fn a_key_that_went_up_answers_the_first_time_in_any_window() {
+    for k in KEYS {
+        // It went up in B, before the keyboard went to C.
+        let ctx = Context::default();
+        pass_in(&ctx, "B", 1.0, key(k, true), Some(k));
+        pass_in(&ctx, "B", 1.1, key(k, false), None);
+        pass_in(&ctx, "B", 1.2, vec![AWAY], None);
+        assert!(pass_in(&ctx, "C", 1.3, [vec![BACK], key(k, true)].concat(), None) > 0, "{k:?}: up in B");
+        // It went up in C, right after the keyboard got there.
+        let ctx = Context::default();
+        pass_in(&ctx, "B", 1.0, key(k, true), Some(k));
+        pass_in(&ctx, "C", 1.1, [vec![BACK], key(k, false)].concat(), None);
+        assert!(pass_in(&ctx, "C", 1.2, key(k, true), None) > 0, "{k:?}: up in C");
+        // Another program had the keyboard, and the same window has it back.
+        let ctx = Context::default();
+        pass_in(&ctx, "B", 1.0, key(k, true), Some(k));
+        pass_in(&ctx, "B", 1.1, [key(k, false), vec![AWAY]].concat(), None);
+        assert!(pass_in(&ctx, "B", 1.4, [vec![BACK], key(k, true)].concat(), None) > 0, "{k:?}: back in B");
+        // Nobody said that it went up: egui is not told of one that goes up in a window where it did not go down.
+        let ctx = Context::default();
+        pass_in(&ctx, "B", 1.0, key(k, true), Some(k));
+        pass_in(&ctx, "B", 1.1, vec![AWAY], None);
+        pass_in(&ctx, "C", 1.2, vec![BACK], None);
+        assert!(pass_in(&ctx, "C", 1.11 + LEFT_DOWN, key(k, true), None) > 0, "{k:?}: no key waits this long to repeat");
+    }
+}
+
 // ── What goes on as it was ──────────────────────────────────────────────────────────────────────────────
 
 #[test]

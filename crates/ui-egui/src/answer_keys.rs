@@ -7,6 +7,8 @@
 //! - A key held down repeats, and `key_pressed`, `consume_key` and that click all take a repeat for a press.
 //! - A system file dialog that Enter closes gives the window back with the key still down. egui forgets the
 //!   keys that are down when the window loses the focus, so their next repeat arrives as a new press.
+//!   The same goes for a key held while the next question opens in another window of the app: egui
+//!   counts the repeats window by window.
 //!
 //! So a question takes a key only from the pass after the one that first showed it ([`asking`]), only when
 //! it goes down ([`enter`], [`escape`]), and never the one a file dialog left behind ([`begin_pass`]). A key
@@ -20,12 +22,12 @@ use std::collections::HashMap;
 
 use egui::{Context, Event, Id, Key, LayerId, ViewportId};
 
-/// How long after a system dialog a press of Enter can still be the one that closed it, when nothing said
-/// the key went up. The system waits up to a second before the first repeat of a key.
+/// How long after a system dialog, or after an answer given in another window, a press can still be the key that
+/// did that, when nothing said the key went up. The system waits up to a second before the first repeat of a key.
 ///
-/// An Enter that is really pressed in that time is lost, and has to be pressed again: nothing tells it from
-/// the repeat. That costs a second press; taking the repeat for one would answer, unread, whatever the file
-/// dialog left on the screen.
+/// A key that is really pressed in that time is lost, and has to be pressed again: nothing tells it from
+/// the repeat. That costs a second press; taking the repeat for one would answer, unread, whatever is on the
+/// screen now. (A key that goes up in a window where it did not go down is not reported at all.)
 const LEFT_DOWN: f64 = 1.2;
 
 /// The keys that answer: the one a question heard means nothing else until it goes up.
@@ -44,16 +46,32 @@ struct FromDialog {
     just_told: bool,
 }
 
+/// A key that a question heard and that has not gone up.
+#[derive(Clone, Copy)]
+struct Spent {
+    /// The window that heard it, or the one that had its last repeat.
+    window: ViewportId,
+    /// The last sign that it is down: the pass after the answer, then each repeat.
+    down_at: f64,
+    /// It was heard in the pass before this one, whose clock is from before what the answer did.
+    just_heard: bool,
+}
+
 #[derive(Clone, Copy, Default)]
 struct Held {
     from_dialog: Option<FromDialog>,
-    /// By place in [`KEYS`]: a question heard the press, and the key has not gone up.
-    spent: [bool; KEYS.len()],
+    /// By place in [`KEYS`].
+    spent: [Option<Spent>; KEYS.len()],
 }
 
 impl Held {
     /// A pass starts at `now`: a dialog closed since the last one, or the one before may be long gone.
-    fn dialog(&mut self, closed: bool, now: f64) {
+    fn starts(&mut self, closed: bool, now: f64) {
+        for spent in self.spent.iter_mut().flatten() {
+            if std::mem::take(&mut spent.just_heard) {
+                spent.down_at = now;
+            }
+        }
         if closed {
             self.from_dialog = Some(FromDialog { down_at: now, returning: true, just_told: true });
         } else if let Some(from) = &mut self.from_dialog
@@ -64,10 +82,9 @@ impl Held {
         }
     }
 
-    /// The window lost the keyboard. egui forgets what is down, so the next press is new. The dialog itself
-    /// took it, if it is not back from there yet.
+    /// The window lost the keyboard. The dialog itself took it, if it is not back from there yet. A key a
+    /// question heard here is new when it comes back (egui forgets what is down), and may go on in another window.
     fn away(&mut self) {
-        self.spent = Default::default();
         self.from_dialog = self.from_dialog.filter(|from| from.returning);
     }
 
@@ -91,6 +108,24 @@ impl Held {
             }
         }
     }
+
+    /// The key at `place` went down in `window`, a `repeat` as far as that window knows. `true`: it is still the
+    /// press that a question heard.
+    fn again(&mut self, place: usize, window: ViewportId, repeat: bool, now: f64) -> bool {
+        let Some(spent) = &mut self.spent[place] else { return false };
+        if !repeat && (spent.window == window || now - spent.down_at >= LEFT_DOWN) {
+            return false;
+        }
+        *spent = Spent { window, down_at: now, just_heard: false };
+        true
+    }
+}
+
+/// Whether the window loses the keyboard right after a release, `events` being what follows it. The system
+/// reports then that every key went up, the ones still down too.
+fn loses_the_keyboard(events: &[Event]) -> bool {
+    let until = events.iter().take_while(|e| !matches!(e, Event::Key { pressed: true, .. } | Event::WindowFocused(true)));
+    until.into_iter().any(|e| matches!(e, Event::WindowFocused(false)))
 }
 
 fn held_id() -> Id {
@@ -124,9 +159,10 @@ fn take_out(events: &mut Vec<Event>, mut gone: impl FnMut(usize, bool) -> bool) 
 /// (`after_dialog`: one closed since the last pass) and the repeats of a key that answered something.
 pub(crate) fn begin_pass(ctx: &Context, after_dialog: bool) {
     let mut held = ctx.data(|d| d.get_temp::<Held>(held_id())).unwrap_or_default();
+    let window = ctx.viewport_id();
     ctx.input_mut(|i| {
         let now = i.time;
-        held.dialog(after_dialog, now);
+        held.starts(after_dialog, now);
         // Two dialogs in a row give the keyboard back twice in one pass, so it is over only at the end.
         let mut back = false;
         // A press and a release can share a pass, so they are read in order.
@@ -137,14 +173,17 @@ pub(crate) fn begin_pass(ctx: &Context, after_dialog: bool) {
                 Event::WindowFocused(false) => held.away(),
                 Event::Key { key, pressed, repeat, .. } => {
                     let Some(place) = place_of(*key) else { continue };
+                    if !*pressed && i.events.get(at + 1..).is_some_and(loses_the_keyboard) {
+                        continue;
+                    }
                     if *key == Key::Enter && held.enter(*pressed, now) {
                         gone.push(at);
                         continue;
                     }
-                    if *pressed && *repeat && held.spent[place] {
+                    if *pressed && held.again(place, window, *repeat, now) {
                         gone.push(at);
                     } else {
-                        held.spent[place] = false;
+                        held.spent[place] = None;
                     }
                 }
                 _ => {}
@@ -270,10 +309,13 @@ pub(crate) fn turn_of(ctx: &Context, place: Id) -> Turn {
 
 /// The keys `heard` in a pass that still holds them down mean nothing else until they go up.
 fn spend(ctx: &Context, heard: [bool; KEYS.len()]) {
-    let down = ctx.input(|i| KEYS.map(|key| i.key_down(key)));
+    let (down, now) = ctx.input(|i| (KEYS.map(|key| i.key_down(key)), i.time));
+    let window = ctx.viewport_id();
     held(ctx, |h| {
         for ((spent, heard), down) in h.spent.iter_mut().zip(heard).zip(down) {
-            *spent |= heard && down;
+            if heard && down {
+                *spent = Some(Spent { window, down_at: now, just_heard: true });
+            }
         }
     });
 }

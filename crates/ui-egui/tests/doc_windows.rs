@@ -351,6 +351,77 @@ fn the_enter_that_does_not_save_one_workbook_is_not_the_answer_about_the_next() 
     }
 }
 
+/// A folder of one test, gone with it.
+struct Folder(std::path::PathBuf);
+
+impl Folder {
+    fn new(name: &str) -> Self {
+        let folder = std::env::temp_dir().join(format!("localsheets-windows-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        Self(folder)
+    }
+
+    fn path(&self, name: &str) -> String {
+        self.0.join(name).to_str().unwrap().to_owned()
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        if let Err(why) = std::fs::remove_dir_all(&self.0) {
+            eprintln!("left behind: {} ({why})", self.0.display());
+        }
+    }
+}
+
+/// Enter is held on the question of one child window, and the next question opens in another one. egui counts the
+/// repeats window by window, so the first one that arrives there looks like a new press.
+#[test]
+fn a_key_held_in_one_window_does_not_answer_the_question_of_another() {
+    use egui::{Event, Key};
+    let enter = |pressed| Event::Key { key: Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+    let folder = Folder::new("held");
+    for dont_save in [false, true] {
+        let mut desk = Desk::new(true);
+        // Something in it, or the next workbook would take its place.
+        desk.app.run("cell.set", json!({"cell": "A1", "input": "clean"})).unwrap();
+        desk.app.run("file.save", json!({"path": folder.path(&format!("A-{dont_save}.xlsx"))})).unwrap();
+        for name in ["B", "C"] {
+            desk.app.run("file.new", json!({})).unwrap();
+            // With a file of its own, a Save writes it without asking where.
+            desk.app.run("file.save", json!({"path": folder.path(&format!("{name}-{dont_save}.xlsx"))})).unwrap();
+            desk.app.run("cell.set", json!({"cell": "A1", "input": "mine"})).unwrap();
+        }
+        desk.frames(3);
+        let (root, b, c) = (desk.window_of(0), desk.window_of(1), desk.window_of(2));
+        assert_eq!(desk.windows.root_window(), Some(root), "the clean one, so the two questions are in child windows");
+        let c_uid = desk.app.session.documents()[2].uid;
+        let c_dirty = |desk: &Desk| desk.app.session.documents().iter().find(|d| d.uid == c_uid).is_some_and(|d| d.is_dirty());
+        desk.frame_with(|app, ctx| app.request_quit(ctx));
+        desk.frames(2);
+        assert_eq!(desk.app.session.active_window(), Some(b));
+        if dont_save {
+            desk.tab_to(b, "Don't Save");
+        }
+        let (at_b, at_c) = (desk.viewport(b), desk.viewport(c));
+        desk.events(at_b, [enter(true)]);
+        assert_eq!(desk.app.session.active_window(), Some(c), "{dont_save}: B is answered, and C asks");
+        // Windows tells the window that loses the keyboard that every key went up, which they did not.
+        if desk.windows.viewport_of(b).is_some() {
+            desk.events(at_b, [enter(false), Event::WindowFocused(false)]);
+        }
+        desk.events(at_c, [Event::WindowFocused(true), enter(true)]);
+        for _ in 0..5 {
+            desk.events(at_c, [enter(true)]);
+        }
+        assert!(c_dirty(&desk), "{dont_save}: C was saved by a key held since B");
+        assert_eq!(desk.app.dialog.as_ref().map(|d| d.name()), Some("saveChanges"), "{dont_save}: nobody read this one");
+        desk.events(at_c, [enter(false)]);
+        desk.events(at_c, [enter(true)]);
+        assert!(!c_dirty(&desk), "{dont_save}: a new press is an answer");
+    }
+}
+
 #[test]
 fn a_quit_question_brings_its_window_to_the_front_from_the_background() {
     // A Dock quit reaches the app while it is behind other apps, hidden or minimized.
