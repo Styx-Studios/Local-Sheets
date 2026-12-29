@@ -403,3 +403,44 @@ fn enter_in_a_text_of_several_lines_is_a_new_line() {
     h.run_steps(3);
     assert_eq!(dialog(&h), None);
 }
+
+// ── Buttons of the ribbon ───────────────────────────────────────────────────────────────────────────────
+
+/// Enter on a button of the ribbon opens its dialog and confirms nothing; the next one is the dialog's, not
+/// another click of the button behind it.
+#[test]
+fn enter_on_a_focused_ribbon_button_only_opens_its_dialog() {
+    for key in [Key::Enter, Key::Space] {
+        let mut h = harness();
+        run(&mut h, "range.setValues", json!({"range": "A1", "values": [["Name"], ["b"], ["a"]]}));
+        run(&mut h, "selection.set", json!({"cell": "A2"}));
+        h.state_mut().ui.ribbon_tab = "Data".into();
+        h.run_steps(3);
+        h.get_by_label("Sort").focus();
+        h.run_steps(2);
+        hold(&mut h, key);
+        assert_eq!(dialog(&h), Some("sort"), "{key:?}");
+        assert_eq!(value(&h, "A2"), text("b"), "{key:?} sorted with the defaults");
+        let_go(&mut h, key);
+
+        press(&mut h, Key::Enter);
+        assert_eq!(dialog(&h), None, "{key:?}: a new press is the dialog's");
+        assert_eq!(value(&h, "A2"), text("a"), "{key:?}");
+    }
+}
+
+/// A shortcut and an Enter that arrive together: a slow pass has both.
+#[test]
+fn an_enter_that_comes_with_the_shortcut_does_not_confirm_its_dialog() {
+    let mut h = harness();
+    run(&mut h, "range.setValues", json!({"range": "A1", "values": [["one"], ["two"]]}));
+    run(&mut h, "selection.set", json!({"cell": "A1"}));
+    h.run_steps(2);
+    let minus = |pressed| Event::Key { key: Key::Minus, physical_key: None, pressed, repeat: false, modifiers: Modifiers::COMMAND };
+    h.input_mut().events.extend([minus(true), minus(false), enter(true), enter(false)]);
+    h.run_steps(2);
+    assert_eq!(dialog(&h), Some("deleteCells"));
+    assert_eq!(value(&h, "A1"), text("one"), "deleted with no question read");
+    press(&mut h, Key::Enter);
+    assert_eq!((dialog(&h), value(&h, "A1")), (None, text("two")));
+}

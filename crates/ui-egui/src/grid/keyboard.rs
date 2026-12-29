@@ -54,6 +54,10 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
     // a shortcut ran, that text must not start an edit over what it just did.
     let mut shortcut_ran = false;
     for ev in events {
+        // A key of this pass put up a question: the ones after it are not the grid's any more.
+        if app.dialog.is_some() || app.message.is_some() || app.macros.question.is_some() {
+            return;
+        }
         match ev {
             egui::Event::Copy => {
                 app.copy_to_clipboard(ctx, "edit.copy");
