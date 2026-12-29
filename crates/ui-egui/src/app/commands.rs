@@ -223,6 +223,20 @@ impl SheetApp {
                 self.ui.check_updates_at_startup = p.get("on").and_then(Json::as_bool).unwrap_or(!self.ui.check_updates_at_startup);
                 Ok(json!({"on": self.ui.check_updates_at_startup}))
             }
+            "options.recoveryCopies" => {
+                self.ui.recovery_copies = p.get("on").and_then(Json::as_bool).unwrap_or(!self.ui.recovery_copies);
+                Ok(json!({"on": self.ui.recovery_copies}))
+            }
+            "options.recoveryMinutes" => {
+                let minutes = p.get("minutes").and_then(Json::as_u64).and_then(|minutes| u16::try_from(minutes).ok());
+                match minutes.filter(|minutes| crate::RECOVERY_MINUTES.contains(minutes)) {
+                    Some(minutes) => {
+                        self.ui.recovery_minutes = minutes;
+                        Ok(json!({"minutes": minutes}))
+                    }
+                    None => Err("Minutes between copies must be a whole number from 1 to 120.".into()),
+                }
+            }
             "view.interfaceScale" => {
                 // `{"percent": 125}` or `{"percent": "auto"}`; out-of-range values are clamped.
                 let percent = match p.get("percent") {

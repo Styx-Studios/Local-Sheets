@@ -1043,8 +1043,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Najpierw poczekaj na zakończenie trwającej pracy; aktualizacja uruchamia aplikację ponownie."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Odzyskano: ten skoroszyt miał niezapisane zmiany, gdy komputer został wyłączony. Zapisz go, aby je zachować."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Zachowuj kopie niezapisanych skoroszytów, aby je odzyskać, gdy aplikacja nieoczekiwanie się zamknie"
+        }
+        "Minutes between copies:" => "Minuty między kopiami:",
+        "Minutes between copies must be a whole number from 1 to 120." => "Minuty między kopiami muszą być liczbą całkowitą od 1 do 120.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: nie jest tworzona kopia odzyskiwania skoroszytu, którego plik ma hasło. Zapisuj go często, aby zachować zmiany."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Odzyskano: ten skoroszyt miał niezapisane zmiany, gdy program Local Sheets został zamknięty. Zapisz go, aby je zachować."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Nie udało się otworzyć kopii skoroszytów z niezapisanymi zmianami. Nadal znajdują się na tym komputerze. Aby ten komunikat przestał się pojawiać, usuń folder każdej z nich:"

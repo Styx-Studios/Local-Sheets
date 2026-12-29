@@ -1262,8 +1262,18 @@ pub(super) const EXTRA: &[(&str, &str)] = &[
         "先に進行中の処理が終わるまでお待ちください。更新するとアプリが再起動します。",
     ),
     (
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them.",
-        "復元されました: このブックには、コンピューターの終了時に保存されていない変更がありました。保持するには保存してください。",
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly",
+        "アプリが予期せず終了したときに回復できるよう、保存していないブックのコピーを残す",
+    ),
+    ("Minutes between copies:", "コピーの間隔 (分):"),
+    ("Minutes between copies must be a whole number from 1 to 120.", "コピーの間隔は 1 から 120 までの整数で指定してください。"),
+    (
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes.",
+        "{name}: ファイルにパスワードがあるブックの回復用コピーは作成されません。変更を失わないよう、こまめに保存してください。",
+    ),
+    (
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them.",
+        "復元されました: このブックには、Local Sheets の終了時に保存されていない変更がありました。保持するには保存してください。",
     ),
     (
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:",

@@ -486,8 +486,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Önce devam eden işin bitmesini bekleyin; güncelleme uygulamayı yeniden başlatır."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Kurtarıldı: Bilgisayar kapandığında bu çalışma kitabında kaydedilmemiş değişiklikler vardı. Korumak için kaydedin."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Uygulama beklenmedik şekilde kapanırsa kurtarmak için kaydedilmemiş çalışma kitaplarının kopyalarını tut"
+        }
+        "Minutes between copies:" => "Kopyalar arasındaki dakika:",
+        "Minutes between copies must be a whole number from 1 to 120." => "Kopyalar arasındaki dakika 1 ile 120 arasında bir tam sayı olmalıdır.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: Dosyasında parola olan bir çalışma kitabının kurtarma kopyası oluşturulmaz. Değişikliklerinizi korumak için sık sık kaydedin."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Kurtarıldı: Local Sheets kapandığında bu çalışma kitabında kaydedilmemiş değişiklikler vardı. Korumak için kaydedin."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Kaydedilmemiş değişiklikleri olan çalışma kitaplarının kopyaları açılamadı ve hâlâ bu bilgisayarda. Bu iletinin artık görünmemesi için her birinin klasörünü silin:"

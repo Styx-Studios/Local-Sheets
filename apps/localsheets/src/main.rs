@@ -47,7 +47,7 @@ struct App {
     windows: DocWindows,
     /// `None` in a run without preferences.
     prefs: Option<Prefs>,
-    /// The copies of the unsaved workbooks for the end of the system's session; the same.
+    /// The copies of the unsaved workbooks; the same.
     recovery: Option<Recovery>,
     #[cfg(target_os = "macos")]
     menu: Option<native_menu::NativeMenu>,
@@ -87,6 +87,12 @@ impl eframe::App for App {
         {
             ctx.request_repaint();
         }
+        #[allow(clippy::disallowed_methods)] // the desktop app reads the clock here on purpose
+        if let Some(recovery) = &mut self.recovery
+            && let Some(sleep) = recovery.keep_up(&mut self.app, Instant::now())
+        {
+            ctx.request_repaint_after(sleep);
+        }
         stay_open_while_printing(&mut self.app, ctx);
     }
     /// Forwards raw input to the shared app, then opens every non-empty dropped file path as a workbook.
@@ -110,7 +116,7 @@ impl eframe::App for App {
         let deadline = Instant::now() + recovery::WAIT;
         if ending.phase == eframe::SessionEndPhase::Cancelled {
             if let Some(recovery) = &mut self.recovery {
-                recovery.session_goes_on();
+                recovery.session_goes_on(&self.app);
             }
             return;
         }
@@ -656,6 +662,8 @@ mod start_tests {
         app.ui.dark = true;
         // AutoSave stops the clock, not this.
         app.ui.autosave = false;
+        // Nor does this, but a session that goes on would keep the copies.
+        app.ui.recovery_copies = false;
         let recovery = Some(Recovery::new(dir.path().join("recovery")));
         let mut desktop = App { app, windows, prefs: Some(prefs), recovery };
         let copies = || std::fs::read_dir(dir.path().join("recovery")).map_or(0, |all| all.count());

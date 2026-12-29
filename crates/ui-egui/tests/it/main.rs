@@ -96,6 +96,7 @@ mod python_cell_edit;
 mod python_hidden;
 mod python_mode;
 mod qa_casca;
+mod recovery_pref;
 mod ref_edit;
 mod ribbon_layout;
 mod right_to_left;

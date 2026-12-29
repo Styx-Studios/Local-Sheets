@@ -104,8 +104,12 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   `%LOCALAPPDATA%`, which does not roam (the settings folder on other systems). One that ends the app while it is opened or
   first drawn is opened again once, by itself, and then no more (`opening` counts the starts in a row); a copy that is not
   opened stays on the disk, and a message says which and where. Not in a copy: what is typed in a dialog, a header or
-  a comment, the undo history, and **any workbook opened with a password**, which would be written in the clear. There is no copy at
-  any other time: a crash still loses what was not saved.
+  a comment, the undo history, and **any workbook opened with a password**, which would be written in the clear (a notice says so once
+  for each).
+- **The same copies are made while the app works** (`Recovery::keep_up`, on by default, 5 minutes; File › Settings › Save): the
+  first change that no copy has starts the clock, only what changed since its copy is written, on the same thread, and an app
+  with nothing to write asks for no frame. A copy replaces the one before by rename, after its bytes are on the disk. With
+  the option on, a shutdown that is called off deletes no copy.
 
 ## Build
 ```

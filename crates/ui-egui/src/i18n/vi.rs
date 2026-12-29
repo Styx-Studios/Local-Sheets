@@ -490,8 +490,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Trước tiên hãy chờ công việc đang chạy hoàn tất; bản cập nhật sẽ khởi động lại ứng dụng."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Đã khôi phục: sổ làm việc này có thay đổi chưa lưu khi máy tính tắt. Hãy lưu để giữ lại các thay đổi đó."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Giữ bản sao của các sổ làm việc chưa lưu để khôi phục nếu ứng dụng đóng đột ngột"
+        }
+        "Minutes between copies:" => "Số phút giữa các bản sao:",
+        "Minutes between copies must be a whole number from 1 to 120." => "Số phút giữa các bản sao phải là số nguyên từ 1 đến 120.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: không tạo bản sao khôi phục cho sổ làm việc có tệp đặt mật khẩu. Hãy lưu thường xuyên để giữ các thay đổi của bạn."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Đã khôi phục: sổ làm việc này có thay đổi chưa lưu khi Local Sheets đóng. Hãy lưu để giữ lại các thay đổi đó."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Không thể mở bản sao của các sổ làm việc có thay đổi chưa lưu. Chúng vẫn nằm trên máy tính này. Để thông báo này không xuất hiện nữa, hãy xóa thư mục của từng bản sao:"

@@ -636,8 +636,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Nejprve počkejte na dokončení probíhající práce; aktualizace aplikaci restartuje."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Obnoveno: tento sešit měl při vypnutí počítače neuložené změny. Chcete-li je zachovat, uložte ho."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Uchovávat kopie neuložených sešitů, aby je šlo obnovit, když se aplikace nečekaně ukončí"
+        }
+        "Minutes between copies:" => "Minuty mezi kopiemi:",
+        "Minutes between copies must be a whole number from 1 to 120." => "Minuty mezi kopiemi musí být celé číslo od 1 do 120.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: ze sešitu, jehož soubor má heslo, se kopie pro obnovení nevytváří. Ukládejte ho často, ať o změny nepřijdete."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Obnoveno: tento sešit měl neuložené změny, když se aplikace Local Sheets ukončila. Chcete-li je zachovat, uložte ho."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Kopie sešitů s neuloženými změnami se nepodařilo otevřít a jsou stále v tomto počítači. Chcete-li, aby se tato zpráva přestala zobrazovat, odstraňte složku každé z nich:"

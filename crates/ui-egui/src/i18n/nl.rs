@@ -595,8 +595,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Wacht eerst tot het lopende werk klaar is; de update start de app opnieuw."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Hersteld: deze werkmap had niet-opgeslagen wijzigingen toen de computer werd afgesloten. Sla de werkmap op om ze te behouden."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Kopieën van niet-opgeslagen werkmappen bewaren, om ze te herstellen als de app onverwacht sluit"
+        }
+        "Minutes between copies:" => "Minuten tussen kopieën:",
+        "Minutes between copies must be a whole number from 1 to 120." => "De minuten tussen kopieën moeten een geheel getal van 1 tot 120 zijn.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: van een werkmap waarvan het bestand een wachtwoord heeft, wordt geen herstelkopie gemaakt. Sla de werkmap vaak op om je wijzigingen te behouden."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Hersteld: deze werkmap had niet-opgeslagen wijzigingen toen Local Sheets werd afgesloten. Sla de werkmap op om ze te behouden."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Kopieën van werkmappen met niet-opgeslagen wijzigingen konden niet worden geopend en staan nog op deze computer. Verwijder de map van elke kopie om dit bericht niet meer te zien:"

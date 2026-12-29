@@ -1,5 +1,9 @@
-//! Copies of the unsaved workbooks, written when the session of the system ends (Windows: a sign-out, a
-//! shutdown), and opened by the next start. There is no copy at any other time.
+//! Copies of the unsaved workbooks, written from time to time and when the session of the system ends
+//! (Windows: a sign-out, a shutdown), and opened by the next start.
+//!
+//! The first change that no copy has starts the clock, and the copies are written when it reaches the
+//! interval of the preferences ([`Recovery::keep_up`]): an app with nothing to write asks for no frame.
+//! With the option off they are written at the end of the session alone.
 //!
 //! Each is a folder of its own in `recovery`, with an id nobody guesses: the workbook, `record.json`
 //! (what it is a copy of), written last, and `owner.lock`. The process that wrote the copy, or that
@@ -15,10 +19,10 @@
 //! interrupted start (the computer lost power) blocks nothing. A copy that is not opened, for this or any
 //! other reason, stays on the disk, and the app says which and where.
 //!
-//! What can still go wrong: the shutdown is called off, the app is closed right away, and a copy takes
-//! more than [`CLOSE_WAIT`] to be written. That copy stays, and comes back once at the next start.
+//! What can still go wrong: the app is closed while a copy is written that takes more than
+//! [`CLOSE_WAIT`]. That copy stays, and comes back once at the next start.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::File;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
@@ -29,7 +33,7 @@ use std::time::{Duration, Instant};
 use localsheets_ui_egui::{SheetApp, Unsaved};
 use serde_json::{Value, json};
 
-use crate::prefs::replace;
+use crate::prefs::{replace, replace_on_disk};
 
 const RECORD: &str = "record.json";
 const LOCK: &str = "owner.lock";
@@ -42,9 +46,10 @@ const FIRST_FRAMES: u32 = 10;
 /// How long one phase of the end of the session waits for the copies. Windows gives the app about five
 /// seconds for everything; what is not done goes on being written until the system ends the process.
 pub const WAIT: Duration = Duration::from_millis(1500);
-/// How long a normal exit waits for a copy still being written, which it then deletes. That happens only
-/// right after a shutdown was called off.
+/// How long a normal exit waits for a copy still being written, which it then deletes.
 const CLOSE_WAIT: Duration = Duration::from_secs(30);
+/// How often an idle app looks whether the copies being written are done.
+const LOOK_AGAIN: Duration = Duration::from_millis(500);
 /// A folder without a record is a copy that was cut short, or one being made right now: only one this
 /// old is cleared.
 const CUT_SHORT: Duration = Duration::from_secs(24 * 60 * 60);
@@ -53,7 +58,7 @@ const CUT_SHORT: Duration = Duration::from_secs(24 * 60 * 60);
 struct Copy {
     dir: PathBuf,
     lock: File,
-    /// What it holds. `None` for one that was opened and not written since.
+    /// What it holds.
     of: Option<Unsaved>,
     /// It was there when the app started: it goes only when its workbook is saved or closed.
     reopened: bool,
@@ -83,6 +88,12 @@ pub struct Recovery {
     suspects: VecDeque<(Box<Copy>, Record)>,
     /// The copies that were not opened, by title and place, until the person is told.
     left: Vec<(String, PathBuf)>,
+    /// When something unsaved was first seen without a copy that holds it.
+    since: Option<Instant>,
+    /// The copies were being made from time to time when the last frame was drawn.
+    keeping: bool,
+    /// The workbooks (`DocState::uid`) whose file has a password, of which the person was told.
+    told: HashSet<u64>,
     fill: Fill,
 }
 
@@ -98,6 +109,9 @@ impl Recovery {
             frames: 0,
             suspects: VecDeque::new(),
             left: Vec::new(),
+            since: None,
+            keeping: false,
+            told: HashSet::new(),
             fill: Arc::new(fill),
         }
     }
@@ -143,7 +157,7 @@ impl Recovery {
     }
 
     /// Opens one copy, to be watched while it is drawn for the first time.
-    fn open(&mut self, app: &mut SheetApp, copy: Box<Copy>, record: &Record, open: &impl Fn(&mut SheetApp, &Path, &Record) -> Result<u64, String>) {
+    fn open(&mut self, app: &mut SheetApp, mut copy: Box<Copy>, record: &Record, open: &impl Fn(&mut SheetApp, &Path, &Record) -> Result<u64, String>) {
         // Before the workbook is read: what ends the process runs nothing after it.
         mark(&copy.dir, copy.tries.saturating_add(1));
         let file = copy.dir.join(&record.file);
@@ -152,6 +166,8 @@ impl Recovery {
         mark(&copy.dir, if opened.is_ok() { copy.tries } else { 0 });
         match opened {
             Ok(uid) => {
+                // The copy holds what was just read from it, until the person changes it.
+                copy.of = app.unsaved().into_iter().find(|work| work.doc == uid);
                 self.copies.insert(uid, copy);
                 self.drawing.push(uid);
             }
@@ -191,12 +207,61 @@ impl Recovery {
         missing.saturating_add(protected)
     }
 
-    /// The end of the session was called off, and the app goes on: its copies go, but for the ones the
-    /// app opened with.
-    pub fn session_goes_on(&mut self) {
+    /// The end of the session was called off, and the app goes on. Its copies stay as the ones written from
+    /// time to time do; with those turned off they go, but for the ones the app opened with.
+    pub fn session_goes_on(&mut self, app: &SheetApp) {
+        if app.ui.recovery_interval().is_some() {
+            return;
+        }
         self.cancelled = true;
         self.take_written();
         self.remove_if(|_, copy| !copy.reopened);
+    }
+
+    /// Called every frame, after [`Recovery::tick`]: writes the copies when it is time to, and tells of a
+    /// workbook that gets none. How long the app may sleep before the next call, `None` when there is
+    /// nothing to come back for.
+    pub fn keep_up(&mut self, app: &mut SheetApp, now: Instant) -> Option<Duration> {
+        let Some(interval) = app.ui.recovery_interval() else {
+            self.since = None;
+            // Only when it is turned off: the copies of the end of the session are not to be touched.
+            if std::mem::take(&mut self.keeping) {
+                self.cancelled = true;
+                self.remove_if(|_, copy| !copy.reopened);
+            }
+            return None;
+        };
+        self.keeping = true;
+        // The copies the app starts with come first.
+        if !self.drawing.is_empty() || !self.suspects.is_empty() {
+            return None;
+        }
+        if self.writing.is_some() {
+            return Some(LOOK_AGAIN);
+        }
+        let stale = self.stale(app);
+        let untold: Vec<_> = app.unsaved().into_iter().filter(|work| work.encrypted && !self.told.contains(&work.doc)).collect();
+        if stale.is_empty() && untold.is_empty() {
+            self.since = None;
+            return None;
+        }
+        let waited = now.saturating_duration_since(*self.since.get_or_insert(now));
+        if waited < interval {
+            return Some(interval - waited);
+        }
+        // One at a time, each when the notice before it was closed.
+        if let Some(work) = untold.first()
+            && app.tell_no_copy(work)
+        {
+            self.told.insert(work.doc);
+        }
+        if stale.is_empty() {
+            return None;
+        }
+        self.since = None;
+        self.cancelled = false;
+        self.write(stale);
+        Some(LOOK_AGAIN)
     }
 
     /// Called every frame, before it is drawn: a copy whose workbook was saved or closed goes. Whether the
@@ -455,9 +520,9 @@ fn new_copy(root: &Path) -> Result<Box<Copy>, String> {
 fn fill(dir: &Path, work: &Unsaved) -> Result<(), String> {
     let file = dir.join(work.file_name());
     let bytes = work.bytes(&file.to_string_lossy())?;
-    replace(&file, &bytes).map_err(|e| format!("{}: {e}", file.display()))?;
+    replace_on_disk(&file, &bytes).map_err(|e| format!("{}: {e}", file.display()))?;
     let record = json!({"title": work.title, "path": work.path, "file": work.file_name(), "savedAtMs": localsheets_ui_egui::now_ms()});
-    replace(&dir.join(RECORD), record.to_string().as_bytes()).map_err(|e| format!("{RECORD}: {e}"))
+    replace_on_disk(&dir.join(RECORD), record.to_string().as_bytes()).map_err(|e| format!("{RECORD}: {e}"))
 }
 
 /// Deletes a copy this process holds. The record goes first: whatever stops halfway leaves nothing to

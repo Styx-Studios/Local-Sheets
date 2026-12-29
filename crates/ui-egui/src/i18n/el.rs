@@ -1051,8 +1051,18 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Περιμένετε πρώτα να ολοκληρωθεί η εργασία που εκτελείται· η ενημέρωση επανεκκινεί την εφαρμογή."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Ανακτήθηκε: αυτό το βιβλίο εργασίας είχε μη αποθηκευμένες αλλαγές όταν έκλεισε ο υπολογιστής. Αποθηκεύστε το για να τις διατηρήσετε."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Διατήρηση αντιγράφων των μη αποθηκευμένων βιβλίων, για ανάκτηση αν η εφαρμογή κλείσει απροσδόκητα"
+        }
+        "Minutes between copies:" => "Λεπτά μεταξύ αντιγράφων:",
+        "Minutes between copies must be a whole number from 1 to 120." => {
+            "Τα λεπτά μεταξύ αντιγράφων πρέπει να είναι ακέραιος αριθμός από 1 έως 120."
+        }
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: δεν δημιουργείται αντίγραφο ανάκτησης για βιβλίο εργασίας του οποίου το αρχείο έχει κωδικό πρόσβασης. Αποθηκεύετέ το συχνά για να διατηρήσετε τις αλλαγές σας."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Ανακτήθηκε: αυτό το βιβλίο εργασίας είχε μη αποθηκευμένες αλλαγές όταν έκλεισε το Local Sheets. Αποθηκεύστε το για να τις διατηρήσετε."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Δεν ήταν δυνατό το άνοιγμα αντιγράφων βιβλίων εργασίας με μη αποθηκευμένες αλλαγές και βρίσκονται ακόμη σε αυτόν τον υπολογιστή. Για να μην εμφανίζεται πια αυτό το μήνυμα, διαγράψτε τον φάκελο κάθε αντιγράφου:"

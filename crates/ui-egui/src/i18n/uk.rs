@@ -1047,8 +1047,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Спочатку дочекайтеся завершення поточної роботи; оновлення перезапустить застосунок."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Відновлено: ця книга мала незбережені зміни, коли комп'ютер вимкнувся. Збережіть її, щоб не втратити їх."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Зберігати копії незбережених книг, щоб відновити їх, якщо застосунок несподівано закриється"
+        }
+        "Minutes between copies:" => "Хвилин між копіями:",
+        "Minutes between copies must be a whole number from 1 to 120." => "Кількість хвилин між копіями має бути цілим числом від 1 до 120.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: копія для відновлення не створюється для книги, файл якої має пароль. Зберігайте її частіше, щоб не втратити зміни."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Відновлено: ця книга мала незбережені зміни, коли застосунок Local Sheets закрився. Збережіть її, щоб не втратити їх."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Не вдалося відкрити копії книг із незбереженими змінами. Вони й далі на цьому комп'ютері. Щоб це повідомлення більше не з'являлося, видаліть папку кожної з них:"

@@ -561,8 +561,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Warten Sie zuerst, bis die laufende Arbeit abgeschlossen ist; das Update startet die App neu."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Wiederhergestellt: Diese Arbeitsmappe hatte nicht gespeicherte Änderungen, als der Computer heruntergefahren wurde. Speichern Sie sie, um sie zu behalten."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Kopien nicht gespeicherter Arbeitsmappen aufbewahren, um sie wiederherzustellen, wenn die App unerwartet beendet wird"
+        }
+        "Minutes between copies:" => "Minuten zwischen Kopien:",
+        "Minutes between copies must be a whole number from 1 to 120." => "Die Minuten zwischen Kopien müssen eine ganze Zahl von 1 bis 120 sein.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: Von einer Arbeitsmappe, deren Datei ein Kennwort hat, wird keine Wiederherstellungskopie erstellt. Speichern Sie sie oft, um Ihre Änderungen zu behalten."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Wiederhergestellt: Diese Arbeitsmappe hatte nicht gespeicherte Änderungen, als Local Sheets beendet wurde. Speichern Sie sie, um sie zu behalten."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Kopien von Arbeitsmappen mit nicht gespeicherten Änderungen konnten nicht geöffnet werden und befinden sich weiterhin auf diesem Computer. Damit diese Meldung nicht mehr erscheint, löschen Sie den Ordner jeder Kopie:"

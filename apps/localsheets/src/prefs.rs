@@ -298,15 +298,29 @@ fn lock(dir: &Path, wait: Duration) -> Lock {
     }
 }
 
+/// [`replace`], with the bytes on the disk before the rename: after a power cut `path` holds the one or
+/// the other whole. Waits for the disk.
+pub fn replace_on_disk(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    replace_by(path, |tmp| {
+        let mut file = std::fs::File::create(tmp)?;
+        std::io::Write::write_all(&mut file, bytes)?;
+        file.sync_all()
+    })
+}
+
 /// Writes `bytes` to a file beside `path` and renames it over `path`, so a failed or interrupted
 /// write leaves what was there. A `path` that is a symbolic link (preferences kept with other dotfiles)
 /// stays one: what it points at is replaced.
 pub fn replace(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    replace_by(path, |tmp| std::fs::write(tmp, bytes))
+}
+
+fn replace_by(path: &Path, write: impl FnOnce(&Path) -> std::io::Result<()>) -> std::io::Result<()> {
     let target = if cfg!(unix) { std::fs::canonicalize(path).ok() } else { None };
     let path = target.as_deref().unwrap_or(path);
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let tmp = path.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
-    let written = std::fs::write(&tmp, bytes).and_then(|()| std::fs::rename(&tmp, path));
+    let written = write(&tmp).and_then(|()| std::fs::rename(&tmp, path));
     if written.is_err()
         && let Err(e) = std::fs::remove_file(&tmp)
         && e.kind() != std::io::ErrorKind::NotFound

@@ -520,8 +520,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Prvo sačekajte da se završi posao koji je u toku; ažuriranje ponovo pokreće aplikaciju."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Oporavljeno: ova radna sveska je imala nesačuvane izmene kada se računar isključio. Sačuvajte je da biste ih zadržali."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Čuvaj kopije nesačuvanih radnih svezaka, da bi mogle da se oporave ako se aplikacija neočekivano zatvori"
+        }
+        "Minutes between copies:" => "Minuta između kopija:",
+        "Minutes between copies must be a whole number from 1 to 120." => "Broj minuta između kopija mora biti ceo broj od 1 do 120.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: ne pravi se kopija za oporavak radne sveske čija datoteka ima lozinku. Čuvajte je često da biste zadržali izmene."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Oporavljeno: ova radna sveska je imala nesačuvane izmene kada se Local Sheets zatvorio. Sačuvajte je da biste ih zadržali."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Kopije radnih svezaka sa nesačuvanim izmenama nisu mogle da se otvore i dalje su na ovom računaru. Da se ova poruka više ne bi prikazivala, izbrišite fasciklu svake od njih:"

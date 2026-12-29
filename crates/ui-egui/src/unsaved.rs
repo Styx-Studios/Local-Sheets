@@ -1,5 +1,5 @@
-//! What would be lost if the app went away now, for the copies the desktop writes when the session of
-//! the system ends, and the way such a copy comes back.
+//! What would be lost if the app went away now, for the copies the desktop writes from time to time and
+//! when the session of the system ends, and the way such a copy comes back.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -12,10 +12,13 @@ use crate::app::vba_notice;
 use crate::{Notice, NoticeKind, SheetApp, editor, formula_locale};
 
 /// The notice over a workbook that came back from a copy.
-const RECOVERED: &str = "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them.";
+const RECOVERED: &str = "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them.";
 
 /// The message about copies that were not opened.
 const UNOPENED: &str = "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:";
+
+/// The notice about a workbook that gets no copy.
+const NO_COPY: &str = "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes.";
 
 /// Engine commands that enter one draft (a cell or a text box) into the copy of its workbook.
 #[derive(Clone, Debug, PartialEq)]
@@ -195,6 +198,19 @@ impl SheetApp {
     }
 }
 
+impl SheetApp {
+    /// Says that `work`, from a file with a password, has no copy. `false` while another notice is on the
+    /// screen: to be tried again.
+    pub fn tell_no_copy(&mut self, work: &Unsaved) -> bool {
+        if self.notice.is_some() {
+            return false;
+        }
+        let text = self.ui.language.tr(NO_COPY).replace("{name}", &work.title);
+        self.notice = Some(Notice { text, kind: NoticeKind::Info, action: None });
+        true
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -299,7 +315,7 @@ mod tests {
     fn what_is_said_of_the_copies_is_translated() {
         let vba = vba_notice(&["macros (VBA project) were kept but not executed"]).unwrap().text;
         for language in crate::i18n::Language::ALL.into_iter().filter(|language| *language != crate::i18n::Language::En) {
-            for text in [RECOVERED, UNOPENED, &vba] {
+            for text in [RECOVERED, UNOPENED, NO_COPY, &vba] {
                 assert_ne!(language.tr(text), text, "{language:?}");
             }
         }

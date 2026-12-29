@@ -2,7 +2,7 @@ use super::{Key, Language, Modifiers, SheetApp, Ui, dim, i18n, json, section, ve
 
 /// File › Settings (Excel's Options): General (display theme, interface language, Show formula bar,
 /// the active row's highlight and the check for updates at startup), Editing (AutoComplete) and
-/// Save (the autosave checkbox toggling `app.ui.autosave`), plus Formulas (calculation mode and
+/// Save (the autosave checkbox toggling `app.ui.autosave`, and the recovery copies), plus Formulas (calculation mode and
 /// iterative calculation) and the display options for this workbook (sheet tabs and scroll bars)
 /// when a document is active. Theme, language, formula bar, AutoComplete and calculation changes
 /// run their commands through `run_or_alert`; calculation settings are saved with the workbook.
@@ -35,6 +35,7 @@ pub(super) fn options(app: &mut SheetApp, ui: &mut Ui) {
     if ui.checkbox(&mut autosave, lang.tr("Save .xlsx workbooks automatically after every change")).changed() {
         app.toggle_autosave();
     }
+    recovery_options(app, ui, lang);
     let Some((calc, view)) = app.session.active().map(|d| (d.wb.calc.clone(), d.wb.view)) else { return };
     ui.add_space(18.0);
     // Excel's Advanced › Display options for this workbook: saved with the workbook (#3101).
@@ -55,6 +56,34 @@ pub(super) fn options(app: &mut SheetApp, ui: &mut Ui) {
     calc_options(app, ui, lang, &calc);
     ui.add_space(6.0);
     dim(ui, lang.tr("Calculation settings are saved with the workbook."));
+}
+
+/// The copies of unsaved workbooks, and how far apart they are.
+fn recovery_options(app: &mut SheetApp, ui: &mut Ui, lang: Language) {
+    let mut on = app.ui.recovery_copies;
+    if ui.checkbox(&mut on, lang.tr("Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly")).changed() {
+        app.run_or_alert("options.recoveryCopies", json!({"on": on}));
+    }
+    ui.add_enabled_ui(on, |ui| {
+        ui.horizontal(|ui| {
+            ui.add_space(24.0);
+            let label = ui.label(lang.tr("Minutes between copies:"));
+            let id = ui.make_persistent_id("backstage_recovery_minutes");
+            let committed = crate::widgets::committed_text(ui, id, &app.ui.recovery_minutes.to_string(), Some(48.0));
+            if let Some(response) = ui.ctx().read_response(id) {
+                response.labelled_by(label.id);
+            }
+            if let Some(text) = committed.filter(|_| on) {
+                match text.trim().parse::<u16>().ok().filter(|minutes| crate::RECOVERY_MINUTES.contains(minutes)) {
+                    Some(minutes) if minutes != app.ui.recovery_minutes => {
+                        app.run_or_alert("options.recoveryMinutes", json!({"minutes": minutes}));
+                    }
+                    Some(_) => {}
+                    None => refuse(app, ui, "Minutes between copies must be a whole number from 1 to 120."),
+                }
+            }
+        });
+    });
 }
 
 /// The display theme and interface language controls of the General section.

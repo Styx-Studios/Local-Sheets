@@ -113,6 +113,13 @@ pub struct UiState {
     /// AutoSave (the title-bar switch): save saved-to-file .xlsx workbooks shortly after every
     /// change. A preference like the rest of this struct — it stays on across restarts (#1901).
     pub autosave: bool,
+    /// Write copies of the unsaved workbooks from time to time (File ▸ Options ▸ Save), which the next
+    /// start opens if this one did not end well. No copy goes over a file of the person's.
+    pub recovery_copies: bool,
+    /// Minutes from the first change with no copy to the next copies, [`RECOVERY_MINUTES`]. A
+    /// malformed saved value reads as the default.
+    #[serde(deserialize_with = "lenient_recovery_minutes")]
+    pub recovery_minutes: u16,
     pub recent: Vec<String>,
     /// One-shot keytip request for a ribbon control: set when a keytip action resolves to
     /// [`keytips::Action::Control`], consumed (and cleared) by the control's render site.
@@ -152,6 +159,15 @@ fn lenient_interface_scale<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u16
     Ok(v.as_f64().and_then(clamp_interface_scale).unwrap_or(100))
 }
 
+/// The minutes that the copies of the unsaved workbooks may be apart.
+pub const RECOVERY_MINUTES: std::ops::RangeInclusive<u16> = 1..=120;
+const RECOVERY_MINUTES_DEFAULT: u16 = 5;
+
+fn lenient_recovery_minutes<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u16, D::Error> {
+    let minutes = Json::deserialize(d)?.as_u64().and_then(|minutes| u16::try_from(minutes).ok());
+    Ok(minutes.filter(|minutes| RECOVERY_MINUTES.contains(minutes)).unwrap_or(RECOVERY_MINUTES_DEFAULT))
+}
+
 impl Default for UiState {
     fn default() -> Self {
         UiState {
@@ -167,6 +183,8 @@ impl Default for UiState {
             highlight_active_row: false,
             check_updates_at_startup: true,
             autosave: false,
+            recovery_copies: true,
+            recovery_minutes: RECOVERY_MINUTES_DEFAULT,
             recent: vec![],
             keytip_invoke: None,
             keytip_invoke_next: None,
@@ -183,6 +201,11 @@ impl UiState {
     pub fn at_startup(mut self) -> Self {
         self.ribbon_tab = "Home".into();
         self
+    }
+
+    /// How far apart the copies of the unsaved workbooks are, `None` when none is to be made.
+    pub fn recovery_interval(&self) -> Option<std::time::Duration> {
+        self.recovery_copies.then_some(std::time::Duration::from_secs(u64::from(self.recovery_minutes) * 60))
     }
 
     pub fn theme_preference(&self) -> egui::ThemePreference {

@@ -529,8 +529,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Сначала дождитесь завершения текущей работы; обновление перезапустит приложение."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Восстановлено: в этой книге были несохранённые изменения, когда компьютер выключился. Сохраните её, чтобы не потерять их."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Хранить копии несохранённых книг, чтобы восстановить их, если приложение неожиданно закроется"
+        }
+        "Minutes between copies:" => "Минут между копиями:",
+        "Minutes between copies must be a whole number from 1 to 120." => "Число минут между копиями должно быть целым, от 1 до 120.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: копия для восстановления не создаётся для книги, файл которой защищён паролем. Сохраняйте её чаще, чтобы не потерять изменения."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Восстановлено: в этой книге были несохранённые изменения, когда приложение Local Sheets закрылось. Сохраните её, чтобы не потерять их."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Не удалось открыть копии книг с несохранёнными изменениями. Они по-прежнему находятся на этом компьютере. Чтобы это сообщение больше не появлялось, удалите папку каждой из них:"

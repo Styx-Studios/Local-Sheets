@@ -525,8 +525,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Attendez d'abord la fin du travail en cours ; la mise à jour redémarre l'application."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Récupéré : ce classeur contenait des modifications non enregistrées à l'arrêt de l'ordinateur. Enregistrez-le pour les conserver."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Garder des copies des classeurs non enregistrés, pour les récupérer si l'application se ferme de façon inattendue"
+        }
+        "Minutes between copies:" => "Minutes entre les copies :",
+        "Minutes between copies must be a whole number from 1 to 120." => "Les minutes entre les copies doivent être un nombre entier de 1 à 120.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name} : aucune copie de récupération n'est faite d'un classeur dont le fichier a un mot de passe. Enregistrez-le souvent pour conserver vos modifications."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Récupéré : ce classeur contenait des modifications non enregistrées à la fermeture de Local Sheets. Enregistrez-le pour les conserver."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Des copies de classeurs contenant des modifications non enregistrées n'ont pas pu être ouvertes et se trouvent toujours sur cet ordinateur. Pour ne plus voir ce message, supprimez le dossier de chacune :"

@@ -1103,8 +1103,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "Așteptați mai întâi să se termine operațiunea în curs; actualizarea repornește aplicația."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "Recuperat: acest registru de lucru avea modificări nesalvate când computerul s-a închis. Salvați-l pentru a le păstra."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "Păstrează copii ale registrelor nesalvate, pentru a le recupera dacă aplicația se închide neașteptat"
+        }
+        "Minutes between copies:" => "Minute între copii:",
+        "Minutes between copies must be a whole number from 1 to 120." => "Minutele între copii trebuie să fie un număr întreg de la 1 la 120.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: nu se face o copie de recuperare a unui registru al cărui fișier are parolă. Salvați-l des pentru a vă păstra modificările."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "Recuperat: acest registru de lucru avea modificări nesalvate când Local Sheets s-a închis. Salvați-l pentru a le păstra."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "Copiile unor registre de lucru cu modificări nesalvate nu au putut fi deschise și se află în continuare pe acest computer. Pentru ca acest mesaj să nu mai apară, ștergeți folderul fiecăreia:"

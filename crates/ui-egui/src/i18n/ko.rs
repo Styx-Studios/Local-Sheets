@@ -529,8 +529,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Wait for the work in progress to finish first; the update restarts the app." => {
             "먼저 진행 중인 작업이 끝날 때까지 기다리세요. 업데이트하면 앱이 다시 시작됩니다."
         }
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "복구됨: 컴퓨터가 종료될 때 이 통합 문서에 저장되지 않은 변경 내용이 있었습니다. 유지하려면 저장하세요."
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => {
+            "앱이 예기치 않게 종료되면 복구할 수 있도록 저장하지 않은 통합 문서의 복사본 보관"
+        }
+        "Minutes between copies:" => "복사본 간격(분):",
+        "Minutes between copies must be a whole number from 1 to 120." => "복사본 간격은 1에서 120 사이의 정수여야 합니다.",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}: 파일에 암호가 있는 통합 문서는 복구용 복사본을 만들지 않습니다. 변경 내용을 유지하려면 자주 저장하세요."
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "복구됨: Local Sheets가 종료될 때 이 통합 문서에 저장되지 않은 변경 내용이 있었습니다. 유지하려면 저장하세요."
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "저장하지 않은 변경 내용이 있는 통합 문서의 복사본을 열 수 없으며, 복사본은 이 컴퓨터에 그대로 있습니다. 이 메시지를 더 이상 표시하지 않으려면 각 복사본의 폴더를 삭제하세요:"

@@ -511,8 +511,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         }
         "Save or close your workbooks first; the update restarts the app." => "请先保存或关闭工作簿；更新会重新启动应用。",
         "Wait for the work in progress to finish first; the update restarts the app." => "请先等待正在进行的工作完成；更新会重新启动应用。",
-        "Recovered: this workbook had unsaved changes when the computer shut down. Save it to keep them." => {
-            "已恢复：计算机关机时，此工作簿有未保存的更改。请保存以保留这些更改。"
+        "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly" => "保留未保存工作簿的副本，以便在应用意外关闭时恢复",
+        "Minutes between copies:" => "副本间隔（分钟）：",
+        "Minutes between copies must be a whole number from 1 to 120." => "副本间隔必须是 1 到 120 之间的整数。",
+        "{name}: no recovery copy is made of a workbook whose file has a password. Save it often to keep your changes." => {
+            "{name}：文件设有密码的工作簿不会创建恢复副本。请经常保存以保留更改。"
+        }
+        "Recovered: this workbook had unsaved changes when Local Sheets closed. Save it to keep them." => {
+            "已恢复：Local Sheets 关闭时，此工作簿有未保存的更改。请保存以保留这些更改。"
         }
         "Copies of workbooks with unsaved changes could not be opened, and are still on this computer. To stop this message, delete the folder of each one:" => {
             "无法打开含有未保存更改的工作簿副本，它们仍在此计算机上。若要不再显示此消息，请删除每个副本所在的文件夹："

@@ -275,6 +275,12 @@ pub fn handle(app: &mut SheetApp, ctx: &egui::Context, method: &str, p: &Json) -
                 ("options.autoComplete", "Enable AutoComplete for cell values", "{on?: bool} (toggles without it) → {on}"),
                 ("options.highlightActiveRow", "Highlight the active cell's row", "{on?: bool} (toggles without it) → {on}"),
                 ("options.checkUpdatesAtStartup", "Check for updates at startup", "{on?: bool} (toggles without it) → {on}"),
+                (
+                    "options.recoveryCopies",
+                    "Keep copies of unsaved workbooks, to recover them if the app closes unexpectedly",
+                    "{on?: bool} (toggles without it) → {on}",
+                ),
+                ("options.recoveryMinutes", "Minutes between copies", "{minutes: 1–120} → {minutes}"),
                 ("view.interfaceScale", "Interface Size", "{percent: 75–200 | \"auto\"} (100 = auto; clamped)"),
                 ("ui.dialog", "Open Dialog", ""),
                 ("ui.backstage", "File (Backstage view)", "{page?: home|new|open|info|saveAs|print|export|options|account|close}"),
