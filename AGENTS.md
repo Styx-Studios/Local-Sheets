@@ -144,6 +144,8 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   itself comes (S5 of `libs/egui/PATCHES.md`) and does what the ribbon's Paste does: picture files copied in the file manager, or
   "Nothing to paste.". The cells copied here go in, with Paste or with Enter while their border shows, only
   while `copy_is_current`: what was copied after them, in any program, wins.
+- **Format Cells** shows the active cell and stores only what the person chose (`Chosen`, `dialogs/format_cells.rs`): the other cells
+  selected can have other formats. A new control there tells it the field that a click chooses, also when the value is the one shown.
 - **A field the app also writes to** (a reference clicked, a function picked) tells its undo with `field_undo::Shown`, or `Ctrl+Z`
   skips what the app wrote.
 - **A field that every window draws** takes its id from `widgets::field_of_window`: egui keeps the selection by id, and a window

@@ -47,6 +47,7 @@ mod floating_pictures;
 mod font_box_filter;
 mod font_size_box;
 mod format_cells_numbers;
+mod format_cells_selection;
 mod format_chart_type;
 mod format_painter;
 mod formula_bar;

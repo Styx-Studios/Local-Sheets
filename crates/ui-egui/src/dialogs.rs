@@ -87,6 +87,8 @@ pub struct Dialog {
     pick: Option<RefPick>,
     /// The linked cell's initial display text; unchanged text must not replace a number or formula.
     original_link_text: Option<String>,
+    /// Format Cells: the active cell's style when it opened, and the fields chosen since.
+    format: format_cells::Chosen,
     /// The state of the dialog's reference boxes (RefEdit).
     refs: ref_edit::RefBoxes,
     /// Painted frames since the dialog opened. The first one still carries the click (or key) that
@@ -260,6 +262,7 @@ impl Dialog {
             focus_initialized: false,
             pick: None,
             original_link_text: None,
+            format: format_cells::Chosen::default(),
             refs: ref_edit::RefBoxes::default(),
             age: 0,
             untouched: None,
@@ -288,6 +291,7 @@ impl Dialog {
             focus_initialized: false,
             pick: None,
             original_link_text: None,
+            format: format_cells::Chosen::default(),
             refs: ref_edit::RefBoxes::default(),
             age: 0,
             untouched: None,
@@ -966,6 +970,7 @@ impl Dialog {
                 let mut d = Dialog::custom("formatCells", "Format Cells", json!({}));
                 d.tab = p("tab").as_str().unwrap_or("Number").to_string();
                 if let Ok(st) = app.session.run("cell.get", json!({})) {
+                    d.format = format_cells::Chosen::from(&st["style"]);
                     d.values.insert("style".into(), st["style"].clone());
                 }
                 d

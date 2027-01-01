@@ -138,3 +138,29 @@ fn the_indent_goes_up_and_down_by_one() {
     ok(&mut h);
     assert_eq!(style(&h).align.indent, 6);
 }
+
+#[test]
+fn the_arrows_go_on_from_a_number_above_the_usual_ones() {
+    let number = |h: &Harness, field: &str| h.state().dialog.as_ref().unwrap().values["style"].pointer(field).and_then(Json::as_f64).unwrap();
+    for (tab, label, field, style) in [
+        ("Font", "Size", "/font/size", json!({"font": {"size": 96.0}})),
+        ("Alignment", "Indent", "/align/indent", json!({"align": {"h": "Left", "indent": 40}})),
+    ] {
+        let mut h = open(tab, &style);
+        // On the number, and then on the handle.
+        click_number(&mut h, 0);
+        for (up, down) in [(Key::ArrowUp, Key::ArrowDown), (Key::ArrowRight, Key::ArrowLeft)] {
+            let before = number(&h, field);
+            h.key_press(up);
+            h.run_steps(2);
+            let more = number(&h, field);
+            assert!(more > before, "{label}: {before} up is {more}");
+            h.key_press(down);
+            h.run_steps(2);
+            let less = number(&h, field);
+            assert!(less < more && less > before / 2.0, "{label}: {more} down is {less}");
+            h.get_by_role_and_label(Role::Slider, label).focus();
+            h.run_steps(3);
+        }
+    }
+}
