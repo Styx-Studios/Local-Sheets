@@ -129,6 +129,8 @@ struct GroupStep {
 /// The clipboard: a block of cells (with formulas and styles) or marching-ants reference.
 #[derive(Clone, Debug)]
 pub struct Clipboard {
+    /// Which copy this is: no other has the same number, not even one of the same cells.
+    pub serial: u64,
     /// Source workbook snapshot, sheet and range.
     pub wb: Arc<Workbook>,
     pub sheet: usize,
@@ -230,6 +232,7 @@ pub struct DocState {
 }
 
 static NEXT_UID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+pub(crate) static NEXT_COPY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 const UNDO_LIMIT: usize = 100;
 /// Past this many entries the journal drops its oldest half.
 const JOURNAL_MAX_ENTRIES: usize = 10_000;

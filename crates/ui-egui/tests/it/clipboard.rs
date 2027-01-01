@@ -1144,3 +1144,18 @@ fn paste_special_from_the_search_asks_what_to_paste() {
     assert_eq!(h.state().dialog.as_ref().map(|d| d.name()), Some("pasteSpecial"));
     assert_eq!(value_at(&h, "D4"), Some(Value::Empty), "nothing before the answer");
 }
+
+#[test]
+fn a_macro_that_copies_the_same_cells_again_makes_a_new_copy() {
+    let (clipboard, services) = shared_clipboard("", Vec::new());
+    let mut h = harness(services);
+    let steps = json!([{"command": "edit.copy", "params": {"range": "A1:B2"}}]);
+    h.state_mut().run("macro.save", json!({"macro": {"name": "Copy", "steps": steps}})).unwrap();
+    h.input_mut().events.push(Event::Copy);
+    h.run_steps(2);
+    clipboard.borrow_mut().0 = "copied elsewhere".into();
+    h.state_mut().run("macro.run", json!({"name": "Copy"})).unwrap();
+    h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+    click_paste(&mut h);
+    assert_eq!((value_at(&h, "D4"), value_at(&h, "E5")), (Some(Value::from("Name")), Some(Value::number(42.0))));
+}

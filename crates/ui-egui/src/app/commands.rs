@@ -24,7 +24,7 @@ impl SheetApp {
         let r = self.run_command(id, params);
         // This copy, which a macro can have made too, leaves the system clipboard alone: note what it
         // holds, so Paste can tell that Local Sheets's copy is newer while that text is still there.
-        if matches!(id, "edit.copy" | "edit.cut") && r.is_ok() || self.copied_since(before.as_ref()) {
+        if matches!(id, "edit.copy" | "edit.cut") && r.is_ok() || self.copied_since(before) {
             self.clipboard_text_at_copy = self.system_clipboard_text().unwrap_or_default();
             self.clipboard_count_at_copy = self.clipboard_count();
             self.copy_published = false;
