@@ -226,13 +226,13 @@ fn ribbon_paste_pastes_the_system_clipboard_like_cmd_v() {
     let sh = h.state().session.active().unwrap().wb.active().unwrap();
     assert_eq!(sh.cell(CellRef::parse("B9").unwrap()).unwrap().formula.as_ref().unwrap().text, "C8*2");
 
-    // Nothing on the system clipboard (an image, say): Local Sheets's own copy is pasted.
+    // The text that was there at the copy is gone: the clipboard was emptied, or got something without text, after it.
     clipboard.borrow_mut().0.clear();
     h.state_mut().run("selection.set", json!({"cell": "B12"})).unwrap();
     h.get_by_role_and_label(Role::Button, "Paste").click();
     h.run_steps(2);
-    let sh = h.state().session.active().unwrap().wb.active().unwrap();
-    assert_eq!(sh.cell(CellRef::parse("B12").unwrap()).unwrap().formula.as_ref().unwrap().text, "C11*2");
+    assert_eq!(value_at(&h, "B12"), Some(Value::Empty), "the older copy is not pasted");
+    assert_eq!(h.state().message.as_ref().map(|(_, text)| text.as_str()), Some("Nothing to paste."));
 }
 
 #[test]
@@ -719,4 +719,140 @@ fn ctrl_v_pastes_the_cells_copied_here_once() {
     let undo = undo_steps(&h);
     paste_key(&mut h, egui::Key::V, CTRL, 3);
     assert_eq!((formula(&h).as_deref(), undo_steps(&h)), (Some("D4*2"), undo + 1));
+}
+
+/// A host clipboard with text, which Local Sheets's copies go to, and `files` once it has no text.
+fn shared_clipboard(text: &str, files: Vec<std::path::PathBuf>) -> (Rc<RefCell<(String, usize)>>, Services) {
+    let (clipboard, mut services) = system_clipboard(text);
+    let host = clipboard.clone();
+    services.copy_html = Some(Box::new(move |_, text| {
+        host.borrow_mut().0 = text.to_string();
+        Ok(())
+    }));
+    services.paste_files = Some(Box::new(move || files.clone()));
+    (clipboard, services)
+}
+
+fn active_cell(h: &Harness) -> String {
+    h.state().session.active().unwrap().selection.active.a1()
+}
+
+/// What the message box says.
+fn said(h: &Harness) -> Option<&str> {
+    h.state().message.as_ref().map(|(_, text)| text.as_str())
+}
+
+#[test]
+fn enter_does_not_paste_cells_that_something_copied_since_has_replaced() {
+    let folder = temp_folder();
+    let picture = folder.join("picture.png");
+    image::RgbaImage::new(4, 3).save(&picture).unwrap();
+    for event in [Event::Copy, Event::Cut] {
+        for text in ["outside", ""] {
+            let (clipboard, services) = shared_clipboard("", vec![picture.clone()]);
+            let mut h = harness(services);
+            h.input_mut().events.push(event.clone());
+            h.run_steps(2);
+            // Another program copies a text, or the file manager a picture file, and it is pasted here.
+            clipboard.borrow_mut().0 = text.into();
+            h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+            if text.is_empty() {
+                paste_key(&mut h, egui::Key::V, CTRL, 0);
+            } else {
+                h.input_mut().events.push(Event::Paste(text.into()));
+                h.run_steps(2);
+            }
+            let what = format!("{event:?}, then {text:?}");
+            let pasted = if text.is_empty() { Value::Empty } else { Value::from(text) };
+            assert_eq!((value_at(&h, "D4"), pictures(&h).len()), (Some(pasted.clone()), usize::from(text.is_empty())), "{what}");
+            assert!(h.state().session.clipboard.is_some(), "{what}: the border still shows");
+            let undo = undo_steps(&h);
+            h.key_press(egui::Key::Enter);
+            h.run_steps(2);
+            assert_eq!(value_at(&h, "D4"), Some(pasted), "{what}: what was pasted stays");
+            assert_eq!((value_at(&h, "E5"), undo_steps(&h)), (Some(Value::Empty), undo), "{what}");
+            assert_eq!(value_at(&h, "A1"), Some(Value::from("Name")), "{what}: a cut does not move the cells");
+            assert!(h.state().session.clipboard.is_none(), "{what}: the border is gone");
+            assert_eq!(active_cell(&h), "D5", "{what}: Enter moves down");
+            assert_eq!(said(&h), None, "{what}");
+        }
+    }
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn enter_pastes_the_copied_cells_while_they_are_the_last_copy() {
+    for by_script in [false, true] {
+        let (clipboard, services) = shared_clipboard("older text", Vec::new());
+        let mut h = harness(services);
+        if by_script {
+            h.state_mut().run("edit.copy", json!({"range": "A1:B2"})).unwrap();
+            assert_eq!(clipboard.borrow().0, "older text");
+        } else {
+            h.input_mut().events.push(Event::Copy);
+            h.run_steps(2);
+            // The system gives the text back with its own line breaks.
+            let text = clipboard.borrow().0.replace('\n', "\r\n");
+            clipboard.borrow_mut().0 = text;
+        }
+        h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+        h.key_press(egui::Key::Enter);
+        h.run_steps(2);
+        assert_eq!(value_at(&h, "D4"), Some(Value::from("Name")), "by a script: {by_script}");
+        assert_eq!(value_at(&h, "E5"), Some(Value::number(42.0)), "by a script: {by_script}");
+        assert!(h.state().session.clipboard.is_none(), "by a script: {by_script}");
+    }
+}
+
+#[test]
+fn a_copy_published_as_plain_text_is_pasted_only_while_it_is_there() {
+    // The rich copy fails, and the text goes out through egui.
+    let (clipboard, mut services) = system_clipboard("older text");
+    services.copy_html = Some(Box::new(|_, _| Err("clipboard unavailable".into())));
+    let mut h = harness(services);
+    h.state_mut().run("cell.set", json!({"cell": "B3", "input": "=B2*2"})).unwrap();
+    h.state_mut().run("selection.set", json!({"cell": "B3"})).unwrap();
+    h.input_mut().events.push(Event::Copy);
+    h.step();
+    let commands = h.output().platform_output.commands.clone();
+    let text = commands.iter().find_map(|c| if let OutputCommand::CopyText(text) = c { Some(text.clone()) } else { None }).unwrap();
+    h.run_steps(2);
+    clipboard.borrow_mut().0 = text;
+    h.state_mut().run("selection.set", json!({"cell": "D5"})).unwrap();
+    click_paste(&mut h);
+    assert!(has_formula(&h, "D5"), "the clipboard has this copy");
+
+    clipboard.borrow_mut().0.clear();
+    h.state_mut().run("selection.set", json!({"cell": "F8"})).unwrap();
+    paste_key(&mut h, egui::Key::V, CTRL, 0);
+    assert_eq!((value_at(&h, "F8"), said(&h)), (Some(Value::Empty), Some("Nothing to paste.")));
+}
+
+#[test]
+fn a_cut_that_is_no_longer_on_the_clipboard_moves_nothing() {
+    let (clipboard, services) = shared_clipboard("", Vec::new());
+    let mut h = harness(services);
+    h.input_mut().events.push(Event::Cut);
+    h.run_steps(2);
+    clipboard.borrow_mut().0.clear();
+    h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+    let undo = undo_steps(&h);
+    paste_key(&mut h, egui::Key::V, CTRL, 0);
+    assert_eq!(said(&h), Some("Nothing to paste."));
+    assert_eq!((value_at(&h, "A1"), value_at(&h, "D4"), undo_steps(&h)), (Some(Value::from("Name")), Some(Value::Empty), undo));
+}
+
+#[test]
+fn ctrl_v_over_a_dialog_pastes_nothing_on_the_sheet() {
+    let folder = temp_folder();
+    let picture = folder.join("picture.png");
+    image::RgbaImage::new(4, 3).save(&picture).unwrap();
+    let (reads, services) = copied_files(vec![picture]);
+    let mut h = harness(services);
+    h.state_mut().open_dialog("formatCells", json!({"tab": "Font"}));
+    h.run_steps(4);
+    paste_key(&mut h, egui::Key::V, CTRL, 1);
+    assert!(h.state().dialog.is_some());
+    assert_eq!((*reads.borrow(), pictures(&h).len()), (0, 0));
+    std::fs::remove_dir_all(folder).unwrap();
 }

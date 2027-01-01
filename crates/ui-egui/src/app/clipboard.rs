@@ -12,18 +12,15 @@ impl SheetApp {
             Err(e) => return self.alert(e),
         };
         let Some(text) = result.get("text").and_then(Json::as_str) else { return };
-        // The system clipboard gets this copy, so its text decides what Paste pastes.
+        // The system clipboard gets this copy, below or as plain text, so its text decides what Paste pastes.
         self.clipboard_text_at_copy = None;
-        self.copy_published = false;
+        self.copy_published = true;
         self.cut_text = (command == "edit.cut").then(|| text.replace("\r\n", "\n"));
         if let Some(html) = result.get("html").and_then(Json::as_str)
             && let Some(copy_html) = &mut self.services.copy_html
         {
             match copy_html(html, text) {
-                Ok(()) => {
-                    self.copy_published = true;
-                    return;
-                }
+                Ok(()) => return,
                 Err(error) => log::warn!("HTML clipboard unavailable; copying plain text: {error}"),
             }
         }
@@ -56,15 +53,12 @@ impl SheetApp {
     /// Ribbon and menu Paste, and Cmd/Ctrl+V when nothing on the clipboard came as an event: paste the
     /// text on the system clipboard, else the picture there, else the picture files copied there.
     ///
-    /// Local Sheets's own clipboard is pasted when the text there is the one that was there when Local
-    /// Sheets last copied without publishing, or when nothing is there and that copy never was (a
-    /// script's, or no host clipboard, as on the web). A copy that was published and is gone was
-    /// replaced by something else, so it is not pasted in its place.
+    /// The cells copied in Local Sheets are pasted only while that copy is the last one made ([`Self::copy_is_current`]).
     pub fn paste_from_clipboard(&mut self) {
-        match self.system_clipboard_text() {
-            Some(text) if self.session.clipboard.is_none() || self.clipboard_text_at_copy.as_ref() != Some(&text) => {
-                return self.paste_external(text);
-            }
+        let text = self.system_clipboard_text();
+        let current = self.copy_is_current(text.as_deref());
+        match text {
+            Some(text) if !current => return self.paste_external(text),
             Some(_) => return self.run_or_alert("edit.paste", json!({})),
             None => {}
         }
@@ -74,10 +68,42 @@ impl SheetApp {
         let files = self.services.paste_files.as_mut().map(|read| read()).unwrap_or_default();
         if !files.is_empty() {
             self.paste_files(&files);
-        } else if self.copy_published {
-            self.alert(NOTHING_TO_PASTE.into());
-        } else {
+        } else if current {
             self.run_or_alert("edit.paste", json!({}));
+        } else {
+            self.alert(NOTHING_TO_PASTE.into());
+        }
+    }
+
+    /// Enter with copied cells marked on the sheet: pastes them, and either way ends the copy. Whether it did:
+    /// cells that something copied since has replaced are not pasted, and that Enter is a plain one.
+    pub(crate) fn enter_pastes_the_copy(&mut self) -> bool {
+        if self.session.clipboard.is_none() {
+            return false;
+        }
+        let text = self.system_clipboard_text();
+        let current = self.copy_is_current(text.as_deref());
+        if current {
+            self.run_or_alert("edit.paste", json!({}));
+            self.grid.ensure_visible = true;
+        } else {
+            self.cut_text = None;
+        }
+        self.session.clipboard = None;
+        current
+    }
+
+    /// Whether the cells copied in Local Sheets are still what was copied last, now that the system clipboard has
+    /// `text`. A copy that went there is, while its text is there. One that didn't (a script's) is, while what was
+    /// there before it is. Without a clipboard to read (the web) there is nothing else to paste.
+    fn copy_is_current(&self, text: Option<&str>) -> bool {
+        let Some(copy) = &self.session.clipboard else { return false };
+        if self.services.paste_text.is_none() {
+            true
+        } else if self.copy_published {
+            Self::same_clipboard_text(text, Some(&copy.text))
+        } else {
+            text == self.clipboard_text_at_copy.as_deref()
         }
     }
 

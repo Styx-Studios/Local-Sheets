@@ -142,7 +142,8 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   validation also has the arrows and Enter, and a character closes it and begins the cell's new content (`grid/editor.rs`).
 - **Paste over the grid** (`app/clipboard.rs`): text and a picture come with `Ctrl+V` as events; when the clipboard has neither, the key
   itself comes (S5 of `libs/egui/PATCHES.md`) and does what the ribbon's Paste does: picture files copied in the file manager, or
-  "Nothing to paste.". A copy of ours that was published and is no longer on the clipboard is an old one and never goes in.
+  "Nothing to paste.". The cells copied here go in, with Paste or with Enter while their border shows, only
+  while `copy_is_current`: what was copied after them, in any program, wins.
 - **A field the app also writes to** (a reference clicked, a function picked) tells its undo with `field_undo::Shown`, or `Ctrl+Z`
   skips what the app wrote.
 - **A field that every window draws** takes its id from `widgets::field_of_window`: egui keeps the selection by id, and a window

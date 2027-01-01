@@ -32,8 +32,9 @@ pub struct Services {
     /// the host pastes the plain text alone.
     pub paste_html: Option<Box<dyn FnMut() -> Option<String>>>,
     /// Read the system clipboard's plain text for the ribbon and menu Paste commands (Cmd/Ctrl+V
-    /// gets it from egui's `Event::Paste`). `None` from the host, or no service (web), pastes
-    /// Local Sheets's own clipboard.
+    /// gets it from egui's `Event::Paste`), and to tell whether the cells copied in Local Sheets are still
+    /// the last thing copied: when the host returns other text, or `None`, they are not pasted in its place.
+    /// Without the service (web), Local Sheets's own clipboard is pasted.
     pub paste_text: Option<Box<dyn FnMut() -> Option<String>>>,
     /// Read the picture on the system clipboard for the ribbon and menu Paste commands when it
     /// holds no text (Cmd/Ctrl+V gets it from egui's `Event::PasteImage`).
