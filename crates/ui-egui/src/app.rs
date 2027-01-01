@@ -76,6 +76,7 @@ impl SheetApp {
             selected_object: None,
             clipboard_text_at_copy: None,
             clipboard_count_at_copy: None,
+            copy_mark: None,
             copy_published: false,
             cut_text: None,
             tab_run: None,

@@ -337,6 +337,9 @@ pub struct SheetApp {
     /// The system's count of the clipboard's changes ([`Services::clipboard_count`]) right after Local Sheets's last
     /// copy. `None` where there is no count, and for a copy that egui writes, which is there only after the frame.
     clipboard_count_at_copy: Option<u32>,
+    /// What the HTML of Local Sheets's last copy has that no other copy does: a clipboard manager or a remote desktop
+    /// writes the same copy again, which changes the count. `None` for a copy that went out without HTML.
+    copy_mark: Option<String>,
     /// Local Sheets's last copy went to the system clipboard. When that holds another text, or none, something
     /// else was copied since, or it was emptied: the copy is an old one, and neither Paste nor Enter uses it.
     copy_published: bool,

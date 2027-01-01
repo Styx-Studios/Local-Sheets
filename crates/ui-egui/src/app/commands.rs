@@ -27,6 +27,7 @@ impl SheetApp {
         if matches!(id, "edit.copy" | "edit.cut") && r.is_ok() || self.copied_since(before) {
             self.clipboard_text_at_copy = self.system_clipboard_text().unwrap_or_default();
             self.clipboard_count_at_copy = self.clipboard_count();
+            self.copy_mark = None;
             self.copy_published = false;
             let cut = self.session.clipboard.as_ref().is_some_and(|copy| copy.cut);
             self.cut_text = if cut { self.clipboard_text_at_copy.clone() } else { None };

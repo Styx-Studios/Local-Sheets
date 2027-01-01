@@ -1,3 +1,5 @@
+use std::collections::hash_map::RandomState;
+use std::hash::BuildHasher as _;
 use std::path::{Path, PathBuf};
 
 use super::{Json, SheetApp, i18n, json};
@@ -16,14 +18,17 @@ impl SheetApp {
         // The system clipboard gets this copy, below or as plain text, so its text decides what Paste pastes.
         self.clipboard_text_at_copy = None;
         self.clipboard_count_at_copy = None;
+        self.copy_mark = None;
         self.copy_published = true;
         self.cut_text = (command == "edit.cut").then(|| text.replace("\r\n", "\n"));
         if let Some(html) = result.get("html").and_then(Json::as_str)
             && let Some(copy_html) = &mut self.services.copy_html
         {
-            match copy_html(html, text) {
+            let mark = new_copy_mark();
+            match copy_html(&format!("{mark}{html}"), text) {
                 Ok(()) => {
                     self.clipboard_count_at_copy = self.clipboard_count();
+                    self.copy_mark = Some(mark);
                     return;
                 }
                 Err(error) => log::warn!("HTML clipboard unavailable; copying plain text: {error}"),
@@ -41,7 +46,8 @@ impl SheetApp {
     /// clipboard has moved on, so the cut's text is forgotten and pastes normally later. The same text
     /// copied in another program is other text too, where the system's count tells.
     pub fn paste_external(&mut self, text: String) {
-        if self.clipboard_changed_since_copy() == Some(true) {
+        let Ok(changed) = self.clipboard_changed_since_copy() else { return self.alert(CLIPBOARD_BUSY.into()) };
+        if changed == Some(true) {
             self.cut_text = None;
             // The engine takes the text of its own copy for that copy, and would move the cells that were cut.
             self.session.clipboard.take_if(|copy| Self::same_clipboard_text(Some(&text), Some(&copy.text)));
@@ -53,7 +59,7 @@ impl SheetApp {
         } else {
             self.cut_text = None;
         }
-        let html = self.services.paste_html.as_mut().and_then(|read| read());
+        let html = self.services.paste_html.as_mut().and_then(|read| read().ok().flatten());
         let params = match html {
             Some(html) => json!({"text": text, "html": html}),
             None => json!({"text": text}),
@@ -67,7 +73,7 @@ impl SheetApp {
     /// The cells copied in Local Sheets are pasted only while that copy is the last one made ([`Self::copy_is_current`]).
     pub fn paste_from_clipboard(&mut self) {
         let Ok(text) = self.system_clipboard_text() else { return self.alert(CLIPBOARD_BUSY.into()) };
-        let current = self.copy_is_current(text.as_deref());
+        let Ok(current) = self.copy_is_current(text.as_deref()) else { return self.alert(CLIPBOARD_BUSY.into()) };
         match text {
             Some(text) if !current => return self.paste_external(text),
             Some(_) => return self.run_or_alert("edit.paste", json!({})),
@@ -93,11 +99,10 @@ impl SheetApp {
         if self.session.clipboard.is_none() {
             return false;
         }
-        let Ok(text) = self.system_clipboard_text() else {
+        let Ok(current) = self.system_clipboard_text().and_then(|text| self.copy_is_current(text.as_deref())) else {
             self.alert(CLIPBOARD_BUSY.into());
             return true;
         };
-        let current = self.copy_is_current(text.as_deref());
         if current {
             self.run_or_alert("edit.paste", json!({}));
             self.grid.ensure_visible = true;
@@ -122,26 +127,36 @@ impl SheetApp {
         self.services.clipboard_count.as_ref().and_then(|count| count())
     }
 
-    /// Whether something changed the system clipboard after Local Sheets's last copy. `None` when no count tells.
-    fn clipboard_changed_since_copy(&self) -> Option<bool> {
-        Some(self.clipboard_count_at_copy? != self.clipboard_count()?)
+    /// Whether something else was put on the system clipboard after Local Sheets's last copy. `None` when no count
+    /// tells. A new count with the copy's mark still there is the same copy, written again by another program.
+    fn clipboard_changed_since_copy(&mut self) -> Result<Option<bool>, ClipboardBusy> {
+        let (Some(at_copy), Some(now)) = (self.clipboard_count_at_copy, self.clipboard_count()) else { return Ok(None) };
+        if at_copy == now {
+            return Ok(Some(false));
+        }
+        let (Some(mark), Some(read)) = (&self.copy_mark, &mut self.services.paste_html) else { return Ok(Some(true)) };
+        let ours = read()?.is_some_and(|html| html.contains(mark.as_str()));
+        if ours {
+            self.clipboard_count_at_copy = Some(now);
+        }
+        Ok(Some(!ours))
     }
 
     /// Whether the cells copied in Local Sheets are still what was copied last, now that the system clipboard has
     /// `text`. The system's count of its changes tells, where there is one. Else the text does: a copy that went
     /// there is the last while its text is there, and one that didn't (a script's) while what was there before it is.
     /// Without a clipboard to read (the web) there is nothing else to paste.
-    fn copy_is_current(&self, text: Option<&str>) -> bool {
-        let Some(copy) = &self.session.clipboard else { return false };
-        if self.services.paste_text.is_none() {
-            true
-        } else if let Some(changed) = self.clipboard_changed_since_copy() {
-            !changed
-        } else if self.copy_published {
-            Self::same_clipboard_text(text, Some(&copy.text))
-        } else {
-            text == self.clipboard_text_at_copy.as_deref()
+    fn copy_is_current(&mut self, text: Option<&str>) -> Result<bool, ClipboardBusy> {
+        if self.session.clipboard.is_none() || self.services.paste_text.is_none() {
+            return Ok(self.session.clipboard.is_some());
         }
+        if let Some(changed) = self.clipboard_changed_since_copy()? {
+            return Ok(!changed);
+        }
+        if !self.copy_published {
+            return Ok(text == self.clipboard_text_at_copy.as_deref());
+        }
+        Ok(Self::same_clipboard_text(text, self.session.clipboard.as_ref().map(|copy| copy.text.as_str())))
     }
 
     /// Paste files copied in a file manager: the pictures among them, as floating pictures. The first goes
@@ -223,6 +238,13 @@ impl SheetApp {
             _ => false,
         }
     }
+}
+
+/// A comment for the HTML of one copy, like that of no other, in this process or another: a remote desktop shares the
+/// clipboard of two computers. It is random, and says nothing of the person, the computer or the file.
+fn new_copy_mark() -> String {
+    let random = || RandomState::new().hash_one(0u8);
+    format!("<!--localsheets-copy:{:016x}{:016x}-->", random(), random())
 }
 
 /// The engine's words for a paste that finds nothing.

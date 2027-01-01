@@ -13,7 +13,7 @@ type PrintPdf = Box<dyn Fn(&[u8])>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ClipboardBusy;
 
-/// Reads the system clipboard's plain text: `None` when it holds none.
+/// Reads a text of the system clipboard, the plain one or the HTML: `None` when it holds none.
 pub type PasteText = Box<dyn FnMut() -> Result<Option<String>, ClipboardBusy>>;
 
 /// Host services the platform shell provides (file pickers, opening URLs).
@@ -36,8 +36,9 @@ pub struct Services {
     pub copy_html: Option<CopyHtml>,
     /// Read the HTML flavour of the system clipboard when the user pastes text, so cells the
     /// source spreadsheet recorded as numbers stay numbers ("Rp10,000.00" → 10000). `None` from
-    /// the host pastes the plain text alone.
-    pub paste_html: Option<Box<dyn FnMut() -> Option<String>>>,
+    /// the host pastes the plain text alone. It also tells whether a clipboard that changed still has the
+    /// cells copied in Local Sheets, by the mark that went with them.
+    pub paste_html: Option<PasteText>,
     /// Read the system clipboard's plain text for the ribbon and menu Paste commands (Cmd/Ctrl+V
     /// gets it from egui's `Event::Paste`), and to tell whether the cells copied in Local Sheets are still
     /// the last thing copied: when the host returns other text, or `None`, they are not pasted in its place.

@@ -91,7 +91,7 @@ fn programmatic_copy_does_not_write_to_the_system_clipboard() {
 fn pasting_reads_the_clipboard_html_for_the_numbers_behind_the_text() {
     // #257: currency text from another spreadsheet stays a number when the host offers the HTML.
     let mut h = harness(Services {
-        paste_html: Some(Box::new(|| Some(r#"<table><tr><td x:num="10000">Rp10,000.00</td></tr></table>"#.to_string()))),
+        paste_html: Some(Box::new(|| Ok(Some(r#"<table><tr><td x:num="10000">Rp10,000.00</td></tr></table>"#.to_string())))),
         ..Default::default()
     });
     h.state_mut().run("selection.set", json!({"cell": "D5"})).unwrap();
@@ -989,23 +989,71 @@ fn a_cut_waits_for_a_busy_clipboard() {
     }
 }
 
-/// The host clipboard of [`shared_clipboard`], which counts its changes as Windows does, and what another program does to
-/// copy a text there.
-fn counted_clipboard(text: &str) -> (impl Fn(&str) + use<>, Services) {
-    let (clipboard, mut services) = shared_clipboard(text, Vec::new());
-    let changes = Rc::new(RefCell::new(7));
-    let (here, now) = (changes.clone(), changes.clone());
-    let mut publish = services.copy_html.take().unwrap();
-    services.copy_html = Some(Box::new(move |html, text| {
-        *here.borrow_mut() += 1;
-        publish(html, text)
-    }));
-    services.clipboard_count = Some(Box::new(move || Some(*now.borrow())));
-    let copy_elsewhere = move |text: &str| {
-        *changes.borrow_mut() += 1;
-        clipboard.borrow_mut().0 = text.to_string();
+/// A host clipboard that counts its changes, as Windows does.
+#[derive(Default)]
+struct Counted {
+    text: String,
+    html: Option<String>,
+    changes: u32,
+    /// Another program has it open when its HTML is read.
+    html_busy: bool,
+}
+
+impl Counted {
+    /// Another program copies `text`.
+    fn copy_elsewhere(&mut self, text: &str) {
+        self.changes += 1;
+        self.text = text.to_string();
+        self.html = Some(format!("<table><tr><td>{text}</td></tr></table>"));
+    }
+
+    /// A clipboard manager or a remote desktop writes what is there again.
+    fn write_again(&mut self) {
+        self.changes += 1;
+    }
+}
+
+fn counted_clipboard(text: &str) -> (Rc<RefCell<Counted>>, Services) {
+    let clipboard = Rc::new(RefCell::new(Counted { text: text.to_string(), changes: 7, ..Default::default() }));
+    let [published, plain, rich, count] = [(); 4].map(|()| clipboard.clone());
+    let services = Services {
+        copy_html: Some(Box::new(move |html, text| {
+            let mut clipboard = published.borrow_mut();
+            clipboard.copy_elsewhere(text);
+            clipboard.html = Some(html.to_string());
+            Ok(())
+        })),
+        paste_text: Some(Box::new(move || Ok(Some(plain.borrow().text.clone())))),
+        paste_html: Some(Box::new(move || if rich.borrow().html_busy { Err(ClipboardBusy) } else { Ok(rich.borrow().html.clone()) })),
+        clipboard_count: Some(Box::new(move || Some(count.borrow().changes))),
+        ..Default::default()
     };
-    (copy_elsewhere, services)
+    (clipboard, services)
+}
+
+/// The ways to paste over the grid.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Way {
+    Key,
+    Button,
+    Enter,
+}
+
+const WAYS: [Way; 3] = [Way::Key, Way::Button, Way::Enter];
+
+fn paste_by(h: &mut Harness, way: Way, clipboard: &Rc<RefCell<Counted>>) {
+    match way {
+        Way::Key => {
+            let text = clipboard.borrow().text.clone();
+            h.input_mut().events.push(Event::Paste(text));
+            h.run_steps(2);
+        }
+        Way::Button => click_paste(h),
+        Way::Enter => {
+            h.key_press(egui::Key::Enter);
+            h.run_steps(2);
+        }
+    }
 }
 
 /// B3 shows 84, from a formula, and is copied or cut. Then D4 is the active cell.
@@ -1021,10 +1069,10 @@ fn copy_the_formula(h: &mut Harness, event: Event) {
 fn the_same_text_copied_elsewhere_is_not_the_cells_copied_here() {
     for event in [Event::Copy, Event::Cut] {
         for by_key in [true, false] {
-            let (copy_elsewhere, services) = counted_clipboard("");
+            let (clipboard, services) = counted_clipboard("");
             let mut h = harness(services);
             copy_the_formula(&mut h, event.clone());
-            copy_elsewhere("84");
+            clipboard.borrow_mut().copy_elsewhere("84");
             if by_key {
                 h.input_mut().events.push(Event::Paste("84".into()));
                 h.run_steps(2);
@@ -1046,10 +1094,10 @@ fn the_same_text_copied_elsewhere_is_not_the_cells_copied_here() {
 
 #[test]
 fn enter_does_not_move_a_cut_cell_after_the_same_text_was_copied_elsewhere() {
-    let (copy_elsewhere, services) = counted_clipboard("");
+    let (clipboard, services) = counted_clipboard("");
     let mut h = harness(services);
     copy_the_formula(&mut h, Event::Cut);
-    copy_elsewhere("84");
+    clipboard.borrow_mut().copy_elsewhere("84");
     h.key_press(egui::Key::Enter);
     h.run_steps(2);
     assert!(has_formula(&h, "B3"));
@@ -1059,7 +1107,7 @@ fn enter_does_not_move_a_cut_cell_after_the_same_text_was_copied_elsewhere() {
 
 #[test]
 fn a_pasted_cut_is_not_the_same_text_copied_elsewhere_later() {
-    let (copy_elsewhere, services) = counted_clipboard("");
+    let (clipboard, services) = counted_clipboard("");
     let mut h = harness(services);
     copy_the_formula(&mut h, Event::Cut);
     click_paste(&mut h);
@@ -1068,7 +1116,7 @@ fn a_pasted_cut_is_not_the_same_text_copied_elsewhere_later() {
     click_paste(&mut h);
     assert_eq!((value_at(&h, "F6"), said(&h)), (Some(Value::Empty), Some("Nothing to paste.")));
     dismiss(&mut h);
-    copy_elsewhere("84");
+    clipboard.borrow_mut().copy_elsewhere("84");
     click_paste(&mut h);
     assert_eq!((value_at(&h, "F6"), said(&h)), (Some(Value::number(84.0)), None));
 }
@@ -1096,10 +1144,10 @@ fn the_cells_copied_here_are_pasted_while_the_clipboard_has_not_changed() {
 
 #[test]
 fn a_script_s_copy_gives_way_to_the_same_text_copied_again_elsewhere() {
-    let (copy_elsewhere, services) = counted_clipboard("older text");
+    let (clipboard, services) = counted_clipboard("older text");
     let mut h = harness(services);
     h.state_mut().run("edit.copy", json!({"range": "B2"})).unwrap();
-    copy_elsewhere("older text");
+    clipboard.borrow_mut().copy_elsewhere("older text");
     h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
     click_paste(&mut h);
     assert_eq!(value_at(&h, "D4"), Some(Value::from("older text")));
@@ -1158,4 +1206,97 @@ fn a_macro_that_copies_the_same_cells_again_makes_a_new_copy() {
     h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
     click_paste(&mut h);
     assert_eq!((value_at(&h, "D4"), value_at(&h, "E5")), (Some(Value::from("Name")), Some(Value::number(42.0))));
+}
+
+#[test]
+fn a_copy_that_another_program_writes_again_is_still_the_cells_copied_here() {
+    for event in [Event::Copy, Event::Cut] {
+        for way in WAYS {
+            let (clipboard, services) = counted_clipboard("");
+            let mut h = harness(services);
+            copy_the_formula(&mut h, event.clone());
+            clipboard.borrow_mut().write_again();
+            paste_by(&mut h, way, &clipboard);
+            let (what, cut) = (format!("{event:?}, by {way:?}"), event == Event::Cut);
+            assert!(has_formula(&h, "D4"), "{what}: the cell, not its text");
+            assert_eq!(has_formula(&h, "B3"), !cut, "{what}: a cut moves");
+            assert_eq!(said(&h), None, "{what}");
+            if !cut || way == Way::Enter {
+                continue;
+            }
+
+            // Written again after the cut was pasted, it is still that cut, which pastes once.
+            clipboard.borrow_mut().write_again();
+            h.state_mut().run("selection.set", json!({"cell": "F6"})).unwrap();
+            paste_by(&mut h, way, &clipboard);
+            assert_eq!((value_at(&h, "F6"), said(&h)), (Some(Value::Empty), Some("Nothing to paste.")), "{what}");
+        }
+    }
+}
+
+#[test]
+fn a_copy_written_again_waits_for_a_busy_clipboard() {
+    for event in [Event::Copy, Event::Cut] {
+        for way in WAYS {
+            let (clipboard, services) = counted_clipboard("");
+            let mut h = harness(services);
+            copy_the_formula(&mut h, event.clone());
+            clipboard.borrow_mut().write_again();
+            clipboard.borrow_mut().html_busy = true;
+            paste_by(&mut h, way, &clipboard);
+            let what = format!("{event:?}, by {way:?}");
+            assert_eq!(said(&h), Some("Another program is using the clipboard. Try again."), "{what}");
+            assert_eq!((value_at(&h, "D4"), active_cell(&h)), (Some(Value::Empty), "D4".to_string()), "{what}");
+            assert!(h.state().session.clipboard.is_some(), "{what}: the border stays");
+
+            clipboard.borrow_mut().html_busy = false;
+            dismiss(&mut h);
+            paste_by(&mut h, way, &clipboard);
+            assert!(has_formula(&h, "D4"), "{what}");
+        }
+    }
+}
+
+#[test]
+fn each_copy_has_a_mark_of_its_own_that_no_paste_shows() {
+    let (clipboard, services) = counted_clipboard("");
+    let mut h = harness(services);
+    let mut marks = Vec::new();
+    for event in [Event::Copy, Event::Copy, Event::Cut] {
+        h.input_mut().events.push(event);
+        h.run_steps(2);
+        let clipboard = clipboard.borrow();
+        assert_eq!(clipboard.text, "Name\tScore\nAda\t42\n");
+        let html = clipboard.html.as_deref().unwrap();
+        let (mark, table) = html.split_once("-->").unwrap();
+        let id = mark.strip_prefix("<!--localsheets-copy:").unwrap();
+        assert!(id.len() == 32 && id.chars().all(|c| c.is_ascii_hexdigit()), "{id}");
+        assert!(table.starts_with("<table") && !table.contains("localsheets"));
+        marks.push(id.to_string());
+    }
+    marks.sort();
+    marks.dedup();
+    assert_eq!(marks.len(), 3);
+
+    // Pasted in another window of the app, which reads the HTML too.
+    let (text, html) = (clipboard.borrow().text.clone(), clipboard.borrow().html.clone());
+    let mut other = harness(Services { paste_html: Some(Box::new(move || Ok(html.clone()))), ..Default::default() });
+    other.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+    other.input_mut().events.push(Event::Paste(text));
+    other.run_steps(2);
+    let pasted = ["D4", "E4", "D5", "E5"].map(|cell| value_at(&other, cell).unwrap());
+    assert_eq!(pasted, [Value::from("Name"), Value::from("Score"), Value::from("Ada"), Value::number(42.0)]);
+}
+
+#[test]
+fn a_script_s_copy_does_not_go_by_the_mark_of_the_copy_before() {
+    let (clipboard, services) = counted_clipboard("");
+    let mut h = harness(services);
+    h.input_mut().events.push(Event::Copy);
+    h.run_steps(2);
+    h.state_mut().run("edit.copy", json!({"range": "B2"})).unwrap();
+    clipboard.borrow_mut().write_again();
+    h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+    click_paste(&mut h);
+    assert_eq!(value_at(&h, "D4"), Some(Value::from("Name")), "what the clipboard has");
 }
