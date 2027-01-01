@@ -101,6 +101,11 @@ fn the_vertical_text_box_stacks_the_text_and_takes_it_back() {
     }
 }
 
+/// The indent in the open dialog, which OK stores.
+fn indent(h: &Harness) -> u64 {
+    h.state().dialog.as_ref().unwrap().values["style"]["align"]["indent"].as_u64().unwrap()
+}
+
 #[test]
 fn the_indent_goes_up_and_down_by_one() {
     let mut h = open("Alignment", &json!({"align": {"h": "Left", "indent": 3}}));
@@ -111,11 +116,21 @@ fn the_indent_goes_up_and_down_by_one() {
         h.key_press(key);
         h.run_steps(2);
     }
-    // A screen reader.
-    let (target_node, target_tree) = h.get_by_role_and_label(Role::Slider, "Indent").accesskit_node().locate();
-    let request = ActionRequest { action: Action::Increment, target_node, target_tree, data: None };
-    h.input_mut().events.push(Event::AccessKitActionRequest(request));
-    h.run_steps(2);
+    assert_eq!(indent(&h), 4);
+    // A screen reader, on the handle and on the number beside it.
+    for (role, action, after) in [
+        (Role::Slider, Action::Increment, 5),
+        (Role::Slider, Action::Decrement, 4),
+        (Role::SpinButton, Action::Increment, 5),
+        (Role::SpinButton, Action::Increment, 6),
+        (Role::SpinButton, Action::Decrement, 5),
+    ] {
+        let (target_node, target_tree) = h.get_by_role_and_label(role, "Indent").accesskit_node().locate();
+        let request = ActionRequest { action, target_node, target_tree, data: None };
+        h.input_mut().events.push(Event::AccessKitActionRequest(request));
+        h.run_steps(2);
+        assert_eq!(indent(&h), after, "{role:?}: {action:?}");
+    }
     // The arrows in the number beside it.
     click_number(&mut h, 0);
     h.key_press(Key::ArrowUp);

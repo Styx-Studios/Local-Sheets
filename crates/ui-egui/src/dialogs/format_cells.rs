@@ -118,7 +118,8 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                     }
                 });
                 let mut indent = st.align.indent as f32;
-                if ui.add(slider(&mut indent, 0.0..=15.0, lang.tr("Indent")).step_by(1.0)).changed() {
+                // The step is the handle's and the arrows'; a screen reader moves the number by the speed.
+                if ui.add(slider(&mut indent, 0.0..=15.0, lang.tr("Indent")).step_by(1.0).drag_value_speed(1.0)).changed() {
                     st.align.indent = indent as u8;
                 }
                 // 255 is text stacked from top to bottom, which has no angle: it stays until one is chosen, or the box
