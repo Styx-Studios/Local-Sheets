@@ -35,6 +35,16 @@ impl SheetApp {
         r
     }
 
+    /// Runs a command that the person asked for in the window. Paste Special, with its entries in the Paste menu, and
+    /// Insert Copied Cells take the cells copied in Local Sheets, and only while they are the last copy, as Paste does.
+    /// Scripts come through [`Self::run`], and say what they paste.
+    pub(crate) fn run_asked(&mut self, id: &str, params: Json) -> Result<Json, String> {
+        if matches!(id, "edit.pasteSpecial" | "home.insertCopiedCells") && self.pastes_another_copy(&params)? {
+            return Ok(Json::Null);
+        }
+        self.run(id, params)
+    }
+
     pub(super) fn run_command(&mut self, id: &str, params: Json) -> Result<Json, String> {
         let switches_window = id.starts_with("window.")
             || matches!(id, "view.newWindow" | "view.hideWindow" | "view.unhideWindow")
@@ -155,7 +165,7 @@ impl SheetApp {
             self.open_switch_windows = true;
             return;
         }
-        let result = self.run(id, params);
+        let result = self.run_asked(id, params);
         if let Ok(answer) = &result {
             self.draw_trace(id, answer);
         }

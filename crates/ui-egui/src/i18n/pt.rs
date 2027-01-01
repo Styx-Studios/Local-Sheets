@@ -1426,6 +1426,9 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name} options" => "Opções de {name}",
         "The picture on the clipboard can't be read." => "Não é possível ler a imagem da área de transferência.",
         "The picture on the clipboard is empty." => "A imagem da área de transferência está vazia.",
+        "Something else was copied after the cells. Copy the cells again to paste them this way." => {
+            "Outra coisa foi copiada depois das células. Copie as células de novo para colá-las deste modo."
+        }
         "Another program is using the clipboard. Try again." => "Outro programa está usando a área de transferência. Tente de novo.",
         "The picture on the clipboard is too large to paste." => "A imagem da área de transferência é grande demais para colar.",
         "The picture {name} can't be read. Nothing was pasted." => "Não é possível ler a imagem {name}. Nada foi colado.",

@@ -92,6 +92,21 @@ impl SheetApp {
         }
     }
 
+    /// Before a paste that only the cells copied in Local Sheets can give, with its `params`: an error when something
+    /// else was copied after them. Paste Values alone has an answer then, which is that other text: whether it was
+    /// pasted here. Without any cells copied, the command itself says so.
+    pub(super) fn pastes_another_copy(&mut self, params: &Json) -> Result<bool, String> {
+        let text = self.system_clipboard_text().map_err(|ClipboardBusy| CLIPBOARD_BUSY)?;
+        if self.copy_is_current(text.as_deref()).map_err(|ClipboardBusy| CLIPBOARD_BUSY)? {
+            return Ok(false);
+        }
+        if let Some(text) = text.filter(|_| only_values(params)) {
+            self.paste_external(text);
+            return Ok(true);
+        }
+        if self.session.clipboard.is_some() { Err(COPIED_SINCE.into()) } else { Ok(false) }
+    }
+
     /// Enter with copied cells marked on the sheet: pastes them, and either way ends the copy. Whether it did:
     /// cells that something copied since has replaced are not pasted, and that Enter is a plain one. While the
     /// clipboard is busy that can't be known: Enter says so and the copy stays, for another Enter.
@@ -246,6 +261,16 @@ fn new_copy_mark() -> String {
     let random = || RandomState::new().hash_one(0u8);
     format!("<!--localsheets-copy:{:016x}{:016x}-->", random(), random())
 }
+
+/// Whether Paste Special's `params` ask for the values and nothing more, which a text can give too.
+fn only_values(params: &Json) -> bool {
+    let off = |key: &str| params.get(key).and_then(Json::as_bool) != Some(true);
+    let operation = params.get("operation").and_then(Json::as_str).unwrap_or("none");
+    params.get("what").and_then(Json::as_str) == Some("values") && operation == "none" && ["skipBlanks", "transpose", "link"].into_iter().all(off)
+}
+
+/// What a paste of copied cells says when they are not the last copy any more.
+const COPIED_SINCE: &str = "Something else was copied after the cells. Copy the cells again to paste them this way.";
 
 /// The engine's words for a paste that finds nothing.
 const NOTHING_TO_PASTE: &str = "Nothing to paste.";

@@ -1300,3 +1300,98 @@ fn a_script_s_copy_does_not_go_by_the_mark_of_the_copy_before() {
     click_paste(&mut h);
     assert_eq!(value_at(&h, "D4"), Some(Value::from("Name")), "what the clipboard has");
 }
+
+const COPIED_SINCE: &str = "Something else was copied after the cells. Copy the cells again to paste them this way.";
+
+/// Picks `label` in the menu of the ribbon's Paste.
+fn paste_menu(h: &mut Harness, label: &str) {
+    h.get_by_role_and_label(Role::Button, "Paste").click_secondary();
+    h.run_steps(3);
+    h.get_by_label(label).click();
+    h.run_steps(3);
+}
+
+#[test]
+fn the_paste_menu_pastes_the_cells_only_while_they_are_the_last_copy() {
+    const LABELS: [&str; 5] = ["Paste Values", "Paste Formulas", "Paste Formatting", "Transpose", "Paste Link"];
+    for label in LABELS {
+        for counted in [true, false] {
+            let what = format!("{label}, with a count: {counted}");
+            let (clipboard, mut services) = counted_clipboard("");
+            if !counted {
+                services.clipboard_count = None;
+            }
+            let mut h = harness(services);
+            copy_the_formula(&mut h, Event::Copy);
+            clipboard.borrow_mut().write_again();
+            paste_menu(&mut h, label);
+            assert_eq!(said(&h), None, "{what}");
+            assert_eq!(value_at(&h, "D4") == Some(Value::Empty), label == "Paste Formatting", "{what}: the cells");
+            let undo = undo_steps(&h);
+
+            clipboard.borrow_mut().copy_elsewhere("x");
+            h.state_mut().run("selection.set", json!({"cell": "F6"})).unwrap();
+            paste_menu(&mut h, label);
+            if label == "Paste Values" {
+                assert_eq!((value_at(&h, "F6"), said(&h)), (Some(Value::from("x")), None), "{what}");
+            } else {
+                assert_eq!((value_at(&h, "F6"), said(&h)), (Some(Value::Empty), Some(COPIED_SINCE)), "{what}");
+                assert_eq!(undo_steps(&h), undo, "{what}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_dialogs_that_paste_cells_do_it_only_while_they_are_the_last_copy() {
+    for (dialog, option, pasted) in
+        [("pasteSpecial", "Formulas (F)", None), ("pasteSpecial", "Values (V)", Some("x")), ("insertPaste", "Shift cells down", None)]
+    {
+        let (clipboard, services) = counted_clipboard("");
+        let mut h = harness(services);
+        copy_the_formula(&mut h, Event::Copy);
+        h.state_mut().open_dialog(dialog, json!({}));
+        h.run_steps(4);
+        // Copied with the dialog open already.
+        clipboard.borrow_mut().copy_elsewhere("x");
+        h.get_by_label(option).click();
+        h.run_steps(3);
+        h.get_by_label_contains("OK").click();
+        h.run_steps(3);
+        let expected = pasted.map_or(Value::Empty, Value::from);
+        assert_eq!(value_at(&h, "D4"), Some(expected), "{dialog}, {option}");
+        assert_eq!(said(&h), pasted.is_none().then_some(COPIED_SINCE), "{dialog}, {option}");
+    }
+}
+
+#[test]
+fn insert_copied_cells_is_refused_after_another_copy_but_not_to_a_script() {
+    let (clipboard, services) = counted_clipboard("");
+    let mut h = harness(services);
+    h.state_mut().run("selection.set", json!({"range": "1:1"})).unwrap();
+    h.input_mut().events.push(Event::Copy);
+    h.run_steps(2);
+    h.state_mut().run("selection.set", json!({"cell": "A2"})).unwrap();
+    clipboard.borrow_mut().copy_elsewhere("x");
+    // As the menus of the grid and of its headers run it, and the search.
+    h.state_mut().run_or_alert("home.insertCopiedCells", json!({}));
+    assert_eq!((value_at(&h, "A2"), said(&h)), (Some(Value::from("Ada")), Some(COPIED_SINCE)));
+    dismiss(&mut h);
+    h.state_mut().run("home.insertCopiedCells", json!({})).unwrap();
+    assert_eq!((value_at(&h, "A2"), value_at(&h, "A3")), (Some(Value::from("Name")), Some(Value::from("Ada"))));
+}
+
+#[test]
+fn a_paste_of_cells_from_the_menu_waits_for_a_busy_clipboard() {
+    let (clipboard, services) = counted_clipboard("");
+    let mut h = harness(services);
+    copy_the_formula(&mut h, Event::Copy);
+    clipboard.borrow_mut().write_again();
+    clipboard.borrow_mut().html_busy = true;
+    paste_menu(&mut h, "Paste Formulas");
+    assert_eq!((value_at(&h, "D4"), said(&h)), (Some(Value::Empty), Some("Another program is using the clipboard. Try again.")));
+    clipboard.borrow_mut().html_busy = false;
+    dismiss(&mut h);
+    paste_menu(&mut h, "Paste Formulas");
+    assert!(has_formula(&h, "D4"));
+}

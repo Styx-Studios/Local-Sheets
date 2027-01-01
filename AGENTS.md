@@ -145,7 +145,8 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   "Nothing to paste.". The cells copied here go in, with Paste or with Enter while their border shows, only
   while `copy_is_current`: what was copied after them, in any program, wins. Windows counts the clipboard's changes, and the
   mark in the HTML of each copy tells when a clipboard manager or a remote desktop only wrote it again; elsewhere the text tells, and the
-  same text copied in another program passes for the cells.
+  same text copied in another program passes for the cells. A new command that pastes the cells copied here goes in `run_asked`, which
+  asks the same for Paste Special and Insert Copied Cells; a script's `run` doesn't.
 - **Format Cells** shows the active cell and stores only what the person chose (`Chosen`, `dialogs/format_cells.rs`): the other cells
   selected can have other formats. A new control there tells it the field that a click chooses, also when the value is the one shown.
   Typing again the number that a box shows is no choice.
