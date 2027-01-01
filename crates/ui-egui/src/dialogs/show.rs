@@ -500,7 +500,13 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                 d.values.insert("password".into(), json!(""));
                 app.message = Some((d.title.clone(), crate::clean_error(&e)));
             }
-            Err(e) => app.message = Some((d.title.clone(), crate::clean_error(&e))),
+            Err(e) => {
+                // Paste Link is a button, not an option on show: the next OK is not a link.
+                if d.name == "pasteSpecial" {
+                    d.values.remove("link");
+                }
+                app.message = Some((d.title.clone(), crate::clean_error(&e)));
+            }
         }
     } else if confirm {
         open = false;

@@ -1365,6 +1365,25 @@ fn the_dialogs_that_paste_cells_do_it_only_while_they_are_the_last_copy() {
 }
 
 #[test]
+fn a_refused_paste_link_does_not_make_the_next_ok_a_link() {
+    let (clipboard, services) = counted_clipboard("");
+    let mut h = harness(services);
+    copy_the_formula(&mut h, Event::Copy);
+    h.state_mut().open_dialog("pasteSpecial", json!({}));
+    h.run_steps(4);
+    clipboard.borrow_mut().copy_elsewhere("x");
+    h.get_by_label("Paste Link").click();
+    h.run_steps(3);
+    assert_eq!((value_at(&h, "D4"), said(&h)), (Some(Value::Empty), Some(COPIED_SINCE)));
+    dismiss(&mut h);
+    h.get_by_label("Values (V)").click();
+    h.run_steps(3);
+    h.get_by_label_contains("OK").click();
+    h.run_steps(3);
+    assert_eq!((value_at(&h, "D4"), said(&h)), (Some(Value::from("x")), None));
+}
+
+#[test]
 fn insert_copied_cells_is_refused_after_another_copy_but_not_to_a_script() {
     let (clipboard, services) = counted_clipboard("");
     let mut h = harness(services);
