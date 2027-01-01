@@ -24,6 +24,11 @@ impl From<&Json> for Chosen {
 }
 
 impl Chosen {
+    /// Whether the person chose something: a click on the value shown is a choice that changes no value of the dialog.
+    pub(super) fn any(&self) -> bool {
+        !self.fields.is_empty()
+    }
+
     /// A click on the value of `field`, which may have been the one shown.
     fn clicked(&mut self, response: &egui::Response, field: &str) {
         if response.clicked() {

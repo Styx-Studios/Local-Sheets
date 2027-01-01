@@ -147,6 +147,7 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
   elsewhere the text does, and the same text copied in another program passes for the cells.
 - **Format Cells** shows the active cell and stores only what the person chose (`Chosen`, `dialogs/format_cells.rs`): the other cells
   selected can have other formats. A new control there tells it the field that a click chooses, also when the value is the one shown.
+  Typing again the number that a box shows is no choice.
 - **A field the app also writes to** (a reference clicked, a function picked) tells its undo with `field_undo::Shown`, or `Ctrl+Z`
   skips what the app wrote.
 - **A field that every window draws** takes its id from `widgets::field_of_window`: egui keeps the selection by id, and a window

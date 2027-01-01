@@ -138,7 +138,8 @@ impl Dialog {
     /// Whether this dialog, or one it was opened from, holds something typed or chosen since it opened: closing it
     /// would lose that. What it shows, looks for or has selected in a list isn't in `values`.
     pub(crate) fn changed(&self) -> bool {
-        self.untouched.as_ref().is_some_and(|before| *before != self.values) || self.opened_from().is_some_and(Dialog::changed)
+        let given = self.untouched.as_ref().is_some_and(|before| *before != self.values);
+        given || self.format.any() || self.opened_from().is_some_and(Dialog::changed)
     }
 
     /// Sets a form value. In Zoom, a Magnification choice is also the percentage `view.zoom`

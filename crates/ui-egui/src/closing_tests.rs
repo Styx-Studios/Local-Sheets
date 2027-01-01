@@ -1087,3 +1087,23 @@ fn a_close_does_not_wait_for_find_nor_for_a_script() {
     run(&mut app, "file.close", json!({}));
     assert!(app.session.documents().is_empty());
 }
+
+/// A click on the border that the active cell has already is a choice for the other cells, though no value changed.
+#[test]
+fn a_click_on_the_value_shown_in_format_cells_holds_a_close() {
+    for (way, close) in CLOSES {
+        for clicked in [false, true] {
+            let mut h = harness(app());
+            h.state_mut().open_dialog("formatCells", json!({"tab": "Border"}));
+            h.run_steps(4);
+            if clicked {
+                h.get_by_role_and_label(egui::accesskit::Role::Button, "None").click();
+                h.run_steps(3);
+            }
+            close(h.state_mut());
+            let app = h.state();
+            let closed = app.allow_close || app.session.documents().is_empty();
+            assert_eq!((closed, app.dialog.is_some()), (!clicked, clicked), "clicked {clicked}, closing {way}");
+        }
+    }
+}
