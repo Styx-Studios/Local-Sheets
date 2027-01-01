@@ -1,7 +1,11 @@
 //! Formatting: Home › Font, Alignment, Number, Styles, Cells › Format.
 
+use std::collections::HashMap;
+
 use localsheets_core::{CellRef, RangeRef};
-use localsheets_model::{BorderLine, BorderStyle, Borders, Color, Fill, HAlign, NumFmt, Style, StyleId, Theme, Underline, VAlign, VertAlign};
+use localsheets_model::{
+    BorderLine, BorderStyle, Borders, Color, Fill, HAlign, NumFmt, Style, StyleId, StyleTable, Theme, Underline, VAlign, VertAlign,
+};
 use serde_json::{Value as Json, json};
 
 use super::{
@@ -240,6 +244,26 @@ fn with(p: &Json, key: &str, v: Json) -> Json {
 
 /// Applies `f` to the style of every targeted cell (whole rows/columns set the line format too).
 pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> Result<Json> {
+    try_apply_style(s, p, |style| {
+        f(style);
+        Ok(())
+    })
+}
+
+/// `id` after `f`, which ran already when `cache` has it.
+fn restyled(styles: &mut StyleTable, cache: &mut HashMap<StyleId, StyleId>, id: StyleId, f: impl Fn(&mut Style) -> Result<()>) -> Result<StyleId> {
+    if let Some(new) = cache.get(&id) {
+        return Ok(*new);
+    }
+    let mut style = styles.get(id).clone();
+    f(&mut style)?;
+    let new = styles.intern(style);
+    cache.insert(id, new);
+    Ok(new)
+}
+
+/// [`apply_style`] with a change that can fail on a cell: then no cell changes.
+fn try_apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style) -> Result<()>) -> Result<Json> {
     let sheet = target_sheet(s, p)?;
     let ranges = target_ranges(s, p)?;
     let guarded = s.doc()?.wb.sheet(sheet).is_some_and(|sh| sh.protection.is_some());
@@ -259,7 +283,7 @@ pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> 
                 }
             };
         }
-        let mut cache: std::collections::HashMap<StyleId, StyleId> = std::collections::HashMap::new();
+        let mut cache = HashMap::new();
         for r in &ranges {
             let full_rows = r.is_full_rows();
             let full_cols = r.is_full_cols();
@@ -272,7 +296,7 @@ pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> 
                         let info = if full_rows && !full_cols { sh.and_then(|s| s.rows.get(&line)) } else { sh.and_then(|s| s.cols.get(&line)) };
                         info.and_then(|i| i.style).unwrap_or_default()
                     };
-                    let new = *cache.entry(cur).or_insert_with(|| cx.wb.styles.derive(cur, &f));
+                    let new = restyled(&mut cx.wb.styles, &mut cache, cur, &f)?;
                     guard_flags!(cur, new);
                     let sh = cx.sheet_mut(sheet)?;
                     let map = if full_rows && !full_cols { &mut sh.rows } else { &mut sh.cols };
@@ -282,7 +306,7 @@ pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> 
                 let cells: Vec<(CellRef, StyleId)> =
                     cx.wb.sheet(sheet).map(|sh| sh.cells.iter_range(*r).map(|(c, x)| (c, x.style)).collect()).unwrap_or_default();
                 for (c, st) in &cells {
-                    let new = *cache.entry(*st).or_insert_with(|| cx.wb.styles.derive(*st, &f));
+                    let new = restyled(&mut cx.wb.styles, &mut cache, *st, &f)?;
                     guard_flags!(*st, new);
                     cx.sheet_mut(sheet)?.set_style(*c, new);
                 }
@@ -298,7 +322,7 @@ pub(crate) fn apply_style(s: &mut Session, p: &Json, f: impl Fn(&mut Style)) -> 
             }
             for c in r.iter() {
                 let st = cx.wb.sheet(sheet).map(|sh| sh.style_id(c)).unwrap_or_default();
-                let new = *cache.entry(st).or_insert_with(|| cx.wb.styles.derive(st, &f));
+                let new = restyled(&mut cx.wb.styles, &mut cache, st, &f)?;
                 if new != st {
                     guard_flags!(st, new);
                     cx.sheet_mut(sheet)?.set_style(c, new);
@@ -543,16 +567,10 @@ fn format_cells(s: &mut Session, p: &Json) -> Result<Json> {
         s.ui_requests.push(crate::UiRequest::Dialog("formatCells".into(), json!({})));
         return ok();
     };
-    // Validate by merging into the active style once.
-    let base = serde_json::to_value(active_style(s)?).map_err(|e| EngineError::Other(e.to_string()))?;
-    let merged = merge_json(base, &patch);
-    let _: Style = serde_json::from_value(merged).map_err(|e| bad("home.formatCells", e.to_string()))?;
-    apply_style(s, p, |st| {
-        if let Ok(cur) = serde_json::to_value(&*st)
-            && let Ok(new) = serde_json::from_value::<Style>(merge_json(cur, &patch))
-        {
-            *st = new;
-        }
+    try_apply_style(s, p, |st| {
+        let cur = serde_json::to_value(&*st).map_err(|e| EngineError::Other(e.to_string()))?;
+        *st = serde_json::from_value(merge_json(cur, &patch)).map_err(|e| bad("home.formatCells", e.to_string()))?;
+        Ok(())
     })
 }
 
@@ -582,10 +600,17 @@ fn snake_case_keys(v: &Json) -> Json {
     }
 }
 
-/// Deep-merges `patch` into `base` (objects merge, everything else replaces).
+/// Whether an object is an enum's value with data (`{"Rgb": 255}`, `{"Theme": [4, 0]}`), and not a struct with its
+/// fields: a variant has a capital, a field never does.
+pub fn is_variant(object: &serde_json::Map<String, Json>) -> bool {
+    object.keys().any(|key| key.starts_with(|c: char| c.is_ascii_uppercase()))
+}
+
+/// Deep-merges `patch` into `base`: structs merge field by field, and everything else replaces. So does an enum's
+/// value: a theme colour and an RGB one together are no colour.
 pub(crate) fn merge_json(mut base: Json, patch: &Json) -> Json {
     match (&mut base, patch) {
-        (Json::Object(b), Json::Object(p)) => {
+        (Json::Object(b), Json::Object(p)) if !is_variant(b) && !is_variant(p) => {
             for (k, v) in p {
                 let cur = b.remove(k).unwrap_or(Json::Null);
                 b.insert(k.clone(), merge_json(cur, v));
@@ -868,6 +893,46 @@ mod tests {
         // The style's own snake_case keys keep working.
         s.execute("home.formatCells", json!({"range": "A1", "style": {"num_fmt": "0.00"}})).unwrap();
         assert_eq!(s.execute("cell.get", json!({"cell": "A1"})).unwrap()["style"]["num_fmt"], "0.00");
+    }
+
+    #[test]
+    fn format_cells_replaces_a_color_of_another_kind_in_every_cell() {
+        let mut s = crate::Session::new();
+        s.new_workbook();
+        let line = |color: Json| json!({"style": "Thin", "color": color});
+        let style =
+            |color: Json| json!({"font": {"color": color}, "fill": {"pattern": "Solid", "fg": color}, "borders": {"top": line(color.clone())}});
+        let kinds = [json!("Auto"), json!({"Theme": [4, 0]}), json!({"Theme": [5, 400]}), json!({"Rgb": 0x00FF00})];
+        for to in &kinds {
+            for active in ["A1", "B1", "C1", "D1"] {
+                for (cell, from) in ["A1", "B1", "C1", "D1"].iter().zip(&kinds) {
+                    s.execute("edit.clearFormats", json!({"range": cell})).unwrap();
+                    s.execute("home.formatCells", json!({"range": cell, "style": style(from.clone())})).unwrap();
+                }
+                s.execute("selection.set", json!({"range": "A1:D1", "active": active})).unwrap();
+                s.execute("home.formatCells", json!({"range": "A1:D1", "style": style(to.clone())})).unwrap();
+                for cell in ["A1", "B1", "C1", "D1"] {
+                    let now = &s.execute("cell.get", json!({"cell": cell})).unwrap()["style"];
+                    for field in ["/font/color", "/fill/fg", "/borders/top/color"] {
+                        assert_eq!(now.pointer(field), Some(to), "{cell} {field}, with {active} active");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn format_cells_that_one_cell_refuses_changes_none() {
+        let mut s = crate::Session::new();
+        s.new_workbook();
+        s.execute("home.formatCells", json!({"range": "A1", "style": {"font": {"color": {"Theme": [4, 0]}}}})).unwrap();
+        let before = s.execute("cell.get", json!({"cell": "A1"})).unwrap()["style"].clone();
+        let undo = s.active().unwrap().undo.len();
+        for style in [json!({"font": {"bold": true, "color": {}}}), json!({"font": {"bold": true, "color": {"Rgb": "red"}}})] {
+            assert!(s.execute("home.formatCells", json!({"range": "A1:B1", "style": style})).is_err(), "{style}");
+        }
+        assert_eq!(s.execute("cell.get", json!({"cell": "A1"})).unwrap()["style"], before);
+        assert_eq!(s.active().unwrap().undo.len(), undo);
     }
 
     #[test]
