@@ -334,6 +334,9 @@ pub struct SheetApp {
     /// control-channel or MCP `edit.copy`/`edit.cut`). While the system clipboard still holds this
     /// text, Local Sheets's copy is the newer one and Paste uses it.
     clipboard_text_at_copy: Option<String>,
+    /// The system's count of the clipboard's changes ([`Services::clipboard_count`]) right after Local Sheets's last
+    /// copy. `None` where there is no count, and for a copy that egui writes, which is there only after the frame.
+    clipboard_count_at_copy: Option<u32>,
     /// Local Sheets's last copy went to the system clipboard. When that holds another text, or none, something
     /// else was copied since, or it was emptied: the copy is an old one, and neither Paste nor Enter uses it.
     copy_published: bool,

@@ -200,6 +200,14 @@ fn read_clipboard<T>(
     }
 }
 
+/// How many times the clipboard changed since the person signed in, whichever program did it. Only Windows counts.
+fn clipboard_count() -> Option<u32> {
+    #[cfg(windows)]
+    return clipboard_win::raw::seq_num().map(std::num::NonZeroU32::get);
+    #[cfg(not(windows))]
+    None
+}
+
 /// How many more times an occupied clipboard is tried, and the wait before each. The window waits too, so it is
 /// short: `arboard` itself tries for some 25 ms each time, which makes about a fifth of a second in all.
 const CLIPBOARD_RETRIES: usize = 3;
@@ -251,6 +259,7 @@ fn services() -> Services {
         })),
         paste_html: Some(Box::new(move || read_clipboard(&html_clipboard, |clipboard| clipboard.get().html()).ok().flatten())),
         paste_text: Some(Box::new(move || read_clipboard(&text_clipboard, |clipboard| clipboard.get_text()))),
+        clipboard_count: Some(Box::new(clipboard_count)),
         paste_image: Some(Box::new(move || {
             let image = read_clipboard(&image_clipboard, |clipboard| clipboard.get_image()).ok().flatten()?;
             image::RgbaImage::from_raw(u32::try_from(image.width).ok()?, u32::try_from(image.height).ok()?, image.bytes.into_owned())

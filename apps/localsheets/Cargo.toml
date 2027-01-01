@@ -39,6 +39,10 @@ serde = { workspace = true }
 # Icon + VERSIONINFO for localsheets.exe; build.rs only uses it when the target is Windows.
 winresource = "0.1"
 
+[target.'cfg(windows)'.dependencies]
+# How many times the clipboard changed: whether the copied cells are still the last copy (already in the tree through arboard).
+clipboard-win = { version = "5.4", default-features = false }
+
 [target.'cfg(all(unix, not(any(target_os = "macos", target_os = "linux"))))'.dependencies]
 winit = { version = "0.30", default-features = false, features = ["x11"] }
 

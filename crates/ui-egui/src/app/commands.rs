@@ -26,6 +26,7 @@ impl SheetApp {
         // holds, so Paste can tell that Local Sheets's copy is newer while that text is still there.
         if matches!(id, "edit.copy" | "edit.cut") && r.is_ok() || self.copied_since(before.as_ref()) {
             self.clipboard_text_at_copy = self.system_clipboard_text().unwrap_or_default();
+            self.clipboard_count_at_copy = self.clipboard_count();
             self.copy_published = false;
             let cut = self.session.clipboard.as_ref().is_some_and(|copy| copy.cut);
             self.cut_text = if cut { self.clipboard_text_at_copy.clone() } else { None };

@@ -143,7 +143,8 @@ Docs: `docs/mcp.md` and `docs/cli.md`.
 - **Paste over the grid** (`app/clipboard.rs`): text and a picture come with `Ctrl+V` as events; when the clipboard has neither, the key
   itself comes (S5 of `libs/egui/PATCHES.md`) and does what the ribbon's Paste does: picture files copied in the file manager, or
   "Nothing to paste.". The cells copied here go in, with Paste or with Enter while their border shows, only
-  while `copy_is_current`: what was copied after them, in any program, wins.
+  while `copy_is_current`: what was copied after them, in any program, wins. Windows counts the clipboard's changes, which tells;
+  elsewhere the text does, and the same text copied in another program passes for the cells.
 - **Format Cells** shows the active cell and stores only what the person chose (`Chosen`, `dialogs/format_cells.rs`): the other cells
   selected can have other formats. A new control there tells it the field that a click chooses, also when the value is the one shown.
 - **A field the app also writes to** (a reference clicked, a function picked) tells its undo with `field_undo::Shown`, or `Ctrl+Z`

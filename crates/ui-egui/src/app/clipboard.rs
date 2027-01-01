@@ -22,13 +22,17 @@ impl SheetApp {
         let Some(text) = result.get("text").and_then(Json::as_str) else { return };
         // The system clipboard gets this copy, below or as plain text, so its text decides what Paste pastes.
         self.clipboard_text_at_copy = None;
+        self.clipboard_count_at_copy = None;
         self.copy_published = true;
         self.cut_text = (command == "edit.cut").then(|| text.replace("\r\n", "\n"));
         if let Some(html) = result.get("html").and_then(Json::as_str)
             && let Some(copy_html) = &mut self.services.copy_html
         {
             match copy_html(html, text) {
-                Ok(()) => return,
+                Ok(()) => {
+                    self.clipboard_count_at_copy = self.clipboard_count();
+                    return;
+                }
                 Err(error) => log::warn!("HTML clipboard unavailable; copying plain text: {error}"),
             }
         }
@@ -41,8 +45,14 @@ impl SheetApp {
     /// Excel pastes a cut once: after Local Sheets's cut has been pasted, the system clipboard text
     /// that came with it is not pasted again over the moved block; Local Sheets's own (empty)
     /// clipboard is pasted instead, which reports "Nothing to paste.". Other text means the
-    /// clipboard has moved on, so the cut's text is forgotten and pastes normally later.
+    /// clipboard has moved on, so the cut's text is forgotten and pastes normally later. The same text
+    /// copied in another program is other text too, where the system's count tells.
     pub fn paste_external(&mut self, text: String) {
+        if self.clipboard_changed_since_copy() == Some(true) {
+            self.cut_text = None;
+            // The engine takes the text of its own copy for that copy, and would move the cells that were cut.
+            self.session.clipboard.take_if(|copy| Self::same_clipboard_text(Some(&text), Some(&copy.text)));
+        }
         if Self::same_clipboard_text(Some(&text), self.cut_text.as_deref()) {
             if self.session.clipboard.is_none() {
                 return self.run_or_alert("edit.paste", json!({}));
@@ -115,13 +125,25 @@ impl SheetApp {
         self.copy_made().is_some_and(|now| before.is_none_or(|before| !same(before, &now)))
     }
 
+    pub(super) fn clipboard_count(&self) -> Option<u32> {
+        self.services.clipboard_count.as_ref().and_then(|count| count())
+    }
+
+    /// Whether something changed the system clipboard after Local Sheets's last copy. `None` when no count tells.
+    fn clipboard_changed_since_copy(&self) -> Option<bool> {
+        Some(self.clipboard_count_at_copy? != self.clipboard_count()?)
+    }
+
     /// Whether the cells copied in Local Sheets are still what was copied last, now that the system clipboard has
-    /// `text`. A copy that went there is, while its text is there. One that didn't (a script's) is, while what was
-    /// there before it is. Without a clipboard to read (the web) there is nothing else to paste.
+    /// `text`. The system's count of its changes tells, where there is one. Else the text does: a copy that went
+    /// there is the last while its text is there, and one that didn't (a script's) while what was there before it is.
+    /// Without a clipboard to read (the web) there is nothing else to paste.
     fn copy_is_current(&self, text: Option<&str>) -> bool {
         let Some(copy) = &self.session.clipboard else { return false };
         if self.services.paste_text.is_none() {
             true
+        } else if let Some(changed) = self.clipboard_changed_since_copy() {
+            !changed
         } else if self.copy_published {
             Self::same_clipboard_text(text, Some(&copy.text))
         } else {

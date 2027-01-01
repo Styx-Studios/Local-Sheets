@@ -43,6 +43,9 @@ pub struct Services {
     /// the last thing copied: when the host returns other text, or `None`, they are not pasted in its place.
     /// Without the service (web), Local Sheets's own clipboard is pasted.
     pub paste_text: Option<PasteText>,
+    /// How many times the system clipboard changed, whichever program did it, where the system counts that (Windows):
+    /// something copied elsewhere can have the same text as the cells copied in Local Sheets. Without a count the text tells.
+    pub clipboard_count: Option<Box<dyn Fn() -> Option<u32>>>,
     /// Read the picture on the system clipboard for the ribbon and menu Paste commands when it
     /// holds no text (Cmd/Ctrl+V gets it from egui's `Event::PasteImage`).
     pub paste_image: Option<Box<dyn FnMut() -> Option<image::RgbaImage>>>,

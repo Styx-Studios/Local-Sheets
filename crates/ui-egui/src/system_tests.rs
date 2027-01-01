@@ -29,7 +29,7 @@ const CLI_TOKEN: &str = "apps/localsheets-cli/tests/it/control_token.rs";
 const REACHES: [(&str, &[&str]); 41] = [
     // The clipboard and the native file dialogs.
     ("arboard", &[MAIN]),
-    ("clipboard_win", &[]),
+    ("clipboard_win", &[MAIN]),
     ("wl_clipboard_rs", &[]),
     ("rfd", &[MAIN]),
     (".pick_file()", &[MAIN]),

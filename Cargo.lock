@@ -3014,6 +3014,7 @@ version = "0.4.17"
 dependencies = [
  "arboard",
  "chrono",
+ "clipboard-win",
  "craft-desktop-theme",
  "craft-mcp",
  "craft-platform",

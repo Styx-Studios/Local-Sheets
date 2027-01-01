@@ -988,3 +988,119 @@ fn a_cut_waits_for_a_busy_clipboard() {
         assert_eq!(value_at(&h, "A1"), Some(Value::Empty), "by Enter: {by_enter}");
     }
 }
+
+/// The host clipboard of [`shared_clipboard`], which counts its changes as Windows does, and what another program does to
+/// copy a text there.
+fn counted_clipboard(text: &str) -> (impl Fn(&str) + use<>, Services) {
+    let (clipboard, mut services) = shared_clipboard(text, Vec::new());
+    let changes = Rc::new(RefCell::new(7));
+    let (here, now) = (changes.clone(), changes.clone());
+    let mut publish = services.copy_html.take().unwrap();
+    services.copy_html = Some(Box::new(move |html, text| {
+        *here.borrow_mut() += 1;
+        publish(html, text)
+    }));
+    services.clipboard_count = Some(Box::new(move || Some(*now.borrow())));
+    let copy_elsewhere = move |text: &str| {
+        *changes.borrow_mut() += 1;
+        clipboard.borrow_mut().0 = text.to_string();
+    };
+    (copy_elsewhere, services)
+}
+
+/// B3 shows 84, from a formula, and is copied or cut. Then D4 is the active cell.
+fn copy_the_formula(h: &mut Harness, event: Event) {
+    h.state_mut().run("cell.set", json!({"cell": "B3", "input": "=B2*2"})).unwrap();
+    h.state_mut().run("selection.set", json!({"cell": "B3"})).unwrap();
+    h.input_mut().events.push(event);
+    h.run_steps(2);
+    h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+}
+
+#[test]
+fn the_same_text_copied_elsewhere_is_not_the_cells_copied_here() {
+    for event in [Event::Copy, Event::Cut] {
+        for by_key in [true, false] {
+            let (copy_elsewhere, services) = counted_clipboard("");
+            let mut h = harness(services);
+            copy_the_formula(&mut h, event.clone());
+            copy_elsewhere("84");
+            if by_key {
+                h.input_mut().events.push(Event::Paste("84".into()));
+                h.run_steps(2);
+            } else {
+                click_paste(&mut h);
+            }
+            let what = format!("{event:?}, by key: {by_key}");
+            assert_eq!((value_at(&h, "D4"), has_formula(&h, "D4")), (Some(Value::number(84.0)), false), "{what}: the text");
+            assert!(has_formula(&h, "B3"), "{what}: the cell stays where it was");
+            assert_eq!(said(&h), None, "{what}");
+
+            // And once more: it is no cut, which pastes once.
+            h.state_mut().run("selection.set", json!({"cell": "F6"})).unwrap();
+            click_paste(&mut h);
+            assert_eq!(value_at(&h, "F6"), Some(Value::number(84.0)), "{what}");
+        }
+    }
+}
+
+#[test]
+fn enter_does_not_move_a_cut_cell_after_the_same_text_was_copied_elsewhere() {
+    let (copy_elsewhere, services) = counted_clipboard("");
+    let mut h = harness(services);
+    copy_the_formula(&mut h, Event::Cut);
+    copy_elsewhere("84");
+    h.key_press(egui::Key::Enter);
+    h.run_steps(2);
+    assert!(has_formula(&h, "B3"));
+    assert_eq!((value_at(&h, "D4"), active_cell(&h)), (Some(Value::Empty), "D5".to_string()), "a plain Enter");
+    assert!(h.state().session.clipboard.is_none());
+}
+
+#[test]
+fn a_pasted_cut_is_not_the_same_text_copied_elsewhere_later() {
+    let (copy_elsewhere, services) = counted_clipboard("");
+    let mut h = harness(services);
+    copy_the_formula(&mut h, Event::Cut);
+    click_paste(&mut h);
+    assert!(has_formula(&h, "D4") && !has_formula(&h, "B3"), "the cell moved");
+    h.state_mut().run("selection.set", json!({"cell": "F6"})).unwrap();
+    click_paste(&mut h);
+    assert_eq!((value_at(&h, "F6"), said(&h)), (Some(Value::Empty), Some("Nothing to paste.")));
+    dismiss(&mut h);
+    copy_elsewhere("84");
+    click_paste(&mut h);
+    assert_eq!((value_at(&h, "F6"), said(&h)), (Some(Value::number(84.0)), None));
+}
+
+#[test]
+fn the_cells_copied_here_are_pasted_while_the_clipboard_has_not_changed() {
+    for by_script in [true, false] {
+        let (_, services) = counted_clipboard("older text");
+        let mut h = harness(services);
+        if by_script {
+            h.state_mut().run("cell.set", json!({"cell": "B3", "input": "=B2*2"})).unwrap();
+            h.state_mut().run("edit.copy", json!({"range": "B3"})).unwrap();
+            h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+        } else {
+            copy_the_formula(&mut h, Event::Copy);
+        }
+        click_paste(&mut h);
+        assert!(has_formula(&h, "D4"), "by a script: {by_script}");
+        h.state_mut().run("selection.set", json!({"cell": "D5"})).unwrap();
+        h.key_press(egui::Key::Enter);
+        h.run_steps(2);
+        assert!(has_formula(&h, "D5"), "by a script: {by_script}");
+    }
+}
+
+#[test]
+fn a_script_s_copy_gives_way_to_the_same_text_copied_again_elsewhere() {
+    let (copy_elsewhere, services) = counted_clipboard("older text");
+    let mut h = harness(services);
+    h.state_mut().run("edit.copy", json!({"range": "B2"})).unwrap();
+    copy_elsewhere("older text");
+    h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+    click_paste(&mut h);
+    assert_eq!(value_at(&h, "D4"), Some(Value::from("older text")));
+}
