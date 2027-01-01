@@ -5,6 +5,7 @@ use localsheets_engine::core::RangeRef;
 use localsheets_engine::model::Workbook;
 
 use super::{Json, SheetApp, i18n, json};
+use crate::ClipboardBusy;
 
 /// What tells one copy of cells from another: the workbook as it was, the sheet, the cells, and whether they were cut.
 type CopyMade = (Arc<Workbook>, usize, RangeRef, bool);
@@ -62,7 +63,7 @@ impl SheetApp {
     ///
     /// The cells copied in Local Sheets are pasted only while that copy is the last one made ([`Self::copy_is_current`]).
     pub fn paste_from_clipboard(&mut self) {
-        let text = self.system_clipboard_text();
+        let Ok(text) = self.system_clipboard_text() else { return self.alert(CLIPBOARD_BUSY.into()) };
         let current = self.copy_is_current(text.as_deref());
         match text {
             Some(text) if !current => return self.paste_external(text),
@@ -83,12 +84,16 @@ impl SheetApp {
     }
 
     /// Enter with copied cells marked on the sheet: pastes them, and either way ends the copy. Whether it did:
-    /// cells that something copied since has replaced are not pasted, and that Enter is a plain one.
+    /// cells that something copied since has replaced are not pasted, and that Enter is a plain one. While the
+    /// clipboard is busy that can't be known: Enter says so and the copy stays, for another Enter.
     pub(crate) fn enter_pastes_the_copy(&mut self) -> bool {
         if self.session.clipboard.is_none() {
             return false;
         }
-        let text = self.system_clipboard_text();
+        let Ok(text) = self.system_clipboard_text() else {
+            self.alert(CLIPBOARD_BUSY.into());
+            return true;
+        };
         let current = self.copy_is_current(text.as_deref());
         if current {
             self.run_or_alert("edit.paste", json!({}));
@@ -187,8 +192,9 @@ impl SheetApp {
 
     /// The system clipboard's plain text, with the line endings of egui's `Event::Paste` text.
     /// `None` when it holds no text or the host can't read it.
-    pub(super) fn system_clipboard_text(&mut self) -> Option<String> {
-        self.services.paste_text.as_mut().and_then(|read| read()).filter(|t| !t.is_empty()).map(|t| t.replace("\r\n", "\n"))
+    pub(super) fn system_clipboard_text(&mut self) -> Result<Option<String>, ClipboardBusy> {
+        let Some(read) = &mut self.services.paste_text else { return Ok(None) };
+        Ok(read()?.filter(|t| !t.is_empty()).map(|t| t.replace("\r\n", "\n")))
     }
 
     /// Whether two clipboard texts are the same copy: trailing line breaks don't count, as in the
@@ -206,6 +212,9 @@ impl SheetApp {
 
 /// The engine's words for a paste that finds nothing.
 const NOTHING_TO_PASTE: &str = "Nothing to paste.";
+
+/// What Paste and Enter say while another program has the clipboard open.
+const CLIPBOARD_BUSY: &str = "Another program is using the clipboard. Try again.";
 
 /// Most picture files one paste inserts.
 const MAX_PICTURE_FILES: usize = 20;

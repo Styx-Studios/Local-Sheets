@@ -9,6 +9,13 @@ type CopyHtml = Box<dyn FnMut(&str, &str) -> Result<(), String>>;
 type Download = Box<dyn Fn(&str, &[u8])>;
 type PrintPdf = Box<dyn Fn(&[u8])>;
 
+/// Another program has the system clipboard open, so what it holds can't be known now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ClipboardBusy;
+
+/// Reads the system clipboard's plain text: `None` when it holds none.
+pub type PasteText = Box<dyn FnMut() -> Result<Option<String>, ClipboardBusy>>;
+
 /// Host services the platform shell provides (file pickers, opening URLs).
 #[derive(Default)]
 pub struct Services {
@@ -35,7 +42,7 @@ pub struct Services {
     /// gets it from egui's `Event::Paste`), and to tell whether the cells copied in Local Sheets are still
     /// the last thing copied: when the host returns other text, or `None`, they are not pasted in its place.
     /// Without the service (web), Local Sheets's own clipboard is pasted.
-    pub paste_text: Option<Box<dyn FnMut() -> Option<String>>>,
+    pub paste_text: Option<PasteText>,
     /// Read the picture on the system clipboard for the ribbon and menu Paste commands when it
     /// holds no text (Cmd/Ctrl+V gets it from egui's `Event::PasteImage`).
     pub paste_image: Option<Box<dyn FnMut() -> Option<image::RgbaImage>>>,

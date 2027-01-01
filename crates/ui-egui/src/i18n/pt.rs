@@ -1426,6 +1426,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "{name} options" => "Opções de {name}",
         "The picture on the clipboard can't be read." => "Não é possível ler a imagem da área de transferência.",
         "The picture on the clipboard is empty." => "A imagem da área de transferência está vazia.",
+        "Another program is using the clipboard. Try again." => "Outro programa está usando a área de transferência. Tente de novo.",
         "The picture on the clipboard is too large to paste." => "A imagem da área de transferência é grande demais para colar.",
         "The picture {name} can't be read. Nothing was pasted." => "Não é possível ler a imagem {name}. Nada foi colado.",
         "The picture {name} is larger than 64 MB. Nothing was pasted." => "A imagem {name} tem mais de 64 MB. Nada foi colado.",

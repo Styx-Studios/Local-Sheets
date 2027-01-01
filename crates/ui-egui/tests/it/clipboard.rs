@@ -8,7 +8,7 @@ use egui::{Event, Modifiers, OutputCommand, PointerButton};
 use egui_kittest::kittest::Queryable as _;
 use localsheets_engine::Session;
 use localsheets_engine::core::{CellRef, Value};
-use localsheets_ui_egui::{Services, SheetApp, grid};
+use localsheets_ui_egui::{ClipboardBusy, Services, SheetApp, grid};
 use serde_json::json;
 
 fn harness(services: Services) -> egui_kittest::Harness<'static, SheetApp> {
@@ -194,7 +194,7 @@ fn system_clipboard(text: &str) -> (Rc<RefCell<(String, usize)>>, Services) {
         paste_text: Some(Box::new(move || {
             let mut clipboard = read.borrow_mut();
             clipboard.1 += 1;
-            Some(clipboard.0.clone())
+            Ok(Some(clipboard.0.clone()))
         })),
         ..Default::default()
     };
@@ -949,5 +949,42 @@ fn cells_copied_by_a_macro_are_the_last_copy() {
             let what = format!("copied before: {copied_before}, by Enter: {by_enter}");
             assert_eq!((value_at(&h, "D4"), value_at(&h, "D5")), (Some(Value::from("Score")), Some(Value::number(42.0))), "{what}");
         }
+    }
+}
+
+#[test]
+fn a_cut_waits_for_a_busy_clipboard() {
+    // Another program has the clipboard open when Enter or Paste asks what is there.
+    for by_enter in [true, false] {
+        let busy = Rc::new(RefCell::new(false));
+        let now = busy.clone();
+        let (_, mut services) = shared_clipboard("", Vec::new());
+        let mut read = services.paste_text.take().unwrap();
+        services.paste_text = Some(Box::new(move || if *now.borrow() { Err(ClipboardBusy) } else { read() }));
+        let mut h = harness(services);
+        h.state_mut().run("cell.set", json!({"cell": "B3", "input": "=B2*2"})).unwrap();
+        h.state_mut().run("selection.set", json!({"range": "A1:B3"})).unwrap();
+        h.input_mut().events.push(Event::Cut);
+        h.run_steps(2);
+        h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+        let paste = |h: &mut Harness| {
+            if by_enter {
+                h.key_press(egui::Key::Enter);
+                h.run_steps(2);
+            } else {
+                click_paste(h);
+            }
+        };
+        *busy.borrow_mut() = true;
+        paste(&mut h);
+        assert_eq!(said(&h), Some("Another program is using the clipboard. Try again."), "by Enter: {by_enter}");
+        assert_eq!((value_at(&h, "D4"), active_cell(&h)), (Some(Value::Empty), "D4".to_string()), "by Enter: {by_enter}");
+        assert!(h.state().session.clipboard.is_some(), "by Enter: {by_enter}: the border stays");
+
+        *busy.borrow_mut() = false;
+        dismiss(&mut h);
+        paste(&mut h);
+        assert!(has_formula(&h, "E6"), "by Enter: {by_enter}: the cells move, formulas and all");
+        assert_eq!(value_at(&h, "A1"), Some(Value::Empty), "by Enter: {by_enter}");
     }
 }

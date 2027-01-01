@@ -35,7 +35,7 @@ use craft_platform::graphics::{FailureText, Launch, OpenGlProbe};
 use localsheets_engine::Session;
 use localsheets_ui_egui::doc_windows::DocWindows;
 use localsheets_ui_egui::i18n::Language;
-use localsheets_ui_egui::{Services, SheetApp};
+use localsheets_ui_egui::{ClipboardBusy, Services, SheetApp};
 use prefs::Prefs;
 use recovery::Recovery;
 use serde_json::json;
@@ -182,16 +182,38 @@ fn prefs_enabled() -> bool {
     std::env::var_os("LOCALSHEETS_NO_PREFS").is_none()
 }
 
-/// Read the system clipboard through the shared handle, creating it on first use.
+/// Read the system clipboard through the shared handle, creating it on first use. `None` when it has nothing of
+/// the kind.
 fn read_clipboard<T>(
     handle: &RefCell<Option<arboard::Clipboard>>,
-    read: impl FnOnce(&mut arboard::Clipboard) -> Result<T, arboard::Error>,
-) -> Option<T> {
-    let mut clipboard = handle.try_borrow_mut().ok()?;
+    mut read: impl FnMut(&mut arboard::Clipboard) -> Result<T, arboard::Error>,
+) -> Result<Option<T>, ClipboardBusy> {
+    let Ok(mut clipboard) = handle.try_borrow_mut() else { return Ok(None) };
     if clipboard.is_none() {
         *clipboard = arboard::Clipboard::new().ok();
     }
-    read(clipboard.as_mut()?).ok()
+    let Some(clipboard) = clipboard.as_mut() else { return Ok(None) };
+    match unless_occupied(|| read(clipboard), || std::thread::sleep(CLIPBOARD_WAIT)) {
+        Ok(value) => Ok(Some(value)),
+        Err(arboard::Error::ClipboardOccupied) => Err(ClipboardBusy),
+        Err(_) => Ok(None),
+    }
+}
+
+/// How many more times an occupied clipboard is tried, and the wait before each. The window waits too, so it is
+/// short: `arboard` itself tries for some 25 ms each time, which makes about a fifth of a second in all.
+const CLIPBOARD_RETRIES: usize = 3;
+const CLIPBOARD_WAIT: std::time::Duration = std::time::Duration::from_millis(30);
+
+/// `read`, again after `wait` while another program has the clipboard open.
+fn unless_occupied<T>(mut read: impl FnMut() -> Result<T, arboard::Error>, mut wait: impl FnMut()) -> Result<T, arboard::Error> {
+    for _ in 0..CLIPBOARD_RETRIES {
+        match read() {
+            Err(arboard::Error::ClipboardOccupied) => wait(),
+            done => return done,
+        }
+    }
+    read()
 }
 
 /// The name and the types (label, extension) the Save dialog offers for `suggested`. The suggested name's
@@ -227,13 +249,15 @@ fn services() -> Services {
             }
             clipboard.as_mut().ok_or("clipboard unavailable")?.set_html(html, Some(text)).map_err(|e| e.to_string())
         })),
-        paste_html: Some(Box::new(move || read_clipboard(&html_clipboard, |clipboard| clipboard.get().html()))),
+        paste_html: Some(Box::new(move || read_clipboard(&html_clipboard, |clipboard| clipboard.get().html()).ok().flatten())),
         paste_text: Some(Box::new(move || read_clipboard(&text_clipboard, |clipboard| clipboard.get_text()))),
         paste_image: Some(Box::new(move || {
-            let image = read_clipboard(&image_clipboard, |clipboard| clipboard.get_image())?;
+            let image = read_clipboard(&image_clipboard, |clipboard| clipboard.get_image()).ok().flatten()?;
             image::RgbaImage::from_raw(u32::try_from(image.width).ok()?, u32::try_from(image.height).ok()?, image.bytes.into_owned())
         })),
-        paste_files: Some(Box::new(move || read_clipboard(&files_clipboard, |clipboard| clipboard.get().file_list()).unwrap_or_default())),
+        paste_files: Some(Box::new(move || {
+            read_clipboard(&files_clipboard, |clipboard| clipboard.get().file_list()).ok().flatten().unwrap_or_default()
+        })),
         pick_open: Some(Box::new(|| {
             rfd::FileDialog::new()
                 .add_filter("Spreadsheets", &["xlsx", "xlsm", "xls", "xlsb", "ods", "csv", "tsv", "txt", "slk", "json"])
@@ -559,6 +583,29 @@ mod packaging_tests {
         for ext in &mac {
             assert!(FileKind::from_path(&format!("book.{ext}")).is_some(), "Local Sheets doesn't open .{ext}");
         }
+    }
+}
+
+#[cfg(test)]
+mod clipboard_tests {
+    use super::*;
+
+    #[test]
+    fn only_an_occupied_clipboard_is_read_again_and_not_for_ever() {
+        let tries = |answers: &[fn() -> Result<u8, arboard::Error>]| {
+            let (mut reads, mut waits) = (0, 0);
+            let read = || {
+                reads += 1;
+                answers.get(reads - 1).or(answers.last()).unwrap()()
+            };
+            let result = unless_occupied(read, || waits += 1);
+            (result.ok(), reads, waits)
+        };
+        let occupied: fn() -> Result<u8, arboard::Error> = || Err(arboard::Error::ClipboardOccupied);
+        assert_eq!(tries(&[|| Ok(1)]), (Some(1), 1, 0));
+        assert_eq!(tries(&[|| Err(arboard::Error::ContentNotAvailable)]), (None, 1, 0), "no text is an answer");
+        assert_eq!(tries(&[occupied, occupied, || Ok(2)]), (Some(2), 3, 2));
+        assert_eq!(tries(&[occupied]), (None, CLIPBOARD_RETRIES + 1, CLIPBOARD_RETRIES));
     }
 }
 

@@ -83,7 +83,7 @@ mod system;
 mod system_tests;
 
 pub use clock::{monotonic_ms, now_ms};
-pub use services::{Chrome, Inbox, Services};
+pub use services::{Chrome, ClipboardBusy, Inbox, Services};
 pub use state::{NoticeKind, OpenWindow, SaveAnswer, SheetView};
 
 /// Persisted UI preferences.
