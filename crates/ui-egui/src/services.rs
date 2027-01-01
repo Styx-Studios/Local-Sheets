@@ -38,6 +38,9 @@ pub struct Services {
     /// Read the picture on the system clipboard for the ribbon and menu Paste commands when it
     /// holds no text (Cmd/Ctrl+V gets it from egui's `Event::PasteImage`).
     pub paste_image: Option<Box<dyn FnMut() -> Option<image::RgbaImage>>>,
+    /// Read the files on the system clipboard (copied in a file manager): the pictures among them are
+    /// pasted when it holds neither text nor a picture. Empty when there are none.
+    pub paste_files: Option<Box<dyn FnMut() -> Vec<std::path::PathBuf>>>,
     /// Web: deliver a file to the user (name, bytes).
     pub download: Option<Download>,
     /// Web: start an asynchronous file pick; the bytes arrive later in `inbox`.

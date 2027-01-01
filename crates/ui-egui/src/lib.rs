@@ -334,6 +334,9 @@ pub struct SheetApp {
     /// control-channel or MCP `edit.copy`/`edit.cut`). While the system clipboard still holds this
     /// text, Local Sheets's copy is the newer one and Paste uses it.
     clipboard_text_at_copy: Option<String>,
+    /// Local Sheets's last copy went to the system clipboard. When that holds no text any more, something
+    /// else was copied since, or it was emptied: the copy is an old one, and Paste doesn't use it.
+    copy_published: bool,
     /// The system clipboard's text right after Local Sheets's last cut (the published text, or the
     /// text noted for an unpublished cut); `None` after a copy, or once the clipboard is seen
     /// holding other text. Once the cut has been pasted, Paste leaves this text alone.

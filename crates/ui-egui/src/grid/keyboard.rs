@@ -23,10 +23,42 @@ fn taken(app: &SheetApp) -> bool {
 /// A key without Ctrl or Cmd, or the text it types.
 fn plain(event: &egui::Event) -> bool {
     match event {
-        egui::Event::Key { modifiers: m, .. } => !(m.ctrl || m.command),
+        egui::Event::Key { key, modifiers: m, .. } => !(m.ctrl || m.command || is_paste_key(*key, *m)),
         egui::Event::Text(_) => true,
         _ => false,
     }
+}
+
+/// Whether `key` with `m` is the plain Paste shortcut: Cmd/Ctrl+V, Shift+Insert or the Paste key. Not
+/// Ctrl+Alt+V, which is Paste Special.
+fn is_paste_key(key: egui::Key, m: egui::Modifiers) -> bool {
+    match key {
+        egui::Key::V => m.command_only(),
+        egui::Key::Insert => m.shift_only(),
+        egui::Key::Paste => true,
+        _ => false,
+    }
+}
+
+/// Copy, Cut and Paste. Whether `event` was one of them.
+fn clipboard_event(app: &mut SheetApp, ctx: &egui::Context, event: &egui::Event) -> bool {
+    match event {
+        egui::Event::Copy => app.copy_to_clipboard(ctx, "edit.copy"),
+        egui::Event::Cut => app.copy_to_clipboard(ctx, "edit.cut"),
+        egui::Event::Paste(text) => app.paste_external(text.clone()),
+        // A picture with no text on the clipboard (a screenshot, a browser image) is pasted as
+        // a floating picture at the active cell, as Excel does.
+        egui::Event::PasteImage(image) => app.paste_color_image(image),
+        // With neither there, the shortcut comes as its key: copied files, or nothing. Once, however
+        // long it is held.
+        egui::Event::Key { key, pressed: true, repeat, modifiers, .. } if is_paste_key(*key, *modifiers) => {
+            if !repeat {
+                app.paste_from_clipboard();
+            }
+        }
+        _ => return false,
+    }
+    true
 }
 
 /// Whether another widget has the keyboard. Focus left on an editor that no longer exists goes back to the grid.
@@ -70,20 +102,11 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
         }
         // Under a menu a plain key is nobody's: it neither types over the cell nor deletes it. A character is
         // the cell's again when it closes the list of a validation.
-        if plain(&ev) && crate::app_menus::any_open(app, ctx) && !list_key(app, ctx, &ev, shortcut_pressed || shortcut_ran) {
+        let under_a_menu = plain(&ev) && crate::app_menus::any_open(app, ctx) && !list_key(app, ctx, &ev, shortcut_pressed || shortcut_ran);
+        if under_a_menu || clipboard_event(app, ctx, &ev) {
             continue;
         }
         match ev {
-            egui::Event::Copy => {
-                app.copy_to_clipboard(ctx, "edit.copy");
-            }
-            egui::Event::Cut => {
-                app.copy_to_clipboard(ctx, "edit.cut");
-            }
-            egui::Event::Paste(text) => app.paste_external(text),
-            // A picture with no text on the clipboard (a screenshot, a browser image) is pasted as
-            // a floating picture at the active cell, as Excel does.
-            egui::Event::PasteImage(image) => app.paste_color_image(&image),
             // PRIMARY middle-click paste belongs to egui's TextEdit; the grid has no caret to
             // insert text at, so a middle click on a cell is deliberately not a paste.
             egui::Event::MiddleClickPaste { .. } => {}

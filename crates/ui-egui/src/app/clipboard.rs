@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use super::{Json, SheetApp, json};
 
 impl SheetApp {
@@ -12,12 +14,16 @@ impl SheetApp {
         let Some(text) = result.get("text").and_then(Json::as_str) else { return };
         // The system clipboard gets this copy, so its text decides what Paste pastes.
         self.clipboard_text_at_copy = None;
+        self.copy_published = false;
         self.cut_text = (command == "edit.cut").then(|| text.replace("\r\n", "\n"));
         if let Some(html) = result.get("html").and_then(Json::as_str)
             && let Some(copy_html) = &mut self.services.copy_html
         {
             match copy_html(html, text) {
-                Ok(()) => return,
+                Ok(()) => {
+                    self.copy_published = true;
+                    return;
+                }
                 Err(error) => log::warn!("HTML clipboard unavailable; copying plain text: {error}"),
             }
         }
@@ -47,18 +53,52 @@ impl SheetApp {
         self.run_or_alert("edit.paste", params);
     }
 
-    /// Ribbon and menu Paste: paste the text on the system clipboard, as Cmd/Ctrl+V does. With no
-    /// text there but a picture, the picture is pasted. With neither, no host clipboard (web), or
-    /// the text that was there when Local Sheets last copied without publishing, Local Sheets's own
-    /// clipboard is pasted.
+    /// Ribbon and menu Paste, and Cmd/Ctrl+V when nothing on the clipboard came as an event: paste the
+    /// text on the system clipboard, else the picture there, else the picture files copied there.
+    ///
+    /// Local Sheets's own clipboard is pasted when the text there is the one that was there when Local
+    /// Sheets last copied without publishing, or when nothing is there and that copy never was (a
+    /// script's, or no host clipboard, as on the web). A copy that was published and is gone was
+    /// replaced by something else, so it is not pasted in its place.
     pub fn paste_from_clipboard(&mut self) {
         match self.system_clipboard_text() {
-            Some(text) if self.session.clipboard.is_none() || self.clipboard_text_at_copy.as_ref() != Some(&text) => self.paste_external(text),
-            Some(_) => self.run_or_alert("edit.paste", json!({})),
-            None => match self.services.paste_image.as_mut().and_then(|read| read()) {
-                Some(image) => self.paste_picture(image),
-                None => self.run_or_alert("edit.paste", json!({})),
-            },
+            Some(text) if self.session.clipboard.is_none() || self.clipboard_text_at_copy.as_ref() != Some(&text) => {
+                return self.paste_external(text);
+            }
+            Some(_) => return self.run_or_alert("edit.paste", json!({})),
+            None => {}
+        }
+        if let Some(image) = self.services.paste_image.as_mut().and_then(|read| read()) {
+            return self.paste_picture(image);
+        }
+        let files = self.services.paste_files.as_mut().map(|read| read()).unwrap_or_default();
+        if !files.is_empty() {
+            self.paste_files(&files);
+        } else if self.copy_published {
+            self.alert(NOTHING_TO_PASTE.into());
+        } else {
+            self.run_or_alert("edit.paste", json!({}));
+        }
+    }
+
+    /// Paste files copied in a file manager: the pictures among them, as floating pictures. The first goes
+    /// to the active cell and each of the others one cell further down and right, or it would hide the one
+    /// before. Files that are no pictures are not pasted, and nothing else is in their place.
+    fn paste_files(&mut self, files: &[PathBuf]) {
+        let pictures: Vec<&PathBuf> = files.iter().filter(|path| is_picture_file(path)).take(MAX_PICTURE_FILES).collect();
+        if pictures.is_empty() {
+            return self.alert(NOTHING_TO_PASTE.into());
+        }
+        let first = self.session.active().map(|d| d.selection.active).unwrap_or_default();
+        for (step, path) in (0i64..).zip(pictures) {
+            let at = first.offset_clamped(step, step).a1();
+            let inserted = picture_file(path).and_then(|(base64, mime)| {
+                let alt = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+                self.run("insert.picture", json!({"base64": base64, "mime": mime, "alt": alt, "at": at}))
+            });
+            if !self.told(inserted) {
+                return;
+            }
         }
     }
 
@@ -103,6 +143,28 @@ impl SheetApp {
             _ => false,
         }
     }
+}
+
+/// The engine's words for a paste that finds nothing.
+const NOTHING_TO_PASTE: &str = "Nothing to paste.";
+
+/// Most picture files one paste inserts.
+const MAX_PICTURE_FILES: usize = 20;
+
+/// Whether `path` is named as the pictures that Insert › Pictures takes.
+fn is_picture_file(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| ["png", "jpg", "jpeg"].iter().any(|picture| ext.eq_ignore_ascii_case(picture)))
+}
+
+/// A picture file as `insert.picture` takes it, in base64, and its type, which is the one of its bytes: the name can lie.
+fn picture_file(path: &Path) -> Result<(String, &'static str), String> {
+    let data = localsheets_engine::io::read_file(&path.to_string_lossy()).map_err(|e| e.to_string())?;
+    let mime = match image::guess_format(&data) {
+        Ok(image::ImageFormat::Png) => "image/png",
+        Ok(image::ImageFormat::Jpeg) => "image/jpeg",
+        _ => return Err("The picture on the clipboard can't be read.".into()),
+    };
+    Ok((localsheets_engine::io::base64_encode(&data), mime))
 }
 
 /// Largest clipboard picture pasted, per side and in total (an 8K screenshot fits).

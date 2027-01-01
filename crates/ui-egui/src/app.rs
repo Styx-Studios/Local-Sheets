@@ -75,6 +75,7 @@ impl SheetApp {
             capture_geometry_from_raw: false,
             selected_object: None,
             clipboard_text_at_copy: None,
+            copy_published: false,
             cut_text: None,
             tab_run: None,
             macros: macro_ui::MacroUi::default(),

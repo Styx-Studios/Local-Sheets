@@ -559,3 +559,164 @@ fn ribbon_paste_prefers_clipboard_text_over_a_picture() {
     assert_eq!(value_at(&h, "D2"), Some(Value::from("words")));
     assert!(pictures(&h).is_empty());
 }
+
+/// Ctrl on Windows and Linux sets both `ctrl` and `command`.
+const CTRL: Modifiers = Modifiers { alt: false, ctrl: true, shift: false, mac_cmd: false, command: true };
+
+/// A paste shortcut as `egui-winit` sends it when the clipboard has neither text nor a picture (S5 in
+/// `libs/egui/PATCHES.md`): the key, pressed again `repeats` times while it is held, and its release.
+fn paste_key(h: &mut Harness, key: egui::Key, modifiers: Modifiers, repeats: usize) {
+    let event = |pressed| Event::Key { key, physical_key: Some(key), pressed, repeat: false, modifiers };
+    h.input_mut().events.push(Event::ModifiersChanged(modifiers));
+    for _ in 0..=repeats {
+        h.input_mut().events.push(event(true));
+        h.run_steps(2);
+    }
+    h.input_mut().events.push(event(false));
+    h.input_mut().events.push(Event::ModifiersChanged(Modifiers::NONE));
+    h.run_steps(2);
+}
+
+fn undo_steps(h: &Harness) -> usize {
+    h.state().session.active().unwrap().undo.len()
+}
+
+/// A folder of this call alone: the tests of one binary can run together in one process.
+fn temp_folder() -> std::path::PathBuf {
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let folder = std::env::temp_dir().join(format!("localsheets-copied-files-{}-{call}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+/// A host clipboard with no text and no picture, only `files`, and how many times the app read them.
+fn copied_files(files: Vec<std::path::PathBuf>) -> (Rc<RefCell<usize>>, Services) {
+    let (_, mut services) = system_clipboard("");
+    let reads = Rc::new(RefCell::new(0));
+    let count = reads.clone();
+    services.paste_files = Some(Box::new(move || {
+        *count.borrow_mut() += 1;
+        files.clone()
+    }));
+    (reads, services)
+}
+
+#[test]
+fn ctrl_v_of_copied_picture_files_inserts_them_once() {
+    let folder = temp_folder();
+    let (first, notes, second) = (folder.join("first.png"), folder.join("notes.txt"), folder.join("second.PNG"));
+    image::RgbaImage::new(4, 3).save(&first).unwrap();
+    std::fs::write(&notes, "words").unwrap();
+    image::RgbaImage::new(5, 2).save(&second).unwrap();
+    for (key, modifiers) in [(egui::Key::V, CTRL), (egui::Key::Insert, Modifiers::SHIFT), (egui::Key::Paste, Modifiers::NONE)] {
+        let (reads, services) = copied_files(vec![first.clone(), notes.clone(), second.clone()]);
+        let mut h = harness(services);
+        h.state_mut().run("selection.set", json!({"cell": "C5"})).unwrap();
+        let undo = undo_steps(&h);
+        paste_key(&mut h, key, modifiers, 3);
+        assert!(h.state().message.is_none(), "{key:?}: {:?}", h.state().message);
+        let png = || "image/png".to_string();
+        // The second one a cell away: it does not hide the first.
+        assert_eq!(pictures(&h), vec![("C5".to_string(), 4.0, 3.0, png()), ("D6".to_string(), 5.0, 2.0, png())], "{key:?}");
+        assert_eq!((*reads.borrow(), undo_steps(&h)), (1, undo + 2), "{key:?}: once, however long it is held");
+        assert_eq!(h.state().session.active().unwrap().wb.active().unwrap().images[0].alt, "first.png");
+    }
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn only_the_press_of_a_paste_shortcut_pastes_copied_files() {
+    let folder = temp_folder();
+    let picture = folder.join("picture.png");
+    image::RgbaImage::new(4, 3).save(&picture).unwrap();
+    let (reads, services) = copied_files(vec![picture]);
+    let mut h = harness(services);
+    for modifiers in [Modifiers::NONE, Modifiers { shift: true, ..CTRL }] {
+        paste_key(&mut h, egui::Key::V, modifiers, 1);
+    }
+    h.input_mut().events.push(Event::Key { key: egui::Key::V, physical_key: Some(egui::Key::V), pressed: false, repeat: false, modifiers: CTRL });
+    h.run_steps(2);
+    // In a cell being typed the shortcut is the text field's, which has nothing to paste.
+    h.key_press(egui::Key::F2);
+    h.run_steps(3);
+    assert!(h.state().editor.is_some());
+    paste_key(&mut h, egui::Key::V, CTRL, 1);
+    assert!(h.state().editor.is_some(), "still typing");
+    assert_eq!((*reads.borrow(), pictures(&h).len()), (0, 0));
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn an_old_copy_is_not_pasted_when_the_clipboard_no_longer_has_it() {
+    // The cells were copied here, and then something else took their place on the clipboard, or emptied it.
+    let folder = temp_folder();
+    let (notes, fake) = (folder.join("notes.txt"), folder.join("fake.png"));
+    std::fs::write(&notes, "words").unwrap();
+    std::fs::write(&fake, "no picture").unwrap();
+    for (files, said) in [
+        (Vec::new(), "Nothing to paste."),
+        (vec![notes.clone()], "Nothing to paste."),
+        (vec![fake.clone()], "The picture on the clipboard can't be read."),
+    ] {
+        for by_key in [true, false] {
+            let (clipboard, mut services) = system_clipboard("");
+            let host = clipboard.clone();
+            services.copy_html = Some(Box::new(move |_, text| {
+                host.borrow_mut().0 = text.to_string();
+                Ok(())
+            }));
+            let there = files.clone();
+            services.paste_files = Some(Box::new(move || there.clone()));
+            let mut h = harness(services);
+            h.input_mut().events.push(Event::Copy);
+            h.run_steps(2);
+            assert_eq!(clipboard.borrow().0, "Name\tScore\nAda\t42\n", "the copy is published");
+            clipboard.borrow_mut().0.clear();
+            h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+            let undo = undo_steps(&h);
+            if by_key {
+                paste_key(&mut h, egui::Key::V, CTRL, 3);
+            } else {
+                click_paste(&mut h);
+            }
+            let what = format!("{files:?}, by key: {by_key}");
+            assert_eq!(h.state().message.as_ref().map(|(_, text)| text.as_str()), Some(said), "{what}");
+            assert_eq!((value_at(&h, "D4"), undo_steps(&h)), (Some(Value::Empty), undo), "{what}");
+            assert!(pictures(&h).is_empty(), "{what}");
+        }
+    }
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn ctrl_v_pastes_the_cells_copied_here_once() {
+    let formula = |h: &Harness| {
+        let sh = h.state().session.active().unwrap().wb.active().unwrap();
+        sh.cell(CellRef::parse("D5").unwrap()).and_then(|c| c.formula.as_ref()).map(|f| f.text.clone())
+    };
+    // Copied with Ctrl+C: the clipboard has their text, which comes with Ctrl+V. It is this copy, so the formula goes in.
+    let mut h = harness(Services::default());
+    h.state_mut().run("cell.set", json!({"cell": "B3", "input": "=B2*2"})).unwrap();
+    h.state_mut().run("selection.set", json!({"cell": "B3"})).unwrap();
+    h.input_mut().events.push(Event::Copy);
+    h.step();
+    let commands = h.output().platform_output.commands.clone();
+    let text = commands.iter().find_map(|c| if let OutputCommand::CopyText(text) = c { Some(text.clone()) } else { None }).unwrap();
+    h.run_steps(2);
+    h.state_mut().run("selection.set", json!({"cell": "D5"})).unwrap();
+    let undo = undo_steps(&h);
+    h.input_mut().events.extend([Event::ModifiersChanged(CTRL), Event::Paste(text), Event::ModifiersChanged(Modifiers::NONE)]);
+    h.run_steps(2);
+    assert_eq!((formula(&h).as_deref(), undo_steps(&h)), (Some("D4*2"), undo + 1));
+
+    // Copied by a script, which leaves the clipboard alone, with nothing there: Ctrl+V comes as the key.
+    let (_, services) = copied_files(Vec::new());
+    let mut h = harness(services);
+    h.state_mut().run("cell.set", json!({"cell": "B3", "input": "=B2*2"})).unwrap();
+    h.state_mut().run("edit.copy", json!({"range": "B3"})).unwrap();
+    h.state_mut().run("selection.set", json!({"cell": "D5"})).unwrap();
+    let undo = undo_steps(&h);
+    paste_key(&mut h, egui::Key::V, CTRL, 3);
+    assert_eq!((formula(&h).as_deref(), undo_steps(&h)), (Some("D4*2"), undo + 1));
+}
