@@ -94,7 +94,6 @@ const ENGLISH_ERRORS: &[(&str, &[&str])] = &[
             "mode must be moveAndSize, moveOnly or absolute",
         ],
     ),
-    ("engine/src/cmd/insert/objects.rs", &["kind must be chart, image or shape"]),
     ("engine/src/cmd/pivot/charts.rs", &["no suggestion with that index"]),
     ("engine/src/macros/debug.rs", &["No macro is being debugged. Start one with action: start.", "a breakpoint is a step path such as "]),
     ("engine/src/macros/mod.rs", &["Every step must be an object."]),
