@@ -1,6 +1,13 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use localsheets_engine::core::RangeRef;
+use localsheets_engine::model::Workbook;
 
 use super::{Json, SheetApp, i18n, json};
+
+/// What tells one copy of cells from another: the workbook as it was, the sheet, the cells, and whether they were cut.
+type CopyMade = (Arc<Workbook>, usize, RangeRef, bool);
 
 impl SheetApp {
     /// Copy or cut the selected cells to the system clipboard. Engine-only commands keep
@@ -91,6 +98,16 @@ impl SheetApp {
         }
         self.session.clipboard = None;
         current
+    }
+
+    pub(super) fn copy_made(&self) -> Option<CopyMade> {
+        self.session.clipboard.as_ref().map(|copy| (copy.wb.clone(), copy.sheet, copy.range, copy.cut))
+    }
+
+    /// Whether cells were copied after `before`, which [`Self::copy_made`] gave.
+    pub(super) fn copied_since(&self, before: Option<&CopyMade>) -> bool {
+        let same = |a: &CopyMade, b: &CopyMade| Arc::ptr_eq(&a.0, &b.0) && (a.1, a.2, a.3) == (b.1, b.2, b.3);
+        self.copy_made().is_some_and(|now| before.is_none_or(|before| !same(before, &now)))
     }
 
     /// Whether the cells copied in Local Sheets are still what was copied last, now that the system clipboard has

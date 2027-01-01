@@ -20,13 +20,15 @@ fn suggested_name(doc: &localsheets_engine::DocState) -> String {
 impl SheetApp {
     /// Runs an engine command (or a UI command) and handles UI requests it makes.
     pub fn run(&mut self, id: &str, params: Json) -> Result<Json, String> {
+        let before = self.copy_made();
         let r = self.run_command(id, params);
-        // This copy leaves the system clipboard alone: note what it holds, so Paste can tell
-        // that Local Sheets's copy is newer while that text is still there.
-        if matches!(id, "edit.copy" | "edit.cut") && r.is_ok() {
+        // This copy, which a macro can have made too, leaves the system clipboard alone: note what it
+        // holds, so Paste can tell that Local Sheets's copy is newer while that text is still there.
+        if matches!(id, "edit.copy" | "edit.cut") && r.is_ok() || self.copied_since(before.as_ref()) {
             self.clipboard_text_at_copy = self.system_clipboard_text();
             self.copy_published = false;
-            self.cut_text = if id == "edit.cut" { self.clipboard_text_at_copy.clone() } else { None };
+            let cut = self.session.clipboard.as_ref().is_some_and(|copy| copy.cut);
+            self.cut_text = if cut { self.clipboard_text_at_copy.clone() } else { None };
         }
         r
     }

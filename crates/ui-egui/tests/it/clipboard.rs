@@ -923,3 +923,31 @@ fn copied_picture_files_are_refused_on_a_protected_sheet() {
     assert_eq!((pictures(&h).len(), undo_steps(&h)), (0, undo));
     std::fs::remove_dir_all(folder).unwrap();
 }
+
+#[test]
+fn cells_copied_by_a_macro_are_the_last_copy() {
+    for copied_before in [false, true] {
+        for by_enter in [true, false] {
+            let (clipboard, services) = shared_clipboard("older text", Vec::new());
+            let mut h = harness(services);
+            let steps = json!([{"command": "edit.copy", "params": {"range": "B1:B2"}}]);
+            h.state_mut().run("macro.save", json!({"macro": {"name": "Copy", "steps": steps}})).unwrap();
+            if copied_before {
+                h.input_mut().events.push(Event::Copy);
+                h.run_steps(2);
+            }
+            let there = clipboard.borrow().0.clone();
+            h.state_mut().run("macro.run", json!({"name": "Copy"})).unwrap();
+            assert_eq!(clipboard.borrow().0, there, "a macro leaves the system clipboard alone");
+            h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+            if by_enter {
+                h.key_press(egui::Key::Enter);
+                h.run_steps(2);
+            } else {
+                click_paste(&mut h);
+            }
+            let what = format!("copied before: {copied_before}, by Enter: {by_enter}");
+            assert_eq!((value_at(&h, "D4"), value_at(&h, "D5")), (Some(Value::from("Score")), Some(Value::number(42.0))), "{what}");
+        }
+    }
+}
