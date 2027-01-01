@@ -84,6 +84,7 @@ pub(crate) fn asks(id: &str) -> Option<(&'static str, serde_json::Value)> {
     Some(match id {
         "file.exportCsv" => ("saveCopy", json!({"format": "csv"})),
         "file.exportHtml" => ("saveCopy", json!({"format": "html"})),
+        "edit.pasteSpecial" => ("pasteSpecial", json!({})),
         "edit.goTo" => ("goTo", json!({})),
         "edit.find" => ("find", json!({})),
         "edit.replace" => ("find", json!({"replace": true})),
@@ -223,6 +224,11 @@ pub(super) fn command_search(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dial
     if *confirm && let Some((id, ..)) = cmds.get(d.list_index) {
         let id = id.clone();
         app.dialog = None;
-        app.run_or_alert(&id, json!({}));
+        // These are the ribbon's, with the system clipboard; the engine's own leave it alone.
+        match id.as_str() {
+            "edit.copy" | "edit.cut" => app.copy_to_clipboard(ui.ctx(), &id),
+            "edit.paste" => app.paste_from_clipboard(),
+            _ => app.run_or_alert(&id, json!({})),
+        }
     }
 }

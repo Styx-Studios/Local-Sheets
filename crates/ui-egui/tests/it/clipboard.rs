@@ -1104,3 +1104,43 @@ fn a_script_s_copy_gives_way_to_the_same_text_copied_again_elsewhere() {
     click_paste(&mut h);
     assert_eq!(value_at(&h, "D4"), Some(Value::from("older text")));
 }
+
+/// Runs the command `id` from the search.
+fn run_from_the_search(h: &mut Harness, id: &str) {
+    h.state_mut().open_dialog("commandSearch", json!({}));
+    h.run_steps(4);
+    h.input_mut().events.push(Event::Text(id.into()));
+    h.run_steps(3);
+    h.key_press(egui::Key::Enter);
+    h.run_steps(4);
+}
+
+#[test]
+fn copy_cut_and_paste_from_the_search_use_the_system_clipboard() {
+    for (id, cut) in [("edit.copy", false), ("edit.cut", true)] {
+        let (clipboard, services) = shared_clipboard("older text", Vec::new());
+        let mut h = harness(services);
+        run_from_the_search(&mut h, id);
+        assert!(h.state().dialog.is_none(), "{id}");
+        assert_eq!(h.state().session.clipboard.as_ref().map(|copy| copy.cut), Some(cut), "{id}");
+        assert_eq!(clipboard.borrow().0, "Name\tScore\nAda\t42\n", "{id}");
+
+        clipboard.borrow_mut().0 = "copied elsewhere".into();
+        h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+        run_from_the_search(&mut h, "edit.paste");
+        assert_eq!(value_at(&h, "D4"), Some(Value::from("copied elsewhere")), "{id}");
+        assert_eq!((value_at(&h, "A1"), said(&h)), (Some(Value::from("Name")), None), "{id}");
+    }
+}
+
+#[test]
+fn paste_special_from_the_search_asks_what_to_paste() {
+    let (_, services) = shared_clipboard("", Vec::new());
+    let mut h = harness(services);
+    h.input_mut().events.push(Event::Copy);
+    h.run_steps(2);
+    h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+    run_from_the_search(&mut h, "edit.pasteSpecial");
+    assert_eq!(h.state().dialog.as_ref().map(|d| d.name()), Some("pasteSpecial"));
+    assert_eq!(value_at(&h, "D4"), Some(Value::Empty), "nothing before the answer");
+}
