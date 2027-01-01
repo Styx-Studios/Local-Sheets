@@ -118,13 +118,18 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                     }
                 });
                 let mut indent = st.align.indent as f32;
-                if ui.add(slider(&mut indent, 0.0..=15.0, lang.tr("Indent"))).changed() {
+                if ui.add(slider(&mut indent, 0.0..=15.0, lang.tr("Indent")).step_by(1.0)).changed() {
                     st.align.indent = indent as u8;
                 }
-                // 255 is text stacked from top to bottom, which has no angle: it stays until one is chosen.
+                // 255 is text stacked from top to bottom, which has no angle: it stays until one is chosen, or the box
+                // below is cleared.
                 let mut rot = if st.align.rotation == 255 { 0.0 } else { st.align.rotation as f32 };
                 if ui.add(slider(&mut rot, -90.0..=90.0, lang.tr("Orientation (degrees)"))).changed() {
                     st.align.rotation = rot as i16;
+                }
+                let mut stacked = st.align.rotation == 255;
+                if ui.checkbox(&mut stacked, lang.tr("Vertical Text")).changed() {
+                    st.align.rotation = if stacked { 255 } else { 0 };
                 }
                 ui.checkbox(&mut st.align.wrap, lang.tr("Wrap text"));
                 ui.checkbox(&mut st.align.shrink, lang.tr("Shrink to fit"));

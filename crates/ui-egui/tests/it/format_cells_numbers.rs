@@ -1,8 +1,9 @@
 //! Format Cells stores only the numbers the person changed: a size, an indent or an angle that the sliders do not
 //! reach, as a file can have, is kept by OK.
 
-use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role};
-use egui_kittest::kittest::Queryable as _;
+use egui::accesskit::{Action, ActionRequest, Role, Toggled};
+use egui::{Event, Key, Modifiers, PointerButton};
+use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use localsheets_engine::core::CellRef;
 use localsheets_engine::model::Style;
 use serde_json::{Value as Json, json};
@@ -83,4 +84,42 @@ fn a_typed_angle_is_stored_and_the_indent_stays() {
     assert_eq!((after.align.rotation, after.align.indent), (45, 40));
     h.state_mut().run("edit.undo", json!({})).unwrap();
     assert_eq!(style(&h), before);
+}
+
+#[test]
+fn the_vertical_text_box_stacks_the_text_and_takes_it_back() {
+    for (before, shown, after) in [(255, Toggled::True, 0), (0, Toggled::False, 255), (45, Toggled::False, 255)] {
+        let mut h = open("Alignment", &json!({"align": {"rotation": before}}));
+        assert_eq!(style(&h).align.rotation, before);
+        let stacked = |h: &Harness| h.get_by_role_and_label(Role::CheckBox, "Vertical Text").accesskit_node().toggled();
+        assert_eq!(stacked(&h), Some(shown), "{before}");
+        h.get_by_role_and_label(Role::CheckBox, "Vertical Text").click();
+        h.run_steps(3);
+        assert_ne!(stacked(&h), Some(shown), "{before}");
+        ok(&mut h);
+        assert_eq!(style(&h).align.rotation, after, "{before}");
+    }
+}
+
+#[test]
+fn the_indent_goes_up_and_down_by_one() {
+    let mut h = open("Alignment", &json!({"align": {"h": "Left", "indent": 3}}));
+    // The arrows on the handle.
+    h.get_by_role_and_label(Role::Slider, "Indent").focus();
+    h.run_steps(3);
+    for key in [Key::ArrowRight, Key::ArrowRight, Key::ArrowLeft] {
+        h.key_press(key);
+        h.run_steps(2);
+    }
+    // A screen reader.
+    let (target_node, target_tree) = h.get_by_role_and_label(Role::Slider, "Indent").accesskit_node().locate();
+    let request = ActionRequest { action: Action::Increment, target_node, target_tree, data: None };
+    h.input_mut().events.push(Event::AccessKitActionRequest(request));
+    h.run_steps(2);
+    // The arrows in the number beside it.
+    click_number(&mut h, 0);
+    h.key_press(Key::ArrowUp);
+    h.run_steps(2);
+    ok(&mut h);
+    assert_eq!(style(&h).align.indent, 6);
 }
