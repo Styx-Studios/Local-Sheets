@@ -277,3 +277,34 @@ fn command_search_closes_on_click_outside_but_not_inside() {
     click(&mut h, pos2(4.0, 4.0));
     assert!(h.state().dialog.is_none(), "a click outside closes the palette");
 }
+
+/// The height of row 3 has more decimals than its field shows. The field opens with the keyboard, and passing
+/// through it changes nothing: not the dialog, not the row, not Undo.
+#[test]
+fn tab_over_the_row_height_keeps_the_exact_number() {
+    let mut h = harness();
+    h.state_mut().run("home.rowHeight", json!({"points": 20.83333})).unwrap();
+    h.run_steps(2);
+    let row = |h: &egui_kittest::Harness<'static, SheetApp>| {
+        let d = h.state().session.active().unwrap();
+        (d.wb.active().unwrap().row_height(CellRef::parse("C3").unwrap().row), d.undo.len())
+    };
+    let points = |h: &egui_kittest::Harness<'static, SheetApp>| h.state().dialog.as_ref().unwrap().values["points"].as_f64().unwrap();
+    let before = row(&h);
+
+    h.state_mut().open_dialog("rowHeight", json!({}));
+    h.run_steps(6);
+    let opened = points(&h);
+    assert_ne!(opened, (opened * 1e3).round() / 1e3, "the field shows three decimals at most");
+    assert!(h.ctx.text_edit_focused(), "the field has the keyboard");
+    h.key_press(Key::Tab);
+    h.run_steps(4);
+    assert!(!h.ctx.text_edit_focused(), "Tab left the field");
+    assert_eq!(points(&h), opened);
+    assert_eq!(row(&h), before);
+
+    h.get_by_label("   OK   ").click();
+    h.run_steps(6);
+    assert!(h.state().dialog.is_none());
+    assert_eq!(row(&h).0, before.0, "OK stores the height the row had");
+}

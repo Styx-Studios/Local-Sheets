@@ -215,3 +215,26 @@ fn right_clicking_a_chart_opens_its_menu_not_the_cells() {
     right_click(&mut h, cell, vec2(0.0, 0.0));
     assert!(h.state().grid.context_menu.is_some() && h.state().grid.object_menu.is_none());
 }
+
+/// A chart dragged to its size has more decimals than the Size fields show: a click in a field and Tab over both
+/// resize nothing and leave nothing to undo.
+#[test]
+fn tab_over_the_size_fields_keeps_the_exact_size() {
+    let (mut h, id) = fixture();
+    h.state_mut().run("chart.set", json!({"chart": id, "width": 300.4567, "height": 200.1234})).unwrap();
+    h.run_steps(2);
+    let undo = |h: &Harness| h.state().session.active().unwrap().undo.len();
+    let before = (size(&h, id), undo(&h));
+    assert_eq!(before.0, (300.4567, 200.1234));
+    let field = open_size_fields(&mut h, id);
+    h.input_mut().events.push(Event::PointerMoved(field.center()));
+    button(&mut h, field.center(), true);
+    button(&mut h, field.center(), false);
+    for next in ["Height", "what comes after"] {
+        assert!(h.ctx.text_edit_focused(), "a Size field has the keyboard before {next}");
+        h.key_press(Key::Tab);
+        h.run_steps(3);
+        assert_eq!((size(&h, id), undo(&h)), before, "on the way to {next}");
+    }
+    assert!(!h.ctx.text_edit_focused(), "Tab left both fields");
+}
