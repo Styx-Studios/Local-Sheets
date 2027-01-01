@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::{Json, SheetApp, json};
+use super::{Json, SheetApp, i18n, json};
 
 impl SheetApp {
     /// Copy or cut the selected cells to the system clipboard. Engine-only commands keep
@@ -109,22 +109,38 @@ impl SheetApp {
 
     /// Paste files copied in a file manager: the pictures among them, as floating pictures. The first goes
     /// to the active cell and each of the others one cell further down and right, or it would hide the one
-    /// before. Files that are no pictures are not pasted, and nothing else is in their place.
+    /// before. All of them are read before the first goes in, so one that can't be pasted leaves the sheet as it was.
     fn paste_files(&mut self, files: &[PathBuf]) {
-        let pictures: Vec<&PathBuf> = files.iter().filter(|path| is_picture_file(path)).take(MAX_PICTURE_FILES).collect();
-        if pictures.is_empty() {
+        let named: Vec<&PathBuf> = files.iter().filter(|path| is_picture_file(path)).collect();
+        if named.is_empty() {
             return self.alert(NOTHING_TO_PASTE.into());
         }
+        let language = self.ui.language;
+        let pictures: Vec<PictureFile> = match named.iter().take(MAX_PICTURE_FILES).map(|path| picture_file(path, language)).collect() {
+            Ok(pictures) => pictures,
+            Err(e) => return self.alert(e),
+        };
         let first = self.session.active().map(|d| d.selection.active).unwrap_or_default();
-        for (step, path) in (0i64..).zip(pictures) {
+        for (step, PictureFile { name, mime, data }) in (0i64..).zip(pictures) {
             let at = first.offset_clamped(step, step).a1();
-            let inserted = picture_file(path).and_then(|(base64, mime)| {
-                let alt = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-                self.run("insert.picture", json!({"base64": base64, "mime": mime, "alt": alt, "at": at}))
-            });
+            let base64 = localsheets_engine::io::base64_encode(&data);
+            let inserted = self.run("insert.picture", json!({"base64": base64, "mime": mime, "alt": name, "at": at}));
             if !self.told(inserted) {
                 return;
             }
+        }
+        let others = files.len().saturating_sub(named.len());
+        let over = named.len().saturating_sub(MAX_PICTURE_FILES);
+        let mut left_out = Vec::new();
+        if others > 0 {
+            left_out.push(language.tr("Files left out because they are not PNG or JPEG pictures: {count}.").replace("{count}", &others.to_string()));
+        }
+        if over > 0 {
+            let text = language.tr("Pictures left out because one paste takes at most {most}: {count}.");
+            left_out.push(text.replace("{most}", &MAX_PICTURE_FILES.to_string()).replace("{count}", &over.to_string()));
+        }
+        if !left_out.is_empty() {
+            self.alert(left_out.join("\n"));
         }
     }
 
@@ -182,15 +198,33 @@ fn is_picture_file(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ["png", "jpg", "jpeg"].iter().any(|picture| ext.eq_ignore_ascii_case(picture)))
 }
 
-/// A picture file as `insert.picture` takes it, in base64, and its type, which is the one of its bytes: the name can lie.
-fn picture_file(path: &Path) -> Result<(String, &'static str), String> {
-    let data = localsheets_engine::io::read_file(&path.to_string_lossy()).map_err(|e| e.to_string())?;
+/// Largest picture file pasted, which is what `insert.picture` takes.
+const MAX_PICTURE_FILE_BYTES: u64 = 64 * 1024 * 1024;
+
+/// A picture file as it was read.
+struct PictureFile {
+    name: String,
+    /// The type of its bytes: the name can lie.
+    mime: &'static str,
+    data: Vec<u8>,
+}
+
+/// Reads the picture at `path`, after its size. An error names it, in `language`: it can be one of many.
+fn picture_file(path: &Path, language: i18n::Language) -> Result<PictureFile, String> {
+    let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+    let refused = |text: &str| language.tr(text).replace("{name}", &name);
+    let unreadable = || refused("The picture {name} can't be read. Nothing was pasted.");
+    let size = std::fs::metadata(path).ok().filter(std::fs::Metadata::is_file).ok_or_else(unreadable)?.len();
+    if size > MAX_PICTURE_FILE_BYTES {
+        return Err(refused("The picture {name} is larger than 64 MB. Nothing was pasted."));
+    }
+    let data = localsheets_engine::io::read_file(&path.to_string_lossy()).map_err(|_| unreadable())?;
     let mime = match image::guess_format(&data) {
         Ok(image::ImageFormat::Png) => "image/png",
         Ok(image::ImageFormat::Jpeg) => "image/jpeg",
-        _ => return Err("The picture on the clipboard can't be read.".into()),
+        _ => return Err(unreadable()),
     };
-    Ok((localsheets_engine::io::base64_encode(&data), mime))
+    Ok(PictureFile { name, mime, data })
 }
 
 /// Largest clipboard picture pasted, per side and in total (an 8K screenshot fits).

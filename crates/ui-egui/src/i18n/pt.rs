@@ -1427,6 +1427,14 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "The picture on the clipboard can't be read." => "Não é possível ler a imagem da área de transferência.",
         "The picture on the clipboard is empty." => "A imagem da área de transferência está vazia.",
         "The picture on the clipboard is too large to paste." => "A imagem da área de transferência é grande demais para colar.",
+        "The picture {name} can't be read. Nothing was pasted." => "Não é possível ler a imagem {name}. Nada foi colado.",
+        "The picture {name} is larger than 64 MB. Nothing was pasted." => "A imagem {name} tem mais de 64 MB. Nada foi colado.",
+        "Files left out because they are not PNG or JPEG pictures: {count}." => {
+            "Arquivos deixados de fora porque não são imagens PNG ou JPEG: {count}."
+        }
+        "Pictures left out because one paste takes at most {most}: {count}." => {
+            "Imagens deixadas de fora porque cada colagem leva no máximo {most}: {count}."
+        }
         "The sheet of the cell being edited was deleted, so the entry was discarded." => {
             "A planilha da célula em edição foi excluída, então o que estava sendo digitado foi descartado."
         }

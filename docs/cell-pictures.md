@@ -20,7 +20,8 @@ The command API accepts the same placement:
 This initial feature handles static pictures. A picture on the operating system's clipboard (a
 screenshot, an image copied in a browser) pastes with Cmd/Ctrl+V or Paste as a floating picture
 at the active cell, as in Excel. So do PNG and JPEG files copied in a file manager, where it puts no
-text beside them (Windows Explorer). Pasting it into a cell, converting between floating and cell
+text beside them (Windows Explorer): up to 20 at once, or none when one of them can't be read or is
+larger than 64 MB. Pasting a picture into a cell, converting between floating and cell
 pictures, and the `IMAGE()` function remain separate work. Formula references and arithmetic do not carry pictures: the calculation
 engine uses a `#VALUE!` fallback, including when a picture is referenced from another cell.
 Text-only exports also use that fallback. The picture cell still counts as occupied and

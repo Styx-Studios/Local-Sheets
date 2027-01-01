@@ -615,7 +615,7 @@ fn ctrl_v_of_copied_picture_files_inserts_them_once() {
         h.state_mut().run("selection.set", json!({"cell": "C5"})).unwrap();
         let undo = undo_steps(&h);
         paste_key(&mut h, key, modifiers, 3);
-        assert!(h.state().message.is_none(), "{key:?}: {:?}", h.state().message);
+        assert_eq!(said(&h), Some("Files left out because they are not PNG or JPEG pictures: 1."), "{key:?}");
         let png = || "image/png".to_string();
         // The second one a cell away: it does not hide the first.
         assert_eq!(pictures(&h), vec![("C5".to_string(), 4.0, 3.0, png()), ("D6".to_string(), 5.0, 2.0, png())], "{key:?}");
@@ -657,7 +657,7 @@ fn an_old_copy_is_not_pasted_when_the_clipboard_no_longer_has_it() {
     for (files, said) in [
         (Vec::new(), "Nothing to paste."),
         (vec![notes.clone()], "Nothing to paste."),
-        (vec![fake.clone()], "The picture on the clipboard can't be read."),
+        (vec![fake.clone()], "The picture fake.png can't be read. Nothing was pasted."),
     ] {
         for by_key in [true, false] {
             let (clipboard, mut services) = system_clipboard("");
@@ -854,5 +854,72 @@ fn ctrl_v_over_a_dialog_pastes_nothing_on_the_sheet() {
     paste_key(&mut h, egui::Key::V, CTRL, 1);
     assert!(h.state().dialog.is_some());
     assert_eq!((*reads.borrow(), pictures(&h).len()), (0, 0));
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn copied_picture_files_go_in_together_or_not_at_all() {
+    let folder = temp_folder();
+    let (good, other) = (folder.join("good.png"), folder.join("other.jpg"));
+    image::RgbaImage::new(4, 3).save(&good).unwrap();
+    image::RgbImage::new(5, 2).save(&other).unwrap();
+    let (bad, large, gone, directory) = (folder.join("bad.png"), folder.join("large.png"), folder.join("gone.png"), folder.join("folder.png"));
+    std::fs::write(&bad, "no picture").unwrap();
+    // One byte over what the engine takes, and a real picture where it starts.
+    std::fs::copy(&good, &large).unwrap();
+    std::fs::OpenOptions::new().write(true).open(&large).unwrap().set_len(64 * 1024 * 1024 + 1).unwrap();
+    std::fs::create_dir(&directory).unwrap();
+    for (middle, message) in [
+        (bad, "The picture bad.png can't be read. Nothing was pasted."),
+        (large, "The picture large.png is larger than 64 MB. Nothing was pasted."),
+        (gone, "The picture gone.png can't be read. Nothing was pasted."),
+        (directory, "The picture folder.png can't be read. Nothing was pasted."),
+    ] {
+        let (_, services) = copied_files(vec![good.clone(), middle, other.clone()]);
+        let mut h = harness(services);
+        let undo = undo_steps(&h);
+        paste_key(&mut h, egui::Key::V, CTRL, 0);
+        assert_eq!(said(&h), Some(message));
+        assert_eq!((pictures(&h).len(), undo_steps(&h)), (0, undo), "{message}");
+    }
+    // Without the bad one, both go in, once however long the key is held.
+    let (_, services) = copied_files(vec![good, other]);
+    let mut h = harness(services);
+    paste_key(&mut h, egui::Key::V, CTRL, 3);
+    assert_eq!(said(&h), None);
+    let types: Vec<String> = pictures(&h).into_iter().map(|(_, _, _, mime)| mime).collect();
+    assert_eq!(types, ["image/png", "image/jpeg"]);
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn a_paste_of_many_files_says_how_many_it_left_out() {
+    let folder = temp_folder();
+    let picture = folder.join("picture.png");
+    image::RgbaImage::new(4, 3).save(&picture).unwrap();
+    let mut files = vec![picture; 23];
+    files.extend([folder.join("notes.txt"), folder.join("book.xlsx")]);
+    let (_, services) = copied_files(files);
+    let mut h = harness(services);
+    paste_key(&mut h, egui::Key::V, CTRL, 0);
+    assert_eq!(pictures(&h).len(), 20);
+    let expected = "Files left out because they are not PNG or JPEG pictures: 2.\nPictures left out because one paste takes at most 20: 3.";
+    assert_eq!(said(&h), Some(expected));
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn copied_picture_files_are_refused_on_a_protected_sheet() {
+    let folder = temp_folder();
+    let picture = folder.join("picture.png");
+    image::RgbaImage::new(4, 3).save(&picture).unwrap();
+    let (_, services) = copied_files(vec![picture.clone(), picture]);
+    let mut h = harness(services);
+    h.state_mut().run("review.protectSheet", json!({})).unwrap();
+    h.run_steps(2);
+    let undo = undo_steps(&h);
+    paste_key(&mut h, egui::Key::V, CTRL, 0);
+    assert_eq!(said(&h), Some("The cell or chart you're trying to change is on a protected sheet."));
+    assert_eq!((pictures(&h).len(), undo_steps(&h)), (0, undo));
     std::fs::remove_dir_all(folder).unwrap();
 }
