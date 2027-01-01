@@ -1,6 +1,12 @@
 use super::show::{DIALOG_OUTSIDE, DIALOG_TABS, ok_cancel, scrolling_body};
 use super::{Dialog, SheetApp, json, theme};
 
+/// A slider over the usual values. One that a file has outside of them (an indent up to 250, a font of 96 points) stays
+/// as it is until the person changes it: with egui's default it would be clamped by being drawn, and OK would store that.
+fn slider<'a>(value: &'a mut f32, range: std::ops::RangeInclusive<f32>, label: &'a str) -> egui::Slider<'a> {
+    egui::Slider::new(value, range).clamping(egui::SliderClamping::Edits).text(label)
+}
+
 /// Draws the six-tab Format Cells editor (number, alignment, font, border, fill, protection); the Number tab shows a sample preview, and the style draft updates.
 pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool) {
     // `d.tab` stays the English name (it is what `open_dialog` and tests pass); only the drawn
@@ -112,11 +118,14 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                     }
                 });
                 let mut indent = st.align.indent as f32;
-                ui.add(egui::Slider::new(&mut indent, 0.0..=15.0).text(lang.tr("Indent")));
-                st.align.indent = indent as u8;
+                if ui.add(slider(&mut indent, 0.0..=15.0, lang.tr("Indent"))).changed() {
+                    st.align.indent = indent as u8;
+                }
+                // 255 is text stacked from top to bottom, which has no angle: it stays until one is chosen.
                 let mut rot = if st.align.rotation == 255 { 0.0 } else { st.align.rotation as f32 };
-                ui.add(egui::Slider::new(&mut rot, -90.0..=90.0).text(lang.tr("Orientation (degrees)")));
-                st.align.rotation = rot as i16;
+                if ui.add(slider(&mut rot, -90.0..=90.0, lang.tr("Orientation (degrees)"))).changed() {
+                    st.align.rotation = rot as i16;
+                }
                 ui.checkbox(&mut st.align.wrap, lang.tr("Wrap text"));
                 ui.checkbox(&mut st.align.shrink, lang.tr("Shrink to fit"));
             }
@@ -126,7 +135,7 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                         ui.selectable_value(&mut st.font.name, f.clone(), f.clone());
                     }
                 });
-                ui.add(egui::Slider::new(&mut st.font.size, 6.0..=72.0).text(lang.tr("Size")));
+                ui.add(slider(&mut st.font.size, 6.0..=72.0, lang.tr("Size")));
                 ui.horizontal(|ui| {
                     ui.checkbox(&mut st.font.bold, lang.tr("Bold"));
                     ui.checkbox(&mut st.font.italic, lang.tr("Italic"));

@@ -1,0 +1,86 @@
+//! Format Cells stores only the numbers the person changed: a size, an indent or an angle that the sliders do not
+//! reach, as a file can have, is kept by OK.
+
+use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role};
+use egui_kittest::kittest::Queryable as _;
+use localsheets_engine::core::CellRef;
+use localsheets_engine::model::Style;
+use serde_json::{Value as Json, json};
+
+use crate::common::Harness;
+
+fn style(h: &Harness) -> Style {
+    let d = h.state().session.active().unwrap();
+    d.wb.styles.get(d.wb.active().unwrap().style_id(CellRef::new(0, 0))).clone()
+}
+
+/// A1 with `style`, and Format Cells open on `tab`.
+fn open(tab: &str, style: &Json) -> Harness {
+    let mut h = crate::support::blank_harness(4);
+    h.state_mut().run("home.formatCells", json!({"range": "A1", "style": style})).unwrap();
+    h.state_mut().open_dialog("formatCells", json!({"tab": tab}));
+    h.run_steps(6);
+    h
+}
+
+/// Clicks the number beside the slider `at` of the tab, which gives it the keyboard.
+fn click_number(h: &mut Harness, at: usize) {
+    let pos = h.get_all_by_role(Role::SpinButton).nth(at).unwrap().rect().center();
+    h.input_mut().events.push(Event::PointerMoved(pos));
+    h.run_steps(2);
+    for pressed in [true, false] {
+        h.input_mut().events.push(Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
+        h.run_steps(2);
+    }
+    assert!(h.ctx.text_edit_focused(), "number {at} has the keyboard");
+}
+
+fn ok(h: &mut Harness) {
+    h.get_by_label("   OK   ").click();
+    h.run_steps(6);
+    assert!(h.state().dialog.is_none());
+}
+
+#[test]
+fn ok_keeps_the_numbers_nobody_changed() {
+    for (tab, numbers, style_json) in [
+        ("Font", 1, json!({"font": {"size": 10.5}})),
+        ("Font", 1, json!({"font": {"size": 11.25}})),
+        ("Font", 1, json!({"font": {"size": 5.0}})),
+        ("Font", 1, json!({"font": {"size": 96.0}})),
+        ("Alignment", 2, json!({"align": {"h": "Left", "indent": 40}})),
+        ("Alignment", 2, json!({"align": {"rotation": -37}})),
+        // Text stacked from top to bottom.
+        ("Alignment", 2, json!({"align": {"rotation": 255}})),
+    ] {
+        for through_the_fields in [false, true] {
+            let mut h = open(tab, &style_json);
+            let before = style(&h);
+            if through_the_fields {
+                for at in 0..numbers {
+                    click_number(&mut h, at);
+                    h.key_press(Key::Tab);
+                    h.run_steps(3);
+                }
+            }
+            ok(&mut h);
+            assert_eq!(style(&h), before, "{style_json}, through the fields: {through_the_fields}");
+        }
+    }
+}
+
+#[test]
+fn a_typed_angle_is_stored_and_the_indent_stays() {
+    let mut h = open("Alignment", &json!({"align": {"h": "Left", "indent": 40, "rotation": 255}}));
+    let before = style(&h);
+    click_number(&mut h, 1);
+    for digit in ["4", "5"] {
+        h.input_mut().events.push(Event::Text(digit.into()));
+        h.run_steps(2);
+    }
+    ok(&mut h);
+    let after = style(&h);
+    assert_eq!((after.align.rotation, after.align.indent), (45, 40));
+    h.state_mut().run("edit.undo", json!({})).unwrap();
+    assert_eq!(style(&h), before);
+}
