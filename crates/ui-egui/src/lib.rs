@@ -342,7 +342,7 @@ pub struct SheetApp {
     /// Where Local Sheets's last copy is.
     copy_went: app::CopyWent,
     /// Once Local Sheets's own clipboard has been emptied, nothing is pasted until something else is copied: the last copy
-    /// was a cut, which pastes once, or Enter ended one that is not on the system clipboard, where an older one is.
+    /// was a cut, which pastes once, or one the person made that is not on the system clipboard, where an older one is.
     copy_used: bool,
     /// The text that Local Sheets's last cut put on the system clipboard; `None` after a copy, or once the clipboard
     /// is seen holding other text. Once the cut has been pasted, Paste leaves this text alone.

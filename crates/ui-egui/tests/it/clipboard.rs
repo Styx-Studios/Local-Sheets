@@ -1493,6 +1493,33 @@ fn what_is_copied_elsewhere_after_a_refused_copy_wins() {
 }
 
 #[test]
+fn a_refused_copy_that_has_ended_does_not_bring_the_older_text_back() {
+    let insert_row: fn(&mut Harness) = |h| {
+        h.state_mut().run("home.insertRows", json!({"rows": "2"})).unwrap();
+    };
+    let escape: fn(&mut Harness) = |h| press(h, egui::Key::Escape);
+    let by_key: fn(&mut Harness, &Rc<RefCell<Counted>>) = |h, clipboard| paste_by(h, Way::Key, clipboard);
+    let by_button: fn(&mut Harness, &Rc<RefCell<Counted>>) = |h, clipboard| paste_by(h, Way::Button, clipboard);
+    let values: fn(&mut Harness, &Rc<RefCell<Counted>>) = |h, _| paste_menu(h, "Paste Values");
+    for (end, ended_by) in [(insert_row, "a row inserted"), (escape, "Esc")] {
+        for (paste, way) in [(by_key, "key"), (by_button, "button"), (values, "Paste Values")] {
+            let what = format!("{ended_by}, {way}");
+            let (clipboard, mut h) = copy_the_formula_while_held(Event::Copy, true);
+            clipboard.borrow_mut().held = false;
+            end(&mut h);
+            h.run_steps(2);
+            assert!(h.state().session.clipboard.is_none(), "{what}: the copy has ended");
+            paste(&mut h, &clipboard);
+            assert_eq!((value_at(&h, "D4"), said(&h)), (Some(Value::Empty), Some("Nothing to paste.")), "{what}");
+            dismiss(&mut h);
+            clipboard.borrow_mut().copy_elsewhere("outside");
+            paste(&mut h, &clipboard);
+            assert_eq!((value_at(&h, "D4"), said(&h)), (Some(Value::from("outside")), None), "{what}");
+        }
+    }
+}
+
+#[test]
 fn a_refused_cut_waits_when_nothing_tells_what_was_there() {
     // Without a count, and held still: neither pasted nor lost.
     for way in WAYS {

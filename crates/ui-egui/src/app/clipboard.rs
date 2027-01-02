@@ -43,9 +43,13 @@ impl SheetApp {
         let count = self.clipboard_count();
         if busy || self.system_clipboard_text().is_err() {
             self.keep_copy_here();
+            // Inserting a row ends the copy, and Esc does: the older text does not come back then.
+            self.copy_used = true;
             return self.alert(CLIPBOARD_BUSY.into());
         }
         self.copy_went = CopyWent::ByEgui;
+        // The same, when egui could not write it: the count is still that of before.
+        self.copy_used = true;
         self.clipboard_count_at_copy = count;
         ctx.copy_text(text.to_string());
     }
