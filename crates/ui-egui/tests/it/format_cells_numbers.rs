@@ -49,6 +49,8 @@ fn ok_keeps_the_numbers_nobody_changed() {
         ("Font", 1, json!({"font": {"size": 11.25}})),
         ("Font", 1, json!({"font": {"size": 5.0}})),
         ("Font", 1, json!({"font": {"size": 96.0}})),
+        // Past what the field takes when typed.
+        ("Font", 1, json!({"font": {"size": 500.0}})),
         ("Alignment", 2, json!({"align": {"h": "Left", "indent": 40}})),
         ("Alignment", 2, json!({"align": {"rotation": -37}})),
         // Text stacked from top to bottom.
