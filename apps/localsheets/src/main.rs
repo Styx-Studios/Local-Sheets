@@ -35,7 +35,7 @@ use craft_platform::graphics::{FailureText, Launch, OpenGlProbe};
 use localsheets_engine::Session;
 use localsheets_ui_egui::doc_windows::DocWindows;
 use localsheets_ui_egui::i18n::Language;
-use localsheets_ui_egui::{ClipboardBusy, Services, SheetApp};
+use localsheets_ui_egui::{ClipboardBusy, CopyError, Services, SheetApp};
 use prefs::Prefs;
 use recovery::Recovery;
 use serde_json::json;
@@ -200,6 +200,19 @@ fn read_clipboard<T>(
     }
 }
 
+/// `write`, which puts a copy on the clipboard, again after `wait` while another program has it open.
+fn publish(write: impl FnMut() -> Result<(), arboard::Error>, wait: impl FnMut()) -> Result<(), CopyError> {
+    unless_occupied(write, wait).map_err(copy_error)
+}
+
+/// Why a copy did not go out, once `arboard` gave up.
+fn copy_error(error: arboard::Error) -> CopyError {
+    match error {
+        arboard::Error::ClipboardOccupied => CopyError::Busy,
+        other => CopyError::Other(other.to_string()),
+    }
+}
+
 /// How many times the clipboard changed since the person signed in, whichever program did it. Only Windows counts.
 fn clipboard_count() -> Option<u32> {
     #[cfg(windows)]
@@ -213,7 +226,7 @@ fn clipboard_count() -> Option<u32> {
 const CLIPBOARD_RETRIES: usize = 3;
 const CLIPBOARD_WAIT: std::time::Duration = std::time::Duration::from_millis(30);
 
-/// `read`, again after `wait` while another program has the clipboard open.
+/// `read`, or a write, again after `wait` while another program has the clipboard open.
 fn unless_occupied<T>(mut read: impl FnMut() -> Result<T, arboard::Error>, mut wait: impl FnMut()) -> Result<T, arboard::Error> {
     for _ in 0..CLIPBOARD_RETRIES {
         match read() {
@@ -253,9 +266,10 @@ fn services() -> Services {
         copy_html: Some(Box::new(move |html, text| {
             let mut clipboard = clipboard.borrow_mut();
             if clipboard.is_none() {
-                *clipboard = Some(arboard::Clipboard::new().map_err(|e| e.to_string())?);
+                *clipboard = Some(arboard::Clipboard::new().map_err(copy_error)?);
             }
-            clipboard.as_mut().ok_or("clipboard unavailable")?.set_html(html, Some(text)).map_err(|e| e.to_string())
+            let Some(clipboard) = clipboard.as_mut() else { return Err(CopyError::Other("clipboard unavailable".into())) };
+            publish(|| clipboard.set_html(html, Some(text)), || std::thread::sleep(CLIPBOARD_WAIT))
         })),
         paste_html: Some(Box::new(move || read_clipboard(&html_clipboard, |clipboard| clipboard.get().html()))),
         paste_text: Some(Box::new(move || read_clipboard(&text_clipboard, |clipboard| clipboard.get_text()))),
@@ -615,6 +629,30 @@ mod clipboard_tests {
         assert_eq!(tries(&[|| Err(arboard::Error::ContentNotAvailable)]), (None, 1, 0), "no text is an answer");
         assert_eq!(tries(&[occupied, occupied, || Ok(2)]), (Some(2), 3, 2));
         assert_eq!(tries(&[occupied]), (None, CLIPBOARD_RETRIES + 1, CLIPBOARD_RETRIES));
+    }
+
+    #[test]
+    fn a_copy_waits_for_an_occupied_clipboard_and_then_says_so() {
+        let copy = |free_at: usize| {
+            let mut tries = 0;
+            let write = || {
+                tries += 1;
+                if tries < free_at { Err(arboard::Error::ClipboardOccupied) } else { Ok(()) }
+            };
+            let copied = publish(write, || ());
+            (copied, tries)
+        };
+        assert_eq!(copy(1), (Ok(()), 1));
+        assert_eq!(copy(3), (Ok(()), 3));
+        assert_eq!(copy(usize::MAX), (Err(CopyError::Busy), CLIPBOARD_RETRIES + 1));
+        // One that does not take it is not asked again.
+        let mut tries = 0;
+        let refuse = || {
+            tries += 1;
+            Err(arboard::Error::ConversionFailure)
+        };
+        assert!(matches!(publish(refuse, || ()), Err(CopyError::Other(_))));
+        assert_eq!(tries, 1);
     }
 }
 

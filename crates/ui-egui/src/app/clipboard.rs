@@ -3,11 +3,13 @@ use std::hash::BuildHasher as _;
 use std::path::{Path, PathBuf};
 
 use super::{Json, SheetApp, i18n, json};
-use crate::ClipboardBusy;
+use crate::{ClipboardBusy, CopyError};
 
 impl SheetApp {
     /// Copy or cut the selected cells to the system clipboard. Engine-only commands keep
     /// their existing internal clipboard behavior and do not write to the host clipboard.
+    ///
+    /// While another program has that open, the copy is kept for Local Sheets alone, and the person is told.
     pub fn copy_to_clipboard(&mut self, ctx: &egui::Context, command: &str) {
         // Only ask the engine for HTML when the host can publish it.
         let result = match self.run_command(command, json!({"html": self.services.copy_html.is_some()})) {
@@ -15,12 +17,13 @@ impl SheetApp {
             Err(e) => return self.alert(e),
         };
         let Some(text) = result.get("text").and_then(Json::as_str) else { return };
-        // The system clipboard gets this copy, below or as plain text, so its text decides what Paste pastes.
-        self.clipboard_text_at_copy = None;
+        let cut = command == "edit.cut";
         self.clipboard_count_at_copy = None;
         self.copy_mark = None;
-        self.copy_published = true;
-        self.cut_text = (command == "edit.cut").then(|| text.replace("\r\n", "\n"));
+        self.copy_went = CopyWent::Out;
+        self.copy_used = cut;
+        self.cut_text = cut.then(|| text.replace("\r\n", "\n"));
+        let mut busy = false;
         if let Some(html) = result.get("html").and_then(Json::as_str)
             && let Some(copy_html) = &mut self.services.copy_html
         {
@@ -31,10 +34,64 @@ impl SheetApp {
                     self.copy_mark = Some(mark);
                     return;
                 }
-                Err(error) => log::warn!("HTML clipboard unavailable; copying plain text: {error}"),
+                Err(CopyError::Busy) => busy = true,
+                Err(CopyError::Other(error)) => log::warn!("HTML clipboard unavailable; copying plain text: {error}"),
             }
         }
+        // egui writes after the frame, and says nothing when it can't: whether the clipboard is busy is asked now, and the
+        // count tells later whether anything went.
+        let count = self.clipboard_count();
+        if busy || self.system_clipboard_text().is_err() {
+            self.keep_copy_here();
+            return self.alert(CLIPBOARD_BUSY.into());
+        }
+        self.copy_went = CopyWent::ByEgui;
+        self.clipboard_count_at_copy = count;
         ctx.copy_text(text.to_string());
+    }
+
+    /// Notes that the last copy is not on the system clipboard, and what there is there: it is older than the copy, which
+    /// Paste and Enter use until that changes.
+    pub(super) fn keep_copy_here(&mut self) {
+        self.copy_went = CopyWent::Kept;
+        self.copy_used = self.session.clipboard.as_ref().is_some_and(|copy| copy.cut);
+        self.copy_mark = None;
+        self.cut_text = None;
+        self.clipboard_count_at_copy = self.clipboard_count();
+        // The count is read without opening the clipboard, and is enough: the text is left unread.
+        self.clipboard_text_at_copy = if self.clipboard_count_at_copy.is_some() { Err(ClipboardBusy) } else { self.system_clipboard_text() };
+    }
+
+    /// Whether nothing was put on the system clipboard since Local Sheets's last copy, by the count alone: that can be
+    /// told while another program has it open. `false` when there is no count.
+    fn unchanged_since_copy(&self) -> bool {
+        self.clipboard_count_at_copy.is_some() && self.clipboard_count_at_copy == self.clipboard_count()
+    }
+
+    /// Whether the system clipboard, which has `text`, still has what was there before a copy that did not go to it.
+    fn clipboard_is_older(&mut self, text: Option<&str>) -> bool {
+        if self.clipboard_count_at_copy.is_some() {
+            return self.copy_went != CopyWent::Out && self.unchanged_since_copy();
+        }
+        if self.copy_went != CopyWent::Kept || self.services.paste_text.is_none() {
+            return false;
+        }
+        if let Ok(before) = &self.clipboard_text_at_copy {
+            return before.as_deref() == text;
+        }
+        // It could not be read at the copy. The first text seen passes for that one, and another is a newer copy.
+        self.clipboard_text_at_copy = Ok(text.map(str::to_string));
+        true
+    }
+
+    /// What a paste gives while nothing was copied after the cells: the cells, or "Nothing to paste." once that copy has
+    /// been used. Whether it gave either: without them, the paste takes what the system clipboard has.
+    fn paste_the_last_copy(&mut self) -> bool {
+        let last = self.session.clipboard.is_some() || self.copy_used;
+        if last {
+            self.run_or_alert("edit.paste", json!({}));
+        }
+        last
     }
 
     /// Paste text that came from the system clipboard (Cmd/Ctrl+V, or the ribbon and menu Paste),
@@ -45,7 +102,12 @@ impl SheetApp {
     /// clipboard is pasted instead, which reports "Nothing to paste.". Other text means the
     /// clipboard has moved on, so the cut's text is forgotten and pastes normally later. The same text
     /// copied in another program is other text too, where the system's count tells.
+    ///
+    /// The text that was there before a copy that could not go to the clipboard is not pasted in its place.
     pub fn paste_external(&mut self, text: String) {
+        if self.clipboard_is_older(Some(&text.replace("\r\n", "\n"))) && self.paste_the_last_copy() {
+            return;
+        }
         let Ok(changed) = self.clipboard_changed_since_copy() else { return self.alert(CLIPBOARD_BUSY.into()) };
         if changed == Some(true) {
             self.cut_text = None;
@@ -72,6 +134,9 @@ impl SheetApp {
     ///
     /// The cells copied in Local Sheets are pasted only while that copy is the last one made ([`Self::copy_is_current`]).
     pub fn paste_from_clipboard(&mut self) {
+        if self.unchanged_since_copy() && self.paste_the_last_copy() {
+            return;
+        }
         let Ok(text) = self.system_clipboard_text() else { return self.alert(CLIPBOARD_BUSY.into()) };
         let Ok(current) = self.copy_is_current(text.as_deref()) else { return self.alert(CLIPBOARD_BUSY.into()) };
         match text {
@@ -96,6 +161,9 @@ impl SheetApp {
     /// else was copied after them. Paste Values alone has an answer then, which is that other text: whether it was
     /// pasted here. Without any cells copied, the command itself says so.
     pub(super) fn pastes_another_copy(&mut self, params: &Json) -> Result<bool, String> {
+        if self.session.clipboard.is_some() && self.unchanged_since_copy() {
+            return Ok(false);
+        }
         let text = self.system_clipboard_text().map_err(|ClipboardBusy| CLIPBOARD_BUSY)?;
         if self.copy_is_current(text.as_deref()).map_err(|ClipboardBusy| CLIPBOARD_BUSY)? {
             return Ok(false);
@@ -114,13 +182,16 @@ impl SheetApp {
         if self.session.clipboard.is_none() {
             return false;
         }
-        let Ok(current) = self.system_clipboard_text().and_then(|text| self.copy_is_current(text.as_deref())) else {
+        let current =
+            if self.unchanged_since_copy() { Ok(true) } else { self.system_clipboard_text().and_then(|text| self.copy_is_current(text.as_deref())) };
+        let Ok(current) = current else {
             self.alert(CLIPBOARD_BUSY.into());
             return true;
         };
         if current {
             self.run_or_alert("edit.paste", json!({}));
             self.grid.ensure_visible = true;
+            self.copy_used |= self.copy_went != CopyWent::Out;
         } else {
             self.cut_text = None;
         }
@@ -145,6 +216,9 @@ impl SheetApp {
     /// Whether something else was put on the system clipboard after Local Sheets's last copy. `None` when no count
     /// tells. A new count with the copy's mark still there is the same copy, written again by another program.
     fn clipboard_changed_since_copy(&mut self) -> Result<Option<bool>, ClipboardBusy> {
+        if self.copy_went == CopyWent::ByEgui {
+            return Ok(None);
+        }
         let (Some(at_copy), Some(now)) = (self.clipboard_count_at_copy, self.clipboard_count()) else { return Ok(None) };
         if at_copy == now {
             return Ok(Some(false));
@@ -165,11 +239,14 @@ impl SheetApp {
         if self.session.clipboard.is_none() || self.services.paste_text.is_none() {
             return Ok(self.session.clipboard.is_some());
         }
+        if self.clipboard_is_older(text) {
+            return Ok(true);
+        }
         if let Some(changed) = self.clipboard_changed_since_copy()? {
             return Ok(!changed);
         }
-        if !self.copy_published {
-            return Ok(text == self.clipboard_text_at_copy.as_deref());
+        if self.copy_went == CopyWent::Kept {
+            return Ok(false);
         }
         Ok(Self::same_clipboard_text(text, self.session.clipboard.as_ref().map(|copy| copy.text.as_str())))
     }
@@ -222,6 +299,9 @@ impl SheetApp {
 
     /// Cmd/Ctrl+V with a picture and no text on the clipboard (egui's `Event::PasteImage`).
     pub fn paste_color_image(&mut self, image: &egui::ColorImage) {
+        if self.unchanged_since_copy() && self.paste_the_last_copy() {
+            return;
+        }
         let [w, h] = image.size;
         // A side too large for u32 is too large to paste; check before copying the pixels.
         let (w, h) = (u32::try_from(w).unwrap_or(u32::MAX), u32::try_from(h).unwrap_or(u32::MAX));
@@ -267,6 +347,18 @@ fn only_values(params: &Json) -> bool {
     let off = |key: &str| params.get(key).and_then(Json::as_bool) != Some(true);
     let operation = params.get("operation").and_then(Json::as_str).unwrap_or("none");
     params.get("what").and_then(Json::as_str) == Some("values") && operation == "none" && ["skipBlanks", "transpose", "link"].into_iter().all(off)
+}
+
+/// Where Local Sheets's last copy is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CopyWent {
+    /// On the system clipboard. When that holds another text, or none, something else was copied since, or it was
+    /// emptied: the copy is an old one, and neither Paste nor Enter uses it.
+    Out,
+    /// Given to egui as plain text, which doesn't say whether it went.
+    ByEgui,
+    /// Here alone: a script's, or one that found the clipboard busy. What the system clipboard has is older.
+    Kept,
 }
 
 /// What a paste of copied cells says when they are not the last copy any more.

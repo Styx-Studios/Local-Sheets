@@ -8,7 +8,7 @@ use egui::{Event, Modifiers, OutputCommand, PointerButton};
 use egui_kittest::kittest::Queryable as _;
 use localsheets_engine::Session;
 use localsheets_engine::core::{CellRef, Value};
-use localsheets_ui_egui::{ClipboardBusy, Services, SheetApp, grid};
+use localsheets_ui_egui::{ClipboardBusy, CopyError, Services, SheetApp, grid};
 use serde_json::json;
 
 fn harness(services: Services) -> egui_kittest::Harness<'static, SheetApp> {
@@ -57,7 +57,7 @@ fn missing_or_failed_rich_clipboard_falls_back_to_plain_text() {
     for fail in [false, true] {
         let mut services = Services::default();
         if fail {
-            services.copy_html = Some(Box::new(|_, _| Err("clipboard unavailable".into())));
+            services.copy_html = Some(Box::new(|_, _| Err(CopyError::Other("clipboard unavailable".into()))));
         }
         let mut h = harness(services);
         h.input_mut().events.push(Event::Copy);
@@ -808,7 +808,7 @@ fn enter_pastes_the_copied_cells_while_they_are_the_last_copy() {
 fn a_copy_published_as_plain_text_is_pasted_only_while_it_is_there() {
     // The rich copy fails, and the text goes out through egui.
     let (clipboard, mut services) = system_clipboard("older text");
-    services.copy_html = Some(Box::new(|_, _| Err("clipboard unavailable".into())));
+    services.copy_html = Some(Box::new(|_, _| Err(CopyError::Other("clipboard unavailable".into()))));
     let mut h = harness(services);
     h.state_mut().run("cell.set", json!({"cell": "B3", "input": "=B2*2"})).unwrap();
     h.state_mut().run("selection.set", json!({"cell": "B3"})).unwrap();
@@ -997,6 +997,8 @@ struct Counted {
     changes: u32,
     /// Another program has it open when its HTML is read.
     html_busy: bool,
+    /// Another program has it open all the time.
+    held: bool,
 }
 
 impl Counted {
@@ -1019,12 +1021,17 @@ fn counted_clipboard(text: &str) -> (Rc<RefCell<Counted>>, Services) {
     let services = Services {
         copy_html: Some(Box::new(move |html, text| {
             let mut clipboard = published.borrow_mut();
+            if clipboard.held {
+                return Err(CopyError::Busy);
+            }
             clipboard.copy_elsewhere(text);
             clipboard.html = Some(html.to_string());
             Ok(())
         })),
-        paste_text: Some(Box::new(move || Ok(Some(plain.borrow().text.clone())))),
-        paste_html: Some(Box::new(move || if rich.borrow().html_busy { Err(ClipboardBusy) } else { Ok(rich.borrow().html.clone()) })),
+        paste_text: Some(Box::new(move || if plain.borrow().held { Err(ClipboardBusy) } else { Ok(Some(plain.borrow().text.clone())) })),
+        paste_html: Some(Box::new(
+            move || if rich.borrow().html_busy || rich.borrow().held { Err(ClipboardBusy) } else { Ok(rich.borrow().html.clone()) },
+        )),
         clipboard_count: Some(Box::new(move || Some(count.borrow().changes))),
         ..Default::default()
     };
@@ -1043,6 +1050,8 @@ const WAYS: [Way; 3] = [Way::Key, Way::Button, Way::Enter];
 
 fn paste_by(h: &mut Harness, way: Way, clipboard: &Rc<RefCell<Counted>>) {
     match way {
+        // What can't be read comes as the key alone.
+        Way::Key if clipboard.borrow().held => paste_key(h, egui::Key::V, CTRL, 0),
         Way::Key => {
             let text = clipboard.borrow().text.clone();
             h.input_mut().events.push(Event::Paste(text));
@@ -1413,4 +1422,230 @@ fn a_paste_of_cells_from_the_menu_waits_for_a_busy_clipboard() {
     dismiss(&mut h);
     paste_menu(&mut h, "Paste Formulas");
     assert!(has_formula(&h, "D4"));
+}
+
+const BUSY: &str = "Another program is using the clipboard. Try again.";
+
+/// B3 is copied or cut while another program has the clipboard open, which has an older text. The message is closed.
+fn copy_the_formula_while_held(event: Event, counted: bool) -> (Rc<RefCell<Counted>>, Harness) {
+    let (clipboard, mut services) = counted_clipboard("older text");
+    if !counted {
+        services.clipboard_count = None;
+    }
+    let mut h = harness(services);
+    clipboard.borrow_mut().held = true;
+    copy_the_formula(&mut h, event);
+    assert_eq!(said(&h), Some(BUSY), "told at once");
+    dismiss(&mut h);
+    (clipboard, h)
+}
+
+#[test]
+fn a_copy_that_finds_the_clipboard_busy_says_so_and_pastes_its_cells_here() {
+    for event in [Event::Copy, Event::Cut] {
+        for way in WAYS {
+            for (counted, still_held) in [(true, true), (true, false), (false, false)] {
+                let what = format!("{event:?}, by {way:?}, counted: {counted}, still held: {still_held}");
+                let (clipboard, mut h) = copy_the_formula_while_held(event.clone(), counted);
+                clipboard.borrow_mut().held = still_held;
+                paste_by(&mut h, way, &clipboard);
+                assert_eq!((has_formula(&h, "D4"), said(&h)), (true, None), "{what}: the cell, not the older text");
+                assert_eq!(has_formula(&h, "B3"), event == Event::Copy, "{what}: a cut moves");
+
+                // A cut pastes once, and Enter ends a copy: what is there is still the older text.
+                clipboard.borrow_mut().held = false;
+                h.state_mut().run("selection.set", json!({"cell": "F6"})).unwrap();
+                paste_by(&mut h, if way == Way::Enter { Way::Key } else { way }, &clipboard);
+                if event == Event::Copy && way != Way::Enter {
+                    assert_eq!((has_formula(&h, "F6"), said(&h)), (true, None), "{what}");
+                } else {
+                    assert_eq!((value_at(&h, "F6"), said(&h)), (Some(Value::Empty), Some("Nothing to paste.")), "{what}");
+                }
+
+                // What is copied later in another program wins.
+                dismiss(&mut h);
+                clipboard.borrow_mut().copy_elsewhere("outside");
+                h.state_mut().run("selection.set", json!({"cell": "H8"})).unwrap();
+                paste_by(&mut h, Way::Key, &clipboard);
+                assert_eq!((value_at(&h, "H8"), said(&h)), (Some(Value::from("outside")), None), "{what}");
+            }
+        }
+    }
+}
+
+#[test]
+fn what_is_copied_elsewhere_after_a_refused_copy_wins() {
+    // The older text copied again is a new copy too.
+    for text in ["outside", "older text"] {
+        for event in [Event::Copy, Event::Cut] {
+            for way in WAYS {
+                let what = format!("{event:?}, by {way:?}, {text}");
+                let (clipboard, mut h) = copy_the_formula_while_held(event.clone(), true);
+                clipboard.borrow_mut().held = false;
+                clipboard.borrow_mut().copy_elsewhere(text);
+                paste_by(&mut h, way, &clipboard);
+                let pasted = if way == Way::Enter { Value::Empty } else { Value::from(text) };
+                assert_eq!((value_at(&h, "D4"), said(&h)), (Some(pasted), None), "{what}");
+                assert!(has_formula(&h, "B3"), "{what}: the cell stays where it was");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_refused_cut_waits_when_nothing_tells_what_was_there() {
+    // Without a count, and held still: neither pasted nor lost.
+    for way in WAYS {
+        let (clipboard, mut h) = copy_the_formula_while_held(Event::Cut, false);
+        paste_by(&mut h, way, &clipboard);
+        assert_eq!((value_at(&h, "D4"), said(&h)), (Some(Value::Empty), Some(BUSY)), "{way:?}");
+        assert!(has_formula(&h, "B3") && h.state().session.clipboard.is_some(), "{way:?}");
+    }
+}
+
+#[test]
+fn a_refused_copy_is_pasted_in_place_of_an_older_picture() {
+    for by_key in [true, false] {
+        let (clipboard, mut services) = counted_clipboard("");
+        services.paste_image = Some(Box::new(|| Some(image::RgbaImage::new(5, 2))));
+        let mut h = harness(services);
+        clipboard.borrow_mut().held = true;
+        copy_the_formula(&mut h, Event::Copy);
+        dismiss(&mut h);
+        clipboard.borrow_mut().held = false;
+        let paste = |h: &mut Harness| {
+            if by_key {
+                let image = egui::ColorImage::new([5, 2], vec![egui::Color32::WHITE; 10]);
+                h.input_mut().events.push(Event::PasteImage(std::sync::Arc::new(image)));
+                h.run_steps(2);
+            } else {
+                click_paste(h);
+            }
+        };
+        paste(&mut h);
+        assert_eq!((has_formula(&h, "D4"), pictures(&h).len()), (true, 0), "by key: {by_key}");
+        // A picture copied after the cells.
+        clipboard.borrow_mut().write_again();
+        paste(&mut h);
+        assert_eq!(pictures(&h).len(), 1, "by key: {by_key}");
+    }
+}
+
+#[test]
+fn a_refused_copy_is_pasted_by_the_commands_that_take_cells() {
+    for still_held in [true, false] {
+        let (clipboard, mut h) = copy_the_formula_while_held(Event::Copy, true);
+        clipboard.borrow_mut().held = still_held;
+        paste_menu(&mut h, "Paste Values");
+        assert_eq!((value_at(&h, "D4"), has_formula(&h, "D4"), said(&h)), (Some(Value::number(84.0)), false, None), "still held: {still_held}");
+        h.state_mut().run("selection.set", json!({"cell": "F6"})).unwrap();
+        h.state_mut().open_dialog("pasteSpecial", json!({}));
+        h.run_steps(4);
+        h.get_by_label("Formulas (F)").click();
+        h.run_steps(3);
+        h.get_by_label_contains("OK").click();
+        h.run_steps(3);
+        assert_eq!((has_formula(&h, "F6"), said(&h)), (true, None), "still held: {still_held}");
+        h.state_mut().run("selection.set", json!({"cell": "B1"})).unwrap();
+        h.state_mut().run_or_alert("home.insertCopiedCells", json!({"shift": "down"}));
+        assert_eq!((has_formula(&h, "B1"), value_at(&h, "B2"), said(&h)), (true, Some(Value::from("Score")), None), "still held: {still_held}");
+    }
+}
+
+#[test]
+fn every_way_to_copy_says_that_the_clipboard_is_busy() {
+    let keytip: fn(&mut Harness) = |h| [egui::Key::F10, egui::Key::H, egui::Key::X].into_iter().for_each(|key| press(h, key));
+    let ribbon: fn(&mut Harness) = |h| {
+        // The small icon beside Paste, which has no name to find it by.
+        let pos = h.get_by_role_and_label(Role::Button, "Paste").rect().right_top() + egui::vec2(20.0, 11.0);
+        h.input_mut().events.push(Event::PointerMoved(pos));
+        for pressed in [true, false] {
+            h.input_mut().events.push(Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
+            h.run_steps(2);
+        }
+    };
+    let search: fn(&mut Harness) = |h| run_from_the_search(h, "edit.cut");
+    let cell_menu: fn(&mut Harness) = |h| {
+        let app = h.state();
+        let sh = app.session.active().unwrap().wb.active().unwrap();
+        let geo = grid::Geo::new(sh, app.grid.rect.unwrap(), app.view().scroll);
+        let pos = geo.cell_rect(sh, CellRef::parse("A1").unwrap()).center();
+        h.input_mut().events.push(Event::PointerMoved(pos));
+        for pressed in [true, false] {
+            h.input_mut().events.push(Event::PointerButton { pos, button: PointerButton::Secondary, pressed, modifiers: Modifiers::NONE });
+            h.run_steps(2);
+        }
+        h.get_by_role_and_label(Role::Button, "Cut").click();
+    };
+    for (way, cut) in [("keytip", keytip), ("ribbon", ribbon), ("search", search), ("cell menu", cell_menu)] {
+        let (clipboard, services) = counted_clipboard("older text");
+        let mut h = harness(services);
+        clipboard.borrow_mut().held = true;
+        cut(&mut h);
+        h.run_steps(3);
+        assert_eq!(said(&h), Some(BUSY), "{way}");
+        dismiss(&mut h);
+        clipboard.borrow_mut().held = false;
+        h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+        paste_by(&mut h, Way::Key, &clipboard);
+        assert_eq!((value_at(&h, "D4"), value_at(&h, "A1")), (Some(Value::from("Name")), Some(Value::Empty)), "{way}");
+    }
+}
+
+/// Whether the last frame gave egui a text to copy.
+fn copied_by_egui(h: &Harness) -> bool {
+    h.output().platform_output.commands.iter().any(|c| matches!(c, OutputCommand::CopyText(_)))
+}
+
+#[test]
+fn a_copy_as_plain_text_counts_only_when_it_went_out() {
+    for rich in [true, false] {
+        for (held, went) in [(true, false), (false, false), (false, true)] {
+            let what = format!("rich: {rich}, held: {held}, went: {went}");
+            let (clipboard, mut services) = counted_clipboard("older text");
+            // The host can't publish HTML, or the cells are too many for it.
+            services.copy_html = None;
+            if rich {
+                services.copy_html = Some(Box::new(|_, _| Err(CopyError::Other("no HTML".into()))));
+            }
+            let mut h = harness(services);
+            h.state_mut().run("cell.set", json!({"cell": "B3", "input": "=B2*2"})).unwrap();
+            h.state_mut().run("selection.set", json!({"cell": "B3"})).unwrap();
+            clipboard.borrow_mut().held = held;
+            h.input_mut().events.push(Event::Copy);
+            h.step();
+            assert_eq!((copied_by_egui(&h), said(&h)), (!held, held.then_some(BUSY)), "{what}");
+            h.run_steps(2);
+            dismiss(&mut h);
+            clipboard.borrow_mut().held = false;
+            if went {
+                clipboard.borrow_mut().copy_elsewhere("84");
+            }
+            h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+            paste_by(&mut h, Way::Key, &clipboard);
+            assert!(has_formula(&h, "D4"), "{what}: the cell");
+            clipboard.borrow_mut().copy_elsewhere("outside");
+            h.state_mut().run("selection.set", json!({"cell": "F6"})).unwrap();
+            paste_by(&mut h, Way::Key, &clipboard);
+            assert_eq!(value_at(&h, "F6"), Some(Value::from("outside")), "{what}");
+        }
+    }
+}
+
+#[test]
+fn ctrl_v_after_a_script_s_copy_does_not_paste_the_older_text() {
+    for counted in [true, false] {
+        let (clipboard, mut services) = counted_clipboard("older text");
+        if !counted {
+            services.clipboard_count = None;
+        }
+        let mut h = harness(services);
+        h.state_mut().run("edit.copy", json!({"range": "B2"})).unwrap();
+        h.state_mut().run("selection.set", json!({"cell": "D4"})).unwrap();
+        paste_by(&mut h, Way::Key, &clipboard);
+        assert_eq!(value_at(&h, "D4"), Some(Value::number(42.0)), "counted: {counted}");
+        clipboard.borrow_mut().copy_elsewhere("outside");
+        paste_by(&mut h, Way::Key, &clipboard);
+        assert_eq!(value_at(&h, "D4"), Some(Value::from("outside")), "counted: {counted}");
+    }
 }

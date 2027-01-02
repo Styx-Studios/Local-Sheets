@@ -83,7 +83,7 @@ mod system;
 mod system_tests;
 
 pub use clock::{monotonic_ms, now_ms};
-pub use services::{Chrome, ClipboardBusy, Inbox, Services};
+pub use services::{Chrome, ClipboardBusy, CopyError, Inbox, Services};
 pub use state::{NoticeKind, OpenWindow, SaveAnswer, SheetView};
 
 /// Persisted UI preferences.
@@ -330,22 +330,22 @@ pub struct SheetApp {
     pub(crate) capture_geometry_from_raw: bool,
     /// The floating object selected on the sheet (chart, picture, shape, equation or slicer).
     pub selected_object: Option<localsheets_engine::model::ObjRef>,
-    /// The system clipboard's text when Local Sheets last copied without publishing to it (a
-    /// control-channel or MCP `edit.copy`/`edit.cut`). While the system clipboard still holds this
-    /// text, Local Sheets's copy is the newer one and Paste uses it.
-    clipboard_text_at_copy: Option<String>,
+    /// The system clipboard's text at Local Sheets's last copy, when that did not go to it ([`CopyWent::Kept`]) and no count
+    /// tells more: while it is there, Local Sheets's copy is the newer one. An error when it was not read.
+    clipboard_text_at_copy: Result<Option<String>, ClipboardBusy>,
     /// The system's count of the clipboard's changes ([`Services::clipboard_count`]) right after Local Sheets's last
-    /// copy. `None` where there is no count, and for a copy that egui writes, which is there only after the frame.
+    /// copy, or before it for one that egui writes, which is there only after the frame. `None` where there is no count.
     clipboard_count_at_copy: Option<u32>,
     /// What the HTML of Local Sheets's last copy has that no other copy does: a clipboard manager or a remote desktop
     /// writes the same copy again, which changes the count. `None` for a copy that went out without HTML.
     copy_mark: Option<String>,
-    /// Local Sheets's last copy went to the system clipboard. When that holds another text, or none, something
-    /// else was copied since, or it was emptied: the copy is an old one, and neither Paste nor Enter uses it.
-    copy_published: bool,
-    /// The system clipboard's text right after Local Sheets's last cut (the published text, or the
-    /// text noted for an unpublished cut); `None` after a copy, or once the clipboard is seen
-    /// holding other text. Once the cut has been pasted, Paste leaves this text alone.
+    /// Where Local Sheets's last copy is.
+    copy_went: app::CopyWent,
+    /// Once Local Sheets's own clipboard has been emptied, nothing is pasted until something else is copied: the last copy
+    /// was a cut, which pastes once, or Enter ended one that is not on the system clipboard, where an older one is.
+    copy_used: bool,
+    /// The text that Local Sheets's last cut put on the system clipboard; `None` after a copy, or once the clipboard
+    /// is seen holding other text. Once the cut has been pasted, Paste leaves this text alone.
     cut_text: Option<String>,
     /// A run of Tabs: (doc uid, sheet, column it started in, cell the last Tab landed on).
     /// Enter on that cell goes to the next row in the starting column, as in Excel (#911).

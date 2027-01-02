@@ -22,15 +22,9 @@ impl SheetApp {
     pub fn run(&mut self, id: &str, params: Json) -> Result<Json, String> {
         let before = self.copy_made();
         let r = self.run_command(id, params);
-        // This copy, which a macro can have made too, leaves the system clipboard alone: note what it
-        // holds, so Paste can tell that Local Sheets's copy is newer while that text is still there.
+        // This copy, which a macro can have made too, leaves the system clipboard alone.
         if matches!(id, "edit.copy" | "edit.cut") && r.is_ok() || self.copied_since(before) {
-            self.clipboard_text_at_copy = self.system_clipboard_text().unwrap_or_default();
-            self.clipboard_count_at_copy = self.clipboard_count();
-            self.copy_mark = None;
-            self.copy_published = false;
-            let cut = self.session.clipboard.as_ref().is_some_and(|copy| copy.cut);
-            self.cut_text = if cut { self.clipboard_text_at_copy.clone() } else { None };
+            self.keep_copy_here();
         }
         r
     }

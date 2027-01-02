@@ -5,13 +5,22 @@ use super::printing;
 
 type PickSave = Box<dyn Fn(&str) -> Option<String>>;
 type OpenUrl = Box<dyn Fn(&str)>;
-type CopyHtml = Box<dyn FnMut(&str, &str) -> Result<(), String>>;
+type CopyHtml = Box<dyn FnMut(&str, &str) -> Result<(), CopyError>>;
 type Download = Box<dyn Fn(&str, &[u8])>;
 type PrintPdf = Box<dyn Fn(&[u8])>;
 
 /// Another program has the system clipboard open, so what it holds can't be known now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ClipboardBusy;
+
+/// Why a copy did not go to the system clipboard.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CopyError {
+    /// Another program has it open.
+    Busy,
+    /// The host can't publish this, and says why: the plain text alone may still go.
+    Other(String),
+}
 
 /// Reads a text of the system clipboard, the plain one or the HTML: `None` when it holds none.
 pub type PasteText = Box<dyn FnMut() -> Result<Option<String>, ClipboardBusy>>;
@@ -32,7 +41,8 @@ pub struct Services {
     pub pick_picture_async: Option<Box<dyn Fn(Inbox)>>,
     pub open_url: Option<OpenUrl>,
     /// Publish HTML and its plain-text alternative together. `Ok` means the host owns the
-    /// write (including any asynchronous fallback); an immediate error uses egui's text path.
+    /// write (including any asynchronous fallback). While another program has the clipboard open, the host
+    /// tries for a moment and then says so: the cells are kept for Local Sheets alone. Another error uses egui's text path.
     pub copy_html: Option<CopyHtml>,
     /// Read the HTML flavour of the system clipboard when the user pastes text, so cells the
     /// source spreadsheet recorded as numbers stay numbers ("Rp10,000.00" → 10000). `None` from

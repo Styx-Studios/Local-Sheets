@@ -26,6 +26,8 @@ mod quit;
 pub(crate) mod save_to;
 mod view;
 
+pub(crate) use clipboard::CopyWent;
+
 impl SheetApp {
     /// Constructs a `SheetApp` with default UI, grid, printing, control and screenshot state and the caller's session and services.
     pub fn new(session: Session, mut services: Services) -> SheetApp {
@@ -74,10 +76,11 @@ impl SheetApp {
             capture_geometry: None,
             capture_geometry_from_raw: false,
             selected_object: None,
-            clipboard_text_at_copy: None,
+            clipboard_text_at_copy: Ok(None),
             clipboard_count_at_copy: None,
             copy_mark: None,
-            copy_published: false,
+            copy_went: CopyWent::Kept,
+            copy_used: false,
             cut_text: None,
             tab_run: None,
             macros: macro_ui::MacroUi::default(),
